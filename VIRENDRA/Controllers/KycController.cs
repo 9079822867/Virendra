@@ -16,7 +16,7 @@ namespace VIRENDRA.Controllers
     /// to the owner or an admin only.
     /// Aadhaar can also be verified instantly through DigiLocker when the KYC API is configured.
     /// </summary>
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer, RoleConstants.Support)]
     public class KycController : Controller
     {
         private readonly KycRepository _kycRepo = new KycRepository();

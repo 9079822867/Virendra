@@ -413,6 +413,8 @@
     <Content Include="Views\Switch\StopRouteMsg.cshtml" />
     <Content Include="Views\Switch\Validation.cshtml" />
     <Content Include="Views\Switch\_SwitchNav.cshtml" />
+    <Content Include="Views\Transaction\OutStandingReport.cshtml" />
+    <Content Include="Views\Vendor\ResponseSetting.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

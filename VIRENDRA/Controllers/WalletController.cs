@@ -9,7 +9,7 @@ namespace VIRENDRA.Controllers
 {
     // Add Money credits / debits a user's wallet directly (sp_AddUserWallet), so the whole
     // controller is SuperAdmin / Admin only.
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.Support)]
     public class WalletController : Controller
     {
         private readonly IWalletRepository _walletRepo;
@@ -61,7 +61,7 @@ namespace VIRENDRA.Controllers
             // Pending covers 3 (pending), 5 (Hold — user top-up requests) and no status
             Func<WalletRequest, bool> isPending = w => w.StatusId == null || w.StatusId == 3 || w.StatusId == 5;
             var list = statusId == null ? all
-                     : statusId == 3    ? all.Where(isPending).ToList()
+                     : statusId == 3 || statusId == 5 ? all.Where(isPending).ToList()
                      : all.Where(w => w.StatusId == statusId).ToList();
 
             // Tiles always count everything, whatever filter is applied

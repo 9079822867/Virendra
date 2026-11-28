@@ -254,7 +254,7 @@
                                                 <i class="fas fa-times"></i>
                                             </button>
                                         }
-                                        @if (w.StatusId != 6)
+                                        @*@if (w.StatusId != 6)
                                         {
                                         <button type="button"
                                                 class="btn btn-sm btn-outline-danger"
@@ -262,7 +262,7 @@
                                                 onclick="confirmDelete(@w.Id, '@HttpUtility.JavaScriptStringEncode(w.UserName ?? w.UserId.ToString())', '@w.Amount.ToString("N2")')">
                                             <i class="fas fa-trash"></i>
                                         </button>
-                                        }
+                                        }*@
                                     </div>
                                 </td>
                             </tr>

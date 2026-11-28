@@ -14,7 +14,7 @@ using VIRENDRA.Services;
 
 namespace VIRENDRA.Controllers
 {
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer, RoleConstants.Support)]
     public class RechargeController : Controller
     {
         private readonly RechargeService     _rechargeSvc;

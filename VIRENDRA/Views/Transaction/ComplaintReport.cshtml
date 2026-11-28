@@ -80,6 +80,10 @@
         <table class="table history-table mb-0">
             <thead>
                 <tr>
+                    @if (isAdmin)
+                    {
+                        <th class="text-center">Action</th>
+                    }
                     <th>#</th>
                     <th>Complaint Date</th>
                     <th>Status</th>
@@ -98,7 +102,6 @@
                     @if (isAdmin)
                     {
                         <th>Vendor Reply</th>
-                        <th class="text-center">Action</th>
                     }
                 </tr>
             </thead>
@@ -110,6 +113,24 @@
                 @foreach (var c in Model.Items)
                 {
                     <tr>
+                        @if (isAdmin)
+                        {
+                            <td class="text-center">
+                                @if (c.IsOpen)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-primary js-resolve"
+                                            data-id="@c.Id" data-recid="@c.RecId" data-number="@c.CustomerNo"
+                                            data-amount="@c.Amount.ToString("0.00")" data-remark="@c.Remark"
+                                            data-can-refund="@(c.RechargeStatusId == RechargeStatusCodes.SUCCESS ? "1" : "0")">
+                                        Resolve
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Closed</span>
+                                }
+                            </td>
+                        }
                         <td>@c.Id</td>
                         <td class="text-nowrap">@(c.ComplaintDate?.ToString("dd MMM yyyy hh:mm tt"))</td>
                         <td><span class="status-badge status-@cpClass(c.StatusId)">@c.StatusName</span></td>
@@ -141,21 +162,6 @@
                         {
                             <td class="small" style="max-width:220px" title="@c.ApiResponse">
                                 @(c.ApiResponse != null && c.ApiResponse.Length > 60 ? c.ApiResponse.Substring(0, 60) + "…" : c.ApiResponse)
-                            </td>
-                            <td class="text-center">
-                                @if (c.IsOpen)
-                                {
-                                    <button type="button" class="btn btn-sm btn-outline-primary js-resolve"
-                                            data-id="@c.Id" data-recid="@c.RecId" data-number="@c.CustomerNo"
-                                            data-amount="@c.Amount.ToString("0.00")" data-remark="@c.Remark"
-                                            data-can-refund="@(c.RechargeStatusId == RechargeStatusCodes.SUCCESS ? "1" : "0")">
-                                        Resolve
-                                    </button>
-                                }
-                                else
-                                {
-                                    <span class="text-muted small">Closed</span>
-                                }
                             </td>
                         }
                     </tr>

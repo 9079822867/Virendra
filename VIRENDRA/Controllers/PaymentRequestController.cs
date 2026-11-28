@@ -11,7 +11,7 @@ namespace VIRENDRA.Controllers
     /// API User / Retailer: raise a payment (fund) request after paying into a company account,
     /// and follow it in "My requests". Admins approve or reject it under Money → Payment Requests.
     /// </summary>
-    [RoleAuthorize(RoleConstants.ApiUser, RoleConstants.Retailer)]
+    [RoleAuthorize(RoleConstants.ApiUser, RoleConstants.Retailer, RoleConstants.Support)]
     public class PaymentRequestController : Controller
     {
         private readonly PaymentRequestRepository _repo = new PaymentRequestRepository();

@@ -258,7 +258,7 @@ namespace VIRENDRA.Data
                     t.Remark
                 FROM TxnLedgerCredit t
                 LEFT JOIN [User]  u  ON u.Id  = t.UserId
-                OUTER APPLY (SELECT TOP 1 p.FullName FROM UserProfile p WHERE p.UserId = t.UserId) up
+                OUTER APPLY (SELECT TOP 1 p.FullName,p.MobileNumber FROM UserProfile p WHERE p.UserId = t.UserId) up
                 LEFT JOIN AmtType at ON at.Id = t.AmtTypeId
                 LEFT JOIN TxnType tt ON tt.Id = t.TxnTypeId
                 WHERE t.TxnDate >= @FromDate

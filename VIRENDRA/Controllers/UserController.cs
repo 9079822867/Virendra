@@ -9,7 +9,7 @@ using VIRENDRA.Models;
 
 namespace VIRENDRA.Controllers
 {
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.Support)]
     public class UserController : Controller
     {
         // Roles whose users can own child users (be picked as ParentID).

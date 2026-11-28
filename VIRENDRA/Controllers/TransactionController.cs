@@ -8,7 +8,7 @@ using VIRENDRA.Services;
 
 namespace VIRENDRA.Controllers
 {
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer, RoleConstants.Support)]
     public class TransactionController : Controller
     {
         private readonly ITransactionRepository _txnRepo;

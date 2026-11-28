@@ -10,7 +10,7 @@ namespace VIRENDRA.Controllers
     /// Reseller API documentation (v3: /transaction, /user/api, /report/api + webhooks).
     /// One page with a section per endpoint; operator and circle codes come from the database.
     /// </summary>
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.ApiUser)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.ApiUser, RoleConstants.Support)]
     public class ApiDocumentController : Controller
     {
         public ActionResult Index()

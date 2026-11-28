@@ -9,7 +9,7 @@ using VIRENDRA.Services;
 namespace VIRENDRA.Controllers
 {
     /// <summary>KYC approval for SuperAdmin / Admin: list, review, approve / reject documents.</summary>
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.Support)]
     public class KycAdminController : Controller
     {
         private readonly KycRepository _kycRepo = new KycRepository();

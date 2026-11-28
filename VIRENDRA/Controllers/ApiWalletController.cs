@@ -11,7 +11,7 @@ namespace VIRENDRA.Controllers
     /// Vendor (API) wallet ported from STC ApiWalletController: ledger report with filters and
     /// manual top-up / take-back entries. SuperAdmin / Admin only.
     /// </summary>
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.Support)]
     public class ApiWalletController : Controller
     {
         private readonly ApiWalletRepository _repo = new ApiWalletRepository();

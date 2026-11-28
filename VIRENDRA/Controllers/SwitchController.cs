@@ -14,7 +14,7 @@ namespace VIRENDRA.Controllers
     /// Operator Switch, Circle Switch, Block Route, Stop Route Message, Replace Switch, Operator Validation.
     /// Common routing itself stays on CommonRoutingController.
     /// </summary>
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.Support)]
     public class SwitchController : Controller
     {
         private readonly SwitchRepository _repo = new SwitchRepository();

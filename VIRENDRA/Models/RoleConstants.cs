@@ -6,5 +6,6 @@ namespace VIRENDRA.Models
         public const byte Admin     = 2;
         public const byte ApiUser   = 3;
         public const byte Retailer  = 4;
+        public const byte Support = 5;
     }
 }

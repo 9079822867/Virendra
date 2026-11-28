@@ -9,7 +9,7 @@ using VIRENDRA.Models;
 namespace VIRENDRA.Controllers
 {
     /// <summary>The logged-in user's own settings: profile and password (all roles).</summary>
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin, RoleConstants.ApiUser, RoleConstants.Retailer, RoleConstants.Support)]
     public class SettingController : Controller
     {
         private readonly ProfileRepository _profileRepo = new ProfileRepository();

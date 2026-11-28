@@ -7,7 +7,7 @@ using VIRENDRA.Models;
 
 namespace VIRENDRA.Controllers
 {
-    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.ApiUser)]
+    [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.ApiUser, RoleConstants.Support)]
     public class ApiSettingsController : Controller
     {
         private readonly IUserRepository _userRepository;

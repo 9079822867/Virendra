@@ -15,6 +15,7 @@ namespace VIRENDRA.Data
     public class PaymentRequestRepository
     {
         public const byte StatusHold     = 5;
+        public const byte StatusPending = 3;
         public const byte StatusApproved = 6;
         public const byte StatusRejected = 7;
         private const byte TxnTypeWallet = 4;    // TxnType.Wallet
@@ -74,7 +75,7 @@ namespace VIRENDRA.Data
                         Amount        = m.Amount,
                         TxnType       = TxnTypeWallet,
                         AmtType       = AmtTypeRequest,
-                        Status        = StatusHold,
+                        Status        = StatusPending,
                         BankAccountId = m.BankAccountId,
                         Chequeno      = m.Chequeno.Trim(),
                         Remark        = string.IsNullOrWhiteSpace(m.PaymentRemark) ? null : m.PaymentRemark.Trim(),
