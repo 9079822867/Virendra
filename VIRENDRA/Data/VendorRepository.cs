@@ -36,7 +36,7 @@ namespace VIRENDRA.Data
             using (var conn = new SqlConnection(_connectionString))
             {
                 var src = conn.QueryFirstOrDefault<ApiSource>(
-                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ApiTypeId, CallbackId, AddedDate FROM ApiSource WHERE Id = @Id",
+                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ProcessingQSize, TxnQSize, ApiTypeId, CallbackId, AddedDate FROM ApiSource WHERE Id = @Id",
                     new { Id = id });
 
                 if (src != null)
@@ -51,10 +51,10 @@ namespace VIRENDRA.Data
             const string sql = @"
                 INSERT INTO ApiSource
                     (ApiName, ApiUserId, ApiPassword, Remark, IsActive,
-                     IsAutoStatusCheck, StatusCheckTime, ApiBal, ActualBal, AddedDate)
+                     IsAutoStatusCheck, StatusCheckTime,ProcessingQSize,TxnQSize, ApiBal, ActualBal, AddedDate)
                 VALUES
                     (@ApiName, @ApiUserId, @ApiPassword, @Remark, @IsActive,
-                     @IsAutoStatusCheck, @StatusCheckTime, 0, 0, GETDATE());
+                     @IsAutoStatusCheck, @StatusCheckTime, @ProcessingQSize, @TxnQSize, 0, GETDATE());
                 SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
             using (var conn = new SqlConnection(_connectionString))
@@ -67,7 +67,7 @@ namespace VIRENDRA.Data
                 UPDATE ApiSource SET
                     ApiName=@ApiName, ApiUserId=@ApiUserId, ApiPassword=@ApiPassword,
                     Remark=@Remark, IsActive=@IsActive,
-                    IsAutoStatusCheck=@IsAutoStatusCheck, StatusCheckTime=@StatusCheckTime
+                    IsAutoStatusCheck=@IsAutoStatusCheck, StatusCheckTime=@StatusCheckTime, ProcessingQSize=@ProcessingQSize, TxnQSize=@TxnQSize
                 WHERE Id=@Id";
 
             using (var conn = new SqlConnection(_connectionString))

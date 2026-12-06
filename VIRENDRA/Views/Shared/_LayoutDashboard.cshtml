@@ -27,7 +27,7 @@
     decimal outstanding = (decimal)(Session["UserOutstanding"] ?? 0m);
 
     bool isSuperAdmin = roleId == 1;
-    bool isAdmin = roleId == 2;
+    bool isAdmin = roleId == 2 || roleId == 5;
     bool isApiUser = roleId == 3;
     bool isRetailer = roleId == 4;
     bool isAdminRole = isSuperAdmin || isAdmin;
@@ -80,7 +80,12 @@
         reports.Items.Add(item("Complaints", "fa-flag", "ComplaintReport", "Transaction", on("Transaction", "ComplaintReport")));
         if (isAdminRole)
         {
-            reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", null)));
+            reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
+            reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));
+            reports.Items.Add(item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")));
+            reports.Items.Add(item("User Operator Daybook", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")));
+            reports.Items.Add(item("Vendor User Operator Daybook", "fa-book-atlas", "VendorUserOperatorDaybook", "Reports", on("Reports", "VendorUserOperatorDaybook")));
+            reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", null)));
         }
         menu.Add(reports);
 
@@ -102,7 +107,8 @@
                 Title = "Manage", Icon = "fa-sliders",
                 Items =
                 {
-                    item("Users", "fa-users", "Index", "User", on("User", null)),
+                    item("Users", "fa-users", "Index", "User", on("User", null) && !on("User", "Outstanding")),
+                    item("Outstanding Users", "fa-scale-unbalanced", "Outstanding", "User", on("User", "Outstanding")),
                     item("KYC Approval", "fa-user-check", "Index", "KycAdmin", on("KycAdmin", null)),
                     item("Packages", "fa-layer-group", "Index", "Package", on("Package", null) || on("PackageComm", "Index")),
                     item("Operators", "fa-tower-cell", "Index", "Operator", on("Operator", null)),

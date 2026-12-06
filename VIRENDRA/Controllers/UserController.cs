@@ -30,6 +30,16 @@ namespace VIRENDRA.Controllers
             return View(_userRepository.GetAllUsers());
         }
 
+        // Only users who still have an outstanding (credit) balance due.
+        public ActionResult Outstanding()
+        {
+            var users = _userRepository.GetAllUsers()
+                .Where(u => (u.UserOutStandingBal ?? 0) > 0)
+                .OrderByDescending(u => u.UserOutStandingBal)
+                .ToList();
+            return View(users);
+        }
+
         public ActionResult Details(int? id)
         {
             if (id == null)

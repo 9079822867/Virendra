@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Newtonsoft.Json.Linq;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -216,97 +217,167 @@ namespace VIRENDRA.Services
                 if (cr.StatusCode == 100)
                 {
                     lastMsg = "Operator is offline.";
-                    break;
+                    new RechargeResult
+                    {
+                        Success = false,
+                        Status = "Failed",
+                        Message = lastMsg + " Recharge Failed. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
+                    };
                 }
-
                 // 101 = default failed → no switching
-                if (cr.StatusCode == 101)
+                else if (cr.StatusCode == 101)
                 {
                     lastMsg = "Recharge failed (default failed).";
-                    break;
-                }
-
-                // 102 = default processing → keep debit, status stays Process
-                if (cr.StatusCode == 102)
-                    return Pending(helper, model, string.Empty, "Recharge is processing.");
-
-                // 10/11/14/23/24 = route-level errors → try next API
-                if (cr.StatusCode == 10 || cr.StatusCode == 11 || cr.StatusCode == 14 ||
-                    cr.StatusCode == 23 || cr.StatusCode == 24)
-                {
-                    lastMsg = cr.StatusMsg;
-                    continue;
-                }
-
-                if (cr.StatusCode != 0)
-                {
-                    lastMsg = "Recharge failed: " + cr.StatusMsg;
-                    break;
-                }
-
-                if (string.IsNullOrEmpty(cr.OpCode) && string.IsNullOrEmpty(route.RouteOP1))
-                {
-                    lastMsg = "Operator code not set for API " + route.ApiId;
-                    continue;
-                }
-                if (string.IsNullOrEmpty(cr.ApiUrl))
-                {
-                    lastMsg = "API URL not set for API " + route.ApiId;
-                    continue;
-                }
-
-                // ── Vendor API call ─────────────────────────────────────────
-                string opCode   = !string.IsNullOrEmpty(route.RouteOP1) ? route.RouteOP1 : cr.OpCode;
-                string url      = ReplaceUrl(cr.ApiUrl,   model, cr, opCode);
-                string postData = ReplaceUrl(cr.PostData, model, cr, opCode);
-
-                string apiRes;
-                try { apiRes = MakeHttpCall(url, cr.Method, postData, cr.ContentType); }
-                catch (Exception ex) { apiRes = string.Empty; lastMsg = "API error: " + ex.Message; }
-
-                try { _repo.AddUpdateReqRes(helper.RecId, url + (string.IsNullOrEmpty(postData) ? "" : " | " + postData), apiRes, cr.UrlId); }
-                catch { /* non-critical */ }
-
-                // ── Handle response ─────────────────────────────────────────
-                var fResp = FilterRespTagValue(route.ApiId, cr.UrlId, cr.ResType, apiRes);
-                string statusMsg = "p" + helper.CurrentPriorityId + "-v" + helper.CurrentApiId + "-" + fResp.Message;
-
-                if (fResp.StatusId == RechargeStatusCodes.FAILED)
-                {
-                    // Not marked Failed here: the SP would refund now and the next route re-uses the same
-                    // debit, making a later success free. The recharge is failed (and refunded) once below.
-                    lastMsg = fResp.Message;
-
-                    // Switch > Stop Route Message: this failure must not be retried on another vendor
-                    if (IsStopRouteMessage(apiRes, route.ApiId, model.OpId ?? 0))
-                        break;
-
-                    continue; // switch to next API
-                }
-
-                if (fResp.StatusId == RechargeStatusCodes.SUCCESS)
-                {
-                    UpdateStatus(helper, model, RechargeStatusCodes.SUCCESS, fResp.ApiTxnId,
-                        statusMsg, "StatusWithCheck", ref anyRefund, fResp.OperatorTxnId);
-
-                    return new RechargeResult
+                    new RechargeResult
                     {
-                        Success     = true,
-                        Status      = "Success",
-                        Message     = "Recharge successful. ",
-                        ApiTxnId    = fResp.ApiTxnId,
-                        OperatorRef = fResp.OperatorTxnId,
-                        RecId       = helper.RecId,
-                        UserTxnId   = model.RefTxnId
+                        Success = false,
+                        Status = "Failed",
+                        Message = lastMsg + " Recharge Failed. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
                     };
                 }
 
-                // Process (or response not matched by any tag) → keep debit
-                UpdateStatus(helper, model, RechargeStatusCodes.PENDING, fResp.ApiTxnId,
-                    statusMsg, "StatusWithCheck", ref anyRefund, fResp.OperatorTxnId);
-                var pending = Pending(helper, model, fResp.ApiTxnId, "Recharge is processing. " + fResp.Message);
-                pending.OperatorRef = fResp.OperatorTxnId;
-                return pending;
+                // 102 = default processing → keep debit, status stays Process
+                else if (cr.StatusCode == 102)
+                    return Pending(helper, model, string.Empty, "Recharge is processing.");
+
+                // 10/11/14/23/24 = route-level errors → try next API
+                else if (cr.StatusCode == 10 || cr.StatusCode == 11 || cr.StatusCode == 14 || cr.StatusCode == 23 || cr.StatusCode == 24)
+                {
+                    lastMsg = cr.StatusMsg;
+                    new RechargeResult
+                    {
+                        Success = false,
+                        Status = "Failed",
+                        Message = lastMsg + " Recharge Failed. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
+                    };
+                    RechargeProcessCall(model, helper, mediumId);
+                }
+                else if (cr.StatusCode != 0)
+                {
+                    lastMsg = "Recharge failed: " + cr.StatusMsg;
+                    new RechargeResult
+                    {
+                        Success = false,
+                        Status = "Failed",
+                        Message = lastMsg + " Recharge Failed. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
+                    };
+                }
+
+                else if (string.IsNullOrEmpty(cr.OpCode) && string.IsNullOrEmpty(route.RouteOP1))
+                {
+                    lastMsg = "Operator code not set for API " + route.ApiId;
+                    new RechargeResult
+                    {
+                        Success = false,
+                        Status = "Failed",
+                        Message = lastMsg + " Recharge Failed. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
+                    };
+                }
+                else if (string.IsNullOrEmpty(cr.ApiUrl))
+                {
+                    lastMsg = "API URL not set for API " + route.ApiId;
+                    new RechargeResult
+                    {
+                        Success = false,
+                        Status = "Failed",
+                        Message = lastMsg + " Recharge Failed. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
+                    };
+                }
+                else if (cr.StatusCode == 0 && helper.CurrentApiId == RechargeStatusCodes.SUCCESS) // Default success (no API call) → mark success and return
+                {
+                    UpdateStatus(helper, model, RechargeStatusCodes.SUCCESS, "",
+                        "", "StatusWithCheck", ref anyRefund, model.MobileNo);
+
+                    return new RechargeResult
+                    {
+                        Success = true,
+                        Status = "Success",
+                        Message = "Recharge successful. ",
+                        ApiTxnId = "",
+                        OperatorRef = model.MobileNo,
+                        RecId = helper.RecId,
+                        UserTxnId = model.RefTxnId
+                    };
+                }
+                else
+                {
+                    // ── Vendor API call ─────────────────────────────────────────
+                    string opCode = !string.IsNullOrEmpty(route.RouteOP1) ? route.RouteOP1 : cr.OpCode;
+                    string url = ReplaceUrl(cr.ApiUrl, model, cr, opCode);
+                    string postData = ReplaceUrl(cr.PostData, model, cr, opCode);
+
+                    string apiRes;
+                    try { apiRes = MakeHttpCall(url, cr.Method, postData, cr.ContentType); }
+                    catch (Exception ex) { apiRes = string.Empty; lastMsg = "API error: " + ex.Message; }
+
+                    try { _repo.AddUpdateReqRes(helper.RecId, url + (string.IsNullOrEmpty(postData) ? "" : " | " + postData), apiRes, cr.UrlId); }
+                    catch { /* non-critical */ }
+
+                    // ── Handle response ─────────────────────────────────────────
+                    var fResp = FilterRespTagValue(route.ApiId, cr.UrlId, cr.ResType, apiRes);
+                    string statusMsg = "p" + helper.CurrentPriorityId + "-v" + helper.CurrentApiId + "-" + fResp.Message;
+
+                    if (fResp.StatusId == RechargeStatusCodes.FAILED)
+                    {
+                        // Not marked Failed here: the SP would refund now and the next route re-uses the same
+                        // debit, making a later success free. The recharge is failed (and refunded) once below.
+                        lastMsg = fResp.Message;
+
+                        // Switch > Stop Route Message: this failure must not be retried on another vendor
+                        if (IsStopRouteMessage(apiRes, route.ApiId, model.OpId ?? 0))
+                            break;
+
+                        continue; // switch to next API
+                    }
+
+                    if (fResp.StatusId == RechargeStatusCodes.SUCCESS)
+                    {
+                        UpdateStatus(helper, model, RechargeStatusCodes.SUCCESS, fResp.ApiTxnId,
+                            statusMsg, "StatusWithCheck", ref anyRefund, fResp.OperatorTxnId);
+
+                        return new RechargeResult
+                        {
+                            Success = true,
+                            Status = "Success",
+                            Message = "Recharge successful. ",
+                            ApiTxnId = fResp.ApiTxnId,
+                            OperatorRef = fResp.OperatorTxnId,
+                            RecId = helper.RecId,
+                            UserTxnId = model.RefTxnId
+                        };
+                    }
+
+                    // Process (or response not matched by any tag) → keep debit
+                    UpdateStatus(helper, model, RechargeStatusCodes.PENDING, fResp.ApiTxnId,
+                        statusMsg, "StatusWithCheck", ref anyRefund, fResp.OperatorTxnId);
+                    var pending = Pending(helper, model, fResp.ApiTxnId, "Recharge is processing. " + fResp.Message);
+                    pending.OperatorRef = fResp.OperatorTxnId;
+                    return pending;
+                }
             }
 
             // ── All APIs failed / stopped → final Failed + refund ───────────
@@ -351,7 +422,7 @@ namespace VIRENDRA.Services
                 _repo.UpdateRechargeStatus(helper.RecId, model.UserId, statusId,
                     apiTxnId, optTxnId ?? string.Empty, statusMsg, "Auto",
                     out bool isDownline, out bool isRefund, out string spLog,
-                    model.OpId ?? 0, 0, updateType);
+                    model.OpId ?? 0, 0);
 
                 anyRefund |= isRefund;
             }

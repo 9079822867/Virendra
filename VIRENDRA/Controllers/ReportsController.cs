@@ -5,6 +5,7 @@ using System.Data.SqlClient;
 using System.Linq;
 using Dapper;
 using System.Web.Mvc;
+using VIRENDRA.Data;
 using VIRENDRA.Infrastructure;
 using VIRENDRA.Models;
 
@@ -30,6 +31,46 @@ namespace VIRENDRA.Controllers
             };
 
             return View(model);
+        }
+
+        // ── Daybooks ─────────────────────────────────────────────────────────
+
+        [HttpGet]
+        public ActionResult UserDaybook(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, int? opId)
+            => Daybook(DaybookMode.User, "User Daybook", "UserDaybook", fromDate, toDate, userId, apiId, opId);
+
+        [HttpGet]
+        public ActionResult VendorDaybook(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, int? opId)
+            => Daybook(DaybookMode.Vendor, "Vendor Daybook", "VendorDaybook", fromDate, toDate, userId, apiId, opId);
+
+        [HttpGet]
+        public ActionResult UserOperatorDaybook(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, int? opId)
+            => Daybook(DaybookMode.UserOperator, "User Operator Daybook", "UserOperatorDaybook", fromDate, toDate, userId, apiId, opId);
+
+        [HttpGet]
+        public ActionResult VendorUserOperatorDaybook(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, int? opId)
+            => Daybook(DaybookMode.VendorUserOperator, "Vendor User Operator Daybook", "VendorUserOperatorDaybook", fromDate, toDate, userId, apiId, opId);
+
+        private ActionResult Daybook(DaybookMode mode, string title, string action,
+            DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, int? opId)
+        {
+            DateTime from = (fromDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate   ?? from).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            var repo = new DaybookRepository();
+            var model = new DaybookViewModel
+            {
+                Mode = mode, Title = title, ActionName = action,
+                FromDate = from, ToDate = to,
+                UserId = userId, ApiId = apiId, OpId = opId,
+                Users = repo.GetUsers(),
+                Vendors = repo.GetVendors(),
+                Operators = repo.GetOperators(),
+                Items = repo.GetDaybook(mode, from, to, userId, apiId, opId)
+            };
+
+            return View("Daybook", model);
         }
 
         // Successful recharges of the day grouped by operator (was hard-coded sample rows).

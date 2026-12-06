@@ -128,6 +128,14 @@
                             <span class="input-group-text">min</span>
                         </div>
                     </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="ProcessingQSize">PROCESSING Q Size</label>
+                        @Html.TextBoxFor(m => m.ProcessingQSize, new { @class = "form-control", type = "number", min = "0", placeholder = "0" })
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="TxnQSize">Txn  Q Size</label>
+                        @Html.TextBoxFor(m => m.TxnQSize, new { @class = "form-control", type = "number", min = "0", placeholder = "0" })
+                    </div>
                 </div>
             </div>
         </div>

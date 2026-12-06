@@ -191,6 +191,11 @@
     <Compile Include="Controllers\BankAccountController.cs" />
     <Compile Include="Controllers\VendorController.cs" />
     <Compile Include="Data\DashboardRepository.cs" />
+    <Compile Include="Data\DaybookRepository.cs" />
+    <Compile Include="Data\ActivityLogRepository.cs" />
+    <Compile Include="Controllers\ActivityLogController.cs" />
+    <Compile Include="Infrastructure\ActivityLogAttribute.cs" />
+    <Compile Include="Models\ActivityLogModels.cs" />
     <Compile Include="Data\IDashboardRepository.cs" />
     <Compile Include="Data\IUserRepository.cs" />
     <Compile Include="Data\UserRepository.cs" />
@@ -221,6 +226,7 @@
     <Compile Include="Models\MobileAppModels.cs" />
     <Compile Include="Models\ComplaintModels.cs" />
     <Compile Include="Models\DashboardModels.cs" />
+    <Compile Include="Models\DaybookModels.cs" />
     <Compile Include="Models\LoginModel.cs" />
     <Compile Include="Models\LookupModels.cs" />
     <Compile Include="Models\Operator.cs" />
@@ -364,6 +370,9 @@
     <Content Include="Views\Recharge\Index.cshtml" />
     <Content Include="Views\Recharge\Receipt.cshtml" />
     <Content Include="Views\Reports\OperatorwiseReport.cshtml" />
+    <Content Include="Views\Reports\Daybook.cshtml" />
+    <Content Include="Views\ActivityLog\Index.cshtml" />
+    <Content Include="Database\CreateActivityLogTable.sql" />
     <Content Include="Views\Transaction\Index.cshtml" />
     <Content Include="Views\Transaction\Details.cshtml" />
     <Content Include="Views\ApiWallet\Index.cshtml" />
@@ -381,6 +390,7 @@
     <Content Include="Views\User\Edit.cshtml" />
     <Content Include="Views\User\Details.cshtml" />
     <Content Include="Views\User\Delete.cshtml" />
+    <Content Include="Views\User\Outstanding.cshtml" />
     <Content Include="Views\Operator\Create.cshtml" />
     <Content Include="Views\Operator\Edit.cshtml" />
     <Content Include="Views\Operator\Index.cshtml" />

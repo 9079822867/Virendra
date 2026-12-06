@@ -1,0 +1,214 @@
+@model VIRENDRA.Models.DaybookViewModel
+@{
+    ViewBag.Title = Model.Title;
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+
+    var total = Model.Total;
+    int keyCols = (Model.ShowVendor ? 1 : 0) + (Model.ShowUser ? 1 : 0) + (Model.ShowOperator ? 1 : 0);
+
+    var tabs = new[]
+    {
+        new { Action = "UserDaybook",               Text = "User Daybook" },
+        new { Action = "VendorDaybook",             Text = "Vendor Daybook" },
+        new { Action = "UserOperatorDaybook",       Text = "User Operator Daybook" },
+        new { Action = "VendorUserOperatorDaybook", Text = "Vendor User Operator Daybook" }
+    };
+
+    Func<decimal, string> money = v => v.ToString("0.00");
+    Func<decimal, string> signCls = v => v < 0 ? "text-danger" : (v > 0 ? "text-success" : "");
+}
+
+<div class="page-content daybook-page">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                    <h4 class="mb-sm-0 font-size-18">@Model.Title</h4>
+                    <div class="page-title-right">
+                        <ol class="breadcrumb m-0">
+                            <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                            <li class="breadcrumb-item active">@Model.Title</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills daybook-tabs mb-3">
+            @foreach (var t in tabs)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(t.Action == Model.ActionName ? "active" : "")"
+                       href="@Url.Action(t.Action, "Reports", new { fromDate = Model.FromDate.ToString("yyyy-MM-dd"), toDate = Model.ToDate.ToString("yyyy-MM-dd") })">@t.Text</a>
+                </li>
+            }
+        </ul>
+
+        <form class="daybook-filter" method="get" action="@Url.Action(Model.ActionName, "Reports")">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">From</label>
+                    <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">To</label>
+                    <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">User</label>
+                    <select name="userId" class="form-select">
+                        <option value="">All users</option>
+                        @foreach (var u in Model.Users)
+                        {
+                            <option value="@u.Id" selected="@(Model.UserId == u.Id)">@u.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Vendor</label>
+                    <select name="apiId" class="form-select">
+                        <option value="">All vendors</option>
+                        @foreach (var v in Model.Vendors)
+                        {
+                            <option value="@v.Id" selected="@(Model.ApiId == v.Id)">@v.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Operator</label>
+                    <select name="opId" class="form-select">
+                        <option value="">All operators</option>
+                        @foreach (var o in Model.Operators)
+                        {
+                            <option value="@o.Id" selected="@(Model.OpId == o.Id)">@o.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-3 col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+                <div class="col-3 col-md-1">
+                    <a href="@Url.Action(Model.ActionName, "Reports")" class="btn btn-outline-danger w-100">Reset</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-2 my-3">
+            <div class="col-6 col-lg-2"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Success</div>
+                <div class="fw-semibold">@total.SuccessCount &middot; &#8377; @total.SuccessAmount.ToString("N2")</div>
+            </div></div></div>
+            <div class="col-6 col-lg-2"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Failed</div>
+                <div class="fw-semibold text-danger">@total.FailedCount &middot; &#8377; @total.FailedAmount.ToString("N2")</div>
+            </div></div></div>
+            <div class="col-6 col-lg-2"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Pending</div>
+                <div class="fw-semibold text-warning">@total.PendingCount &middot; &#8377; @total.PendingAmount.ToString("N2")</div>
+            </div></div></div>
+            <div class="col-6 col-lg-2"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">User Comm</div>
+                <div class="fw-semibold">&#8377; @total.UserComm.ToString("N2")</div>
+            </div></div></div>
+            <div class="col-6 col-lg-2"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Vendor Comm</div>
+                <div class="fw-semibold">&#8377; @total.VendorComm.ToString("N2")</div>
+            </div></div></div>
+            <div class="col-6 col-lg-2"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Profit</div>
+                <div class="fw-semibold @signCls(total.Profit)">&#8377; @total.Profit.ToString("N2")</div>
+            </div></div></div>
+        </div>
+
+        <div class="table-responsive daybook-table-wrap">
+            <table class="table table-bordered table-hover daybook-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th rowspan="2">#</th>
+                        @if (Model.ShowVendor) { <th rowspan="2">Vendor</th> }
+                        @if (Model.ShowUser) { <th rowspan="2">User</th> }
+                        @if (Model.ShowOperator) { <th rowspan="2">Operator</th> }
+                        <th colspan="2" class="text-center">Total</th>
+                        <th colspan="2" class="text-center">Success</th>
+                        <th colspan="2" class="text-center">Failed</th>
+                        <th colspan="2" class="text-center">Pending</th>
+                        <th colspan="2" class="text-center">User</th>
+                        <th colspan="2" class="text-center">Vendor</th>
+                        <th rowspan="2" class="text-end">Profit</th>
+                    </tr>
+                    <tr>
+                        <th class="text-end">Cnt</th><th class="text-end">Amount</th>
+                        <th class="text-end">Cnt</th><th class="text-end">Amount</th>
+                        <th class="text-end">Cnt</th><th class="text-end">Amount</th>
+                        <th class="text-end">Cnt</th><th class="text-end">Amount</th>
+                        <th class="text-end">Debit</th><th class="text-end">Comm</th>
+                        <th class="text-end">Debit</th><th class="text-end">Comm</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="@(14 + keyCols)" class="text-center text-muted py-4">No recharges in this period.</td></tr>
+                    }
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr>
+                            <td>@r.SrNo</td>
+                            @if (Model.ShowVendor) { <td>@r.VendorName</td> }
+                            @if (Model.ShowUser) { <td>@r.UserName</td> }
+                            @if (Model.ShowOperator) { <td>@r.OperatorName</td> }
+                            <td class="text-end">@r.TotalCount</td>
+                            <td class="text-end">@money(r.TotalAmount)</td>
+                            <td class="text-end">@r.SuccessCount</td>
+                            <td class="text-end text-success">@money(r.SuccessAmount)</td>
+                            <td class="text-end">@r.FailedCount</td>
+                            <td class="text-end text-danger">@money(r.FailedAmount)</td>
+                            <td class="text-end">@r.PendingCount</td>
+                            <td class="text-end text-warning">@money(r.PendingAmount)</td>
+                            <td class="text-end">@money(r.UserDebit)</td>
+                            <td class="text-end @signCls(r.UserComm)">@money(r.UserComm)</td>
+                            <td class="text-end">@money(r.VendorDebit)</td>
+                            <td class="text-end @signCls(r.VendorComm)">@money(r.VendorComm)</td>
+                            <td class="text-end fw-semibold @signCls(r.Profit)">@money(r.Profit)</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model.Items.Any())
+                {
+                    <tfoot class="table-light fw-semibold">
+                        <tr>
+                            <td colspan="@(1 + keyCols)">Total (@Model.Items.Count rows)</td>
+                            <td class="text-end">@total.TotalCount</td>
+                            <td class="text-end">@money(total.TotalAmount)</td>
+                            <td class="text-end">@total.SuccessCount</td>
+                            <td class="text-end text-success">@money(total.SuccessAmount)</td>
+                            <td class="text-end">@total.FailedCount</td>
+                            <td class="text-end text-danger">@money(total.FailedAmount)</td>
+                            <td class="text-end">@total.PendingCount</td>
+                            <td class="text-end text-warning">@money(total.PendingAmount)</td>
+                            <td class="text-end">@money(total.UserDebit)</td>
+                            <td class="text-end @signCls(total.UserComm)">@money(total.UserComm)</td>
+                            <td class="text-end">@money(total.VendorDebit)</td>
+                            <td class="text-end @signCls(total.VendorComm)">@money(total.VendorComm)</td>
+                            <td class="text-end @signCls(total.Profit)">@money(total.Profit)</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+        <p class="text-muted small mt-2 mb-0">
+            Debit / Comm / Profit are counted on successful recharges only. User Comm = amount &minus; user debit (negative = surcharge);
+            Vendor Comm = amount &minus; vendor debit; Profit = user debit &minus; vendor debit.
+        </p>
+    </div>
+</div>
+
+<style>
+    .daybook-page { color: var(--ink); }
+    .daybook-tabs .nav-link { border-radius: 4px; padding: 6px 14px; font-size: 14px; }
+    .daybook-filter .form-control, .daybook-filter .form-select { height: 34px; font-size: 14px; }
+    .daybook-filter .btn { height: 34px; padding-top: 4px; }
+    .daybook-table-wrap { background: var(--surface); }
+    .daybook-table { font-size: 13px; white-space: nowrap; }
+    .daybook-table th, .daybook-table td { padding: 8px 10px; vertical-align: middle; }
+</style>

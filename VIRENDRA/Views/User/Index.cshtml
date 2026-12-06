@@ -11,6 +11,9 @@
             <div class="page-title-box d-sm-flex align-items-center justify-content-between">
                 <h4 class="mb-sm-0 font-size-18">Users</h4>
                 <div class="page-title-right">
+                    <a href="@Url.Action("Outstanding")" class="btn btn-outline-danger me-1">
+                        <i class="fas fa-scale-unbalanced"></i> Outstanding Users
+                    </a>
                     <a href="@Url.Action("Create")" class="btn btn-primary">
                         <i class="fas fa-plus"></i> Add User
                     </a>
@@ -38,6 +41,7 @@
                             <th>Username</th>
                             <th>Role</th>
                             <th>Balance</th>
+                            <th>Outstanding</th>
                             <th>Status</th>
                             <th>Locked</th>
                             <th>Added Date</th>
@@ -54,6 +58,10 @@
                                     <span class="badge bg-primary">@(item.RoleName ?? "-")</span>
                                 </td>
                                 <td>@((item.UserBal ?? 0).ToString("0.0000"))</td>
+                                <td>
+                                    @{ var outBal = item.UserOutStandingBal ?? 0; }
+                                    <span class="@(outBal > 0 ? "text-danger fw-semibold" : "text-muted")">@outBal.ToString("0.00")</span>
+                                </td>
                                 <td>
                                     <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
                                         @(item.IsActive ? "Active" : "Inactive")

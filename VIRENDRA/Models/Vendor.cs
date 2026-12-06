@@ -20,6 +20,8 @@ namespace VIRENDRA.Models
         public int?    AddedById         { get; set; }
         public bool    IsAutoStatusCheck { get; set; }
         public int? StatusCheckTime { get; set; }
+        public int? ProcessingQSize { get; set; }
+        public int? TxnQSize { get; set; }
         public decimal ApiBal           { get; set; }
         public decimal ActualBal { get; set; }
         public int?    ApiTypeId         { get; set; }

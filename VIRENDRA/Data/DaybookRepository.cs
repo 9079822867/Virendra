@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data.SqlClient;
+using System.Linq;
+using Dapper;
+using VIRENDRA.Models;
+
+namespace VIRENDRA.Data
+{
+    /// <summary>
+    /// Daybook reports: recharges of a date range summed per user / vendor / operator.
+    /// Recharge.StatusId: 1 = Success, 2 = Failed, anything else = Pending/Hold.
+    /// UserDebit / VendorDebit are taken from the ledgers (TxnLedger / ApiWalletTxn) of
+    /// successful recharges, so commission and surcharge are exactly what was booked.
+    /// </summary>
+    public class DaybookRepository
+    {
+        private readonly string _conn;
+
+        public DaybookRepository()
+        {
+            _conn = ConfigurationManager.ConnectionStrings["sqlconn"]?.ConnectionString
+                ?? throw new ConfigurationErrorsException("sqlconn connection string is missing in Web.config");
+        }
+
+        public List<DaybookRow> GetDaybook(DaybookMode mode, DateTime fromDate, DateTime toDate,
+            int? userId, int? apiId, int? opId)
+        {
+            // Fixed column sets per mode — never built from user input.
+            var select = new List<string>();
+            var group  = new List<string>();
+            var order  = new List<string>();
+
+            if (mode == DaybookMode.Vendor || mode == DaybookMode.VendorUserOperator)
+            {
+                select.Add("R.ApiId, ISNULL(a.ApiName, '-') AS VendorName");
+                group.Add("R.ApiId, a.ApiName");
+                order.Add("a.ApiName");
+            }
+            if (mode != DaybookMode.Vendor)
+            {
+                select.Add("R.UserId, ISNULL(u.Username, '-') AS UserName");
+                group.Add("R.UserId, u.Username");
+                order.Add("u.Username");
+            }
+            if (mode == DaybookMode.UserOperator || mode == DaybookMode.VendorUserOperator)
+            {
+                select.Add("R.OpId, ISNULL(o.Name, '-') AS OperatorName");
+                group.Add("R.OpId, o.Name");
+                order.Add("o.Name");
+            }
+
+            string sql = @"
+                WITH R AS (
+                    SELECT r.Id, r.UserId, r.ApiId, r.OpId, r.Amount, r.StatusId
+                    FROM Recharge r WITH (NOLOCK)
+                    WHERE r.RequestTime >= @FromDate
+                      AND r.RequestTime <  DATEADD(DAY, 1, @ToDate)
+                      AND (@UserId IS NULL OR r.UserId = @UserId)
+                      AND (@ApiId  IS NULL OR r.ApiId  = @ApiId)
+                      AND (@OpId   IS NULL OR r.OpId   = @OpId)
+                ),
+                UL AS (
+                    SELECT t.RecId, SUM(t.DB_Amt - t.CR_Amt) AS Amt
+                    FROM TxnLedger t WITH (NOLOCK)
+                    INNER JOIN R ON R.Id = t.RecId AND R.StatusId = 1
+                    GROUP BY t.RecId
+                ),
+                VL AS (
+                    SELECT w.RecId, SUM(w.DB_Amt - w.CR_Amt - ISNULL(w.Ins_Amt, 0)) AS Amt
+                    FROM ApiWalletTxn w WITH (NOLOCK)
+                    INNER JOIN R ON R.Id = w.RecId AND R.StatusId = 1
+                    GROUP BY w.RecId
+                )
+                SELECT " + string.Join(", ", select) + @",
+                    COUNT(*)                                                     AS TotalCount,
+                    ISNULL(SUM(R.Amount), 0)                                     AS TotalAmount,
+                    SUM(CASE WHEN R.StatusId = 1 THEN 1 ELSE 0 END)              AS SuccessCount,
+                    ISNULL(SUM(CASE WHEN R.StatusId = 1 THEN R.Amount END), 0)   AS SuccessAmount,
+                    SUM(CASE WHEN R.StatusId = 2 THEN 1 ELSE 0 END)              AS FailedCount,
+                    ISNULL(SUM(CASE WHEN R.StatusId = 2 THEN R.Amount END), 0)   AS FailedAmount,
+                    SUM(CASE WHEN R.StatusId NOT IN (1, 2) THEN 1 ELSE 0 END)    AS PendingCount,
+                    ISNULL(SUM(CASE WHEN R.StatusId NOT IN (1, 2) THEN R.Amount END), 0) AS PendingAmount,
+                    ISNULL(SUM(UL.Amt), 0)                                       AS UserDebit,
+                    ISNULL(SUM(VL.Amt), 0)                                       AS VendorDebit
+                FROM R
+                LEFT JOIN UL           ON UL.RecId = R.Id
+                LEFT JOIN VL           ON VL.RecId = R.Id
+                LEFT JOIN [User]    u  ON u.Id = R.UserId
+                LEFT JOIN ApiSource a  ON a.Id = R.ApiId
+                LEFT JOIN [Operator] o ON o.Id = R.OpId
+                GROUP BY " + string.Join(", ", group) + @"
+                ORDER BY " + string.Join(", ", order);
+
+            using (var c = new SqlConnection(_conn))
+            {
+                var rows = c.Query<DaybookRow>(sql, new
+                {
+                    FromDate = fromDate.Date,
+                    ToDate   = toDate.Date,
+                    UserId   = userId,
+                    ApiId    = apiId,
+                    OpId     = opId
+                }, commandTimeout: 120).ToList();
+
+                for (int i = 0; i < rows.Count; i++) rows[i].SrNo = i + 1;
+                return rows;
+            }
+        }
+
+        public List<LookupOption> GetUsers()
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.Query<LookupOption>(
+                    "SELECT Id, Username AS Name FROM [User] WHERE IsDeleted = 0 ORDER BY Username").ToList();
+        }
+
+        public List<LookupOption> GetVendors()
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.Query<LookupOption>(
+                    "SELECT Id, ApiName AS Name FROM ApiSource ORDER BY ApiName").ToList();
+        }
+
+        public List<LookupOption> GetOperators()
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.Query<LookupOption>(
+                    "SELECT Id, Name FROM [Operator] ORDER BY Name").ToList();
+        }
+    }
+}

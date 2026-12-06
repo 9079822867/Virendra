@@ -1,0 +1,99 @@
+@model IEnumerable<VIRENDRA.Models.User>
+
+@{
+    ViewBag.Title = "Outstanding Users";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var users = Model.ToList();
+    decimal totalOutstanding = users.Sum(u => u.UserOutStandingBal ?? 0);
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                <h4 class="mb-sm-0 font-size-18">Outstanding Users</h4>
+                <div class="page-title-right">
+                    <a href="@Url.Action("Index")" class="btn btn-light">
+                        <i class="fas fa-users"></i> All Users
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-sm-6 col-lg-3 mb-2">
+            <div class="card mb-0">
+                <div class="card-body">
+                    <div class="text-muted small">Users with outstanding</div>
+                    <div class="fs-4 fw-semibold">@users.Count</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-lg-3 mb-2">
+            <div class="card mb-0">
+                <div class="card-body">
+                    <div class="text-muted small">Total outstanding</div>
+                    <div class="fs-4 fw-semibold text-danger">&#8377; @totalOutstanding.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Id</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th class="text-end">Balance</th>
+                            <th class="text-end">Outstanding</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!users.Any())
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">No user has an outstanding balance.</td>
+                            </tr>
+                        }
+                        @foreach (var item in users)
+                        {
+                            <tr>
+                                <td>@item.Id</td>
+                                <td>@item.Username</td>
+                                <td><span class="badge bg-primary">@(item.RoleName ?? "-")</span></td>
+                                <td class="text-end">@((item.UserBal ?? 0).ToString("0.00"))</td>
+                                <td class="text-end text-danger fw-semibold">@((item.UserOutStandingBal ?? 0).ToString("0.00"))</td>
+                                <td>
+                                    <span class="badge @(item.IsActive ? "bg-success" : "bg-secondary")">
+                                        @(item.IsActive ? "Active" : "Inactive")
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="@Url.Action("OutStandingReport", "Transaction", new { userId = item.Id })" class="btn btn-sm btn-light">Ledger</a>
+                                    <a href="@Url.Action("Details", new { id = item.Id })" class="btn btn-sm btn-primary">View</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    @if (users.Any())
+                    {
+                        <tfoot class="table-light">
+                            <tr>
+                                <th colspan="4" class="text-end">Total</th>
+                                <th class="text-end text-danger">@totalOutstanding.ToString("0.00")</th>
+                                <th colspan="2"></th>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
