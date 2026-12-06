@@ -32,7 +32,8 @@ namespace VIRENDRA.Infrastructure
 
             string controller = filterContext.ActionDescriptor.ControllerDescriptor.ControllerName;
             if (string.Equals(controller, "Kyc",  StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(controller, "Auth", StringComparison.OrdinalIgnoreCase))
+                string.Equals(controller, "Auth", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(controller, "Site", StringComparison.OrdinalIgnoreCase))   // public website
                 return;
 
             bool approved;

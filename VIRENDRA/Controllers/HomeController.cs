@@ -21,17 +21,9 @@ namespace VIRENDRA.Controllers
             return RedirectToAction("Dashboard");
         }
 
-        public ActionResult About()
-        {
-            ViewBag.Message = "Your application description page.";
-            return View();
-        }
-
-        public ActionResult Contact()
-        {
-            ViewBag.Message = "Your contact page.";
-            return View();
-        }
+        // Old template pages: the public website lives in SiteController now
+        public ActionResult About()   => RedirectToAction("About", "Site");
+        public ActionResult Contact() => RedirectToAction("Contact", "Site");
 
         public ActionResult Dashboard()
         {

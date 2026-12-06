@@ -1,0 +1,157 @@
+@using VIRENDRA.Infrastructure
+@{
+    string action = (ViewContext.RouteData.Values["action"] ?? "").ToString();
+    Func<string, string> navCls = a => string.Equals(action, a, StringComparison.OrdinalIgnoreCase) ? "nav-link active" : "nav-link";
+    bool signedIn = Session["UserId"] != null;
+    string pageTitle = string.IsNullOrEmpty(ViewBag.Title as string) ? SiteInfo.Name : ViewBag.Title + " | " + SiteInfo.Name;
+    string description = ViewBag.Description as string ?? (SiteInfo.Name + " — " + SiteInfo.Tagline + ".");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@pageTitle</title>
+    <meta name="description" content="@description" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@description" />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="~/favicon.ico" />
+    <link href="~/Content/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="~/Content/css/bootstrap-icons.css" rel="stylesheet" />
+    <style>
+        :root {
+            --site-brand: #0f5c8c; --site-brand-dark: #0a3f61; --site-accent: #f5a524;
+            --site-ink: #1c2430; --site-muted: #5d6877; --site-soft: #f2f6fa; --site-line: #e2e8ef;
+        }
+        body { color: var(--site-ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        a { color: var(--site-brand); }
+        .site-nav { background: #fff; border-bottom: 1px solid var(--site-line); }
+        .site-nav .navbar-brand { font-weight: 800; color: var(--site-brand-dark); letter-spacing: -.01em; }
+        .site-nav .navbar-brand i { color: var(--site-accent); }
+        .site-nav .nav-link { color: var(--site-ink); font-weight: 500; padding: .5rem .9rem !important; }
+        .site-nav .nav-link.active, .site-nav .nav-link:hover { color: var(--site-brand); }
+        .btn-brand { background: var(--site-brand); border-color: var(--site-brand); color: #fff; }
+        .btn-brand:hover, .btn-brand:focus { background: var(--site-brand-dark); border-color: var(--site-brand-dark); color: #fff; }
+        .btn-outline-brand { border-color: var(--site-brand); color: var(--site-brand); }
+        .btn-outline-brand:hover { background: var(--site-brand); color: #fff; }
+        .site-hero { background: linear-gradient(135deg, var(--site-brand-dark), var(--site-brand)); color: #fff; }
+        .site-hero .lead { color: rgba(255,255,255,.85); }
+        .site-hero .btn-light { color: var(--site-brand-dark); font-weight: 600; }
+        .page-head { background: var(--site-soft); border-bottom: 1px solid var(--site-line); padding: 48px 0 36px; }
+        .page-head h1 { font-weight: 800; margin: 0 0 6px; }
+        .page-head p { color: var(--site-muted); margin: 0; }
+        .section { padding: 64px 0; }
+        .section-soft { background: var(--site-soft); }
+        .section-title { font-weight: 800; letter-spacing: -.01em; }
+        .text-muted-site { color: var(--site-muted); }
+        .feature { background: #fff; border: 1px solid var(--site-line); border-radius: 14px; padding: 24px; height: 100%; }
+        .feature .ico {
+            width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+            background: rgba(15,92,140,.1); color: var(--site-brand); font-size: 22px; margin-bottom: 14px;
+        }
+        .feature h3 { font-size: 1.1rem; font-weight: 700; }
+        .feature p { color: var(--site-muted); margin: 0; }
+        .stat { font-size: 2rem; font-weight: 800; color: var(--site-brand); }
+        .prose { max-width: 820px; }
+        .prose h2 { font-size: 1.3rem; font-weight: 700; margin-top: 2rem; }
+        .prose p, .prose li { color: #333d4a; line-height: 1.7; }
+        .site-footer { background: #0d1b26; color: #b9c4cf; padding: 48px 0 24px; font-size: .95rem; }
+        .site-footer h6 { color: #fff; font-weight: 700; margin-bottom: 12px; }
+        .site-footer a { color: #b9c4cf; text-decoration: none; }
+        .site-footer a:hover { color: #fff; }
+        .site-footer .brand { color: #fff; font-weight: 800; font-size: 1.15rem; }
+        .site-footer .bottom { border-top: 1px solid rgba(255,255,255,.1); margin-top: 32px; padding-top: 18px; font-size: .85rem; }
+        .contact-line { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
+        .contact-line i { color: var(--site-accent); margin-top: 2px; }
+    </style>
+    @RenderSection("head", required: false)
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg site-nav sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="@Url.Action("Index", "Site")"><i class="bi bi-lightning-charge-fill"></i> @SiteInfo.Name</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#siteNav"
+                    aria-controls="siteNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="siteNav">
+                <ul class="navbar-nav ms-auto align-items-lg-center">
+                    <li class="nav-item"><a class="@navCls("Index")" href="@Url.Action("Index", "Site")">Home</a></li>
+                    <li class="nav-item"><a class="@navCls("About")" href="@Url.RouteUrl("SiteAbout")">About Us</a></li>
+                    <li class="nav-item"><a class="@navCls("Services")" href="@Url.RouteUrl("SiteServices")">Services</a></li>
+                    <li class="nav-item"><a class="@navCls("Contact")" href="@Url.RouteUrl("SiteContact")">Contact</a></li>
+                    <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                        @if (signedIn)
+                        {
+                            <a class="btn btn-brand px-3" href="@Url.Action("Dashboard", "Home")"><i class="bi bi-speedometer2"></i> Dashboard</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-brand px-3" href="@Url.Action("Login", "Auth")"><i class="bi bi-box-arrow-in-right"></i> Login</a>
+                        }
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <div class="brand mb-2"><i class="bi bi-lightning-charge-fill text-warning"></i> @SiteInfo.Name</div>
+                    <p class="mb-0">@SiteInfo.Tagline.</p>
+                </div>
+                <div class="col-6 col-lg-2">
+                    <h6>Company</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><a href="@Url.RouteUrl("SiteAbout")">About Us</a></li>
+                        <li><a href="@Url.RouteUrl("SiteServices")">Services</a></li>
+                        <li><a href="@Url.RouteUrl("SiteContact")">Contact</a></li>
+                        <li><a href="@Url.Action("Login", "Auth")">Login</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <h6>Policies</h6>
+                    <ul class="list-unstyled mb-0">
+                        <li><a href="@Url.RouteUrl("SitePrivacy")">Privacy Policy</a></li>
+                        <li><a href="@Url.RouteUrl("SiteTerms")">Terms &amp; Conditions</a></li>
+                        <li><a href="@Url.RouteUrl("SiteRefund")">Refund &amp; Cancellation</a></li>
+                    </ul>
+                </div>
+                <div class="col-lg-3">
+                    <h6>Reach us</h6>
+                    @if (!string.IsNullOrEmpty(SiteInfo.Phone))
+                    {
+                        <div class="contact-line"><i class="bi bi-telephone"></i><a href="@SiteInfo.PhoneLink">@SiteInfo.Phone</a></div>
+                    }
+                    @if (!string.IsNullOrEmpty(SiteInfo.Email))
+                    {
+                        <div class="contact-line"><i class="bi bi-envelope"></i><a href="mailto:@SiteInfo.Email">@SiteInfo.Email</a></div>
+                    }
+                    @if (!string.IsNullOrEmpty(SiteInfo.Address))
+                    {
+                        <div class="contact-line"><i class="bi bi-geo-alt"></i><span>@SiteInfo.Address</span></div>
+                    }
+                    <div class="contact-line"><i class="bi bi-clock"></i><span>@SiteInfo.SupportHours</span></div>
+                </div>
+            </div>
+            <div class="bottom d-flex flex-column flex-md-row justify-content-between gap-2">
+                <span>&copy; @SiteInfo.Year @SiteInfo.LegalName. All rights reserved.</span>
+                @if (!string.IsNullOrEmpty(SiteInfo.GSTIN))
+                {
+                    <span>GSTIN: @SiteInfo.GSTIN</span>
+                }
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/Content/js/bootstrap.bundle.min.js"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

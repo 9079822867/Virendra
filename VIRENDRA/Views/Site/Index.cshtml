@@ -1,0 +1,117 @@
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = null;
+    ViewBag.Description = SiteInfo.Name + ": instant mobile, postpaid and DTH recharge for retailers and API resellers, with wallet, commission, reports and a mobile app.";
+    string joinUrl = Url.Action("Contact", "Site", new { topic = "Become a retailer" });
+}
+
+<section class="site-hero">
+    <div class="container py-5">
+        <div class="row align-items-center g-5 py-lg-4">
+            <div class="col-lg-7">
+                <span class="badge rounded-pill bg-warning text-dark mb-3">B2B recharge platform</span>
+                <h1 class="display-5 fw-bold mb-3">Recharge business, made simple.</h1>
+                <p class="lead mb-4">
+                    @SiteInfo.Name gives retailers and resellers one wallet for prepaid, postpaid and DTH recharges,
+                    with commission on every successful transaction, live reports and a mobile app.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="@joinUrl" class="btn btn-light btn-lg px-4">Become a retailer</a>
+                    <a href="@Url.Action("Login", "Auth")" class="btn btn-outline-light btn-lg px-4">Login</a>
+                    @if (!string.IsNullOrEmpty(SiteInfo.AppUrl))
+                    {
+                        <a href="@SiteInfo.AppUrl" class="btn btn-outline-light btn-lg px-4" target="_blank" rel="noopener"><i class="bi bi-google-play"></i> Get the app</a>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="bg-white text-dark rounded-4 p-4 shadow">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-phone fs-4 text-primary"></i><strong>Quick recharge</strong>
+                        <span class="badge text-bg-success ms-auto">Success</span>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-6 text-muted">Number</div><div class="col-6 text-end fw-semibold">98XXXXXX10</div>
+                        <div class="col-6 text-muted">Operator</div><div class="col-6 text-end fw-semibold">Auto-detected</div>
+                        <div class="col-6 text-muted">Plan</div><div class="col-6 text-end fw-semibold">Browse &amp; pick</div>
+                        <div class="col-6 text-muted">Commission</div><div class="col-6 text-end fw-semibold text-success">Credited instantly</div>
+                    </div>
+                    <hr />
+                    <p class="small text-muted mb-0">Illustration of the recharge screen. Rates depend on your package.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-title">What you can recharge</h2>
+            <p class="text-muted-site">Operators that are live on the platform right now.</p>
+        </div>
+        @Html.Partial("_OperatorGroups")
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-title">How it works</h2>
+            <p class="text-muted-site">From sign-up to your first recharge in three steps.</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi bi-person-check"></i></div>
+                    <h3>1. Get your account &amp; finish KYC</h3>
+                    <p>We create your retailer or API account. Upload Aadhaar, PAN and a selfie; the portal opens once KYC is approved.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi bi-wallet2"></i></div>
+                    <h3>2. Load your wallet</h3>
+                    <p>Pay into our company bank account or UPI and raise a payment request with the UTR. The wallet is credited after verification.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi bi-lightning-charge"></i></div>
+                    <h3>3. Recharge &amp; earn</h3>
+                    <p>Recharge from the web portal or the mobile app. Commission is added on every successful recharge; failed ones are refunded automatically.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="section-title">Why retailers choose us</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico"><i class="bi bi-arrow-repeat"></i></div><h3>Smart routing</h3><p>Every recharge is routed across multiple providers, with automatic switch-over when one fails.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico"><i class="bi bi-cash-coin"></i></div><h3>Commission on every recharge</h3><p>Operator-wise commission set by your package, visible before you recharge.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico"><i class="bi bi-arrow-counterclockwise"></i></div><h3>Automatic refunds</h3><p>Failed recharges go back to your wallet automatically, with every entry in your ledger.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico"><i class="bi bi-phone-vibrate"></i></div><h3>Mobile app</h3><p>Recharge, browse plans, check balance and raise payment requests from your phone, on more than one device.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico"><i class="bi bi-code-slash"></i></div><h3>Recharge API</h3><p>Resellers can connect their own software with our API, callbacks and IP whitelisting.</p></div></div>
+            <div class="col-md-6 col-lg-4"><div class="feature"><div class="ico"><i class="bi bi-bar-chart-line"></i></div><h3>Clear reports</h3><p>Recharge history, wallet ledger, outstanding, commission and complaints, all in one place.</p></div></div>
+        </div>
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="container">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <h2 class="section-title mb-2">Ready to start your recharge business?</h2>
+                <p class="text-muted-site mb-0">Tell us about your shop or business and our team will call you back.</p>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <a href="@joinUrl" class="btn btn-brand btn-lg px-4">Contact us</a>
+            </div>
+        </div>
+    </div>
+</section>

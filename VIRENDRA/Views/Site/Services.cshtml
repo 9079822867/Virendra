@@ -1,0 +1,71 @@
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "Services";
+    ViewBag.Description = "Prepaid, postpaid and DTH recharge services on " + SiteInfo.Name + " for retailers and API resellers.";
+}
+
+<section class="page-head">
+    <div class="container">
+        <h1>Services</h1>
+        <p>Recharge services available to our registered retailers and API partners.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <h2 class="section-title h4 mb-4">Recharge &amp; bill payment</h2>
+        @Html.Partial("_OperatorGroups")
+    </div>
+</section>
+
+<section class="section section-soft">
+    <div class="container">
+        <h2 class="section-title h4 mb-4">Ways to use the platform</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi bi-display"></i></div>
+                    <h3>Web portal</h3>
+                    <p>Recharge, browse plans, raise payment requests and see every report from any browser.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi bi-phone"></i></div>
+                    <h3>Mobile app</h3>
+                    <p>The same features on your phone: operator auto-detect, plans, wallet, reports and complaints.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi bi-code-slash"></i></div>
+                    <h3>Recharge API</h3>
+                    <p>For resellers with their own software: JSON API with status callbacks, documentation and IP whitelisting.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <h2 class="section-title h4">Pricing</h2>
+                <p class="text-muted-site">
+                    There is no charge to the end customer beyond the recharge amount. Retailers pay the recharge amount from
+                    their wallet and earn a commission on each successful recharge; commission rates depend on the package assigned
+                    to your account and are shown in the portal before you recharge.
+                </p>
+            </div>
+            <div class="col-lg-6">
+                <h2 class="section-title h4">Wallet top-up</h2>
+                <p class="text-muted-site">
+                    Retailers add money by bank transfer or UPI to our company account and submit a payment request with the
+                    reference number. The wallet is credited after the payment is verified. See our
+                    <a href="@Url.RouteUrl("SiteRefund")">Refund &amp; Cancellation Policy</a> for failed recharges.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>

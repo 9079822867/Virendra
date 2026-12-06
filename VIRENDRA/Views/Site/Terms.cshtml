@@ -1,0 +1,93 @@
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "Terms & Conditions";
+    ViewBag.Description = "Terms and conditions for using " + SiteInfo.Name + ".";
+}
+
+<section class="page-head">
+    <div class="container">
+        <h1>Terms &amp; Conditions</h1>
+        <p>Last updated: @SiteInfo.PolicyDate</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container prose">
+        <p>
+            These terms govern the use of the @SiteInfo.Name website, web portal, mobile app and API (the "Platform"),
+            operated by <strong>@SiteInfo.LegalName</strong> ("we", "us"). By creating an account or using the Platform,
+            you ("Partner") agree to these terms.
+        </p>
+
+        <h2>1. Who can use the Platform</h2>
+        <ul>
+            <li>The Platform is for registered business partners only: retailers, distributors and API resellers aged 18 or over.</li>
+            <li>Every Partner must complete KYC. We may refuse, suspend or close an account at our discretion, for example if KYC cannot be verified.</li>
+            <li>Information you give us must be true and kept up to date.</li>
+        </ul>
+
+        <h2>2. Your account</h2>
+        <ul>
+            <li>You are responsible for keeping your password, transaction PIN and API keys secret, and for all activity on your account, from any device.</li>
+            <li>Tell us immediately if you suspect unauthorised use. You can sign out of all devices from the app.</li>
+            <li>API access is allowed only from the IP addresses you register with us.</li>
+        </ul>
+
+        <h2>3. Wallet</h2>
+        <ul>
+            <li>Services are paid from a prepaid wallet. The wallet is credited after your payment to our company account is verified against the payment request and reference number you submit.</li>
+            <li>The wallet balance can be used only for services on the Platform. It earns no interest and is not a bank account.</li>
+            <li>Any credit or outstanding amount given to you must be repaid as agreed; we may adjust it against your wallet.</li>
+            <li>Refunds of wallet balance are handled as described in our <a href="@Url.RouteUrl("SiteRefund")">Refund &amp; Cancellation Policy</a>.</li>
+        </ul>
+
+        <h2>4. Recharges</h2>
+        <ul>
+            <li>You must check the mobile number, subscriber ID, operator and amount before submitting. A recharge sent to a wrong number or ID cannot be reversed.</li>
+            <li>Recharges are completed by operators and service providers. A recharge may stay pending until the provider confirms the final status.</li>
+            <li>Plans and offers shown come from operators and may change without notice; the operator's terms apply to every plan.</li>
+        </ul>
+
+        <h2>5. Commission and charges</h2>
+        <p>
+            Commission or surcharge on each service depends on the package assigned to your account and is shown in the
+            portal. We may change packages and rates; changes apply to transactions made after the change.
+        </p>
+
+        <h2>6. Prohibited use</h2>
+        <ul>
+            <li>Using the Platform for fraud, money laundering or any unlawful purpose.</li>
+            <li>Sharing your account, reselling access without our written approval, or attempting to bypass security or limits.</li>
+            <li>Misusing complaints or refunds, or submitting false payment references.</li>
+        </ul>
+        <p>We may hold the wallet balance, block transactions and report to authorities where we suspect such use.</p>
+
+        <h2>7. Availability and liability</h2>
+        <p>
+            We aim to keep the Platform available but do not guarantee uninterrupted service; operators and providers may
+            have downtime. To the extent allowed by law, our liability for any claim is limited to the amount of the
+            transaction concerned, and we are not liable for indirect losses such as loss of business or profit.
+        </p>
+
+        <h2>8. Suspension and closure</h2>
+        <p>
+            You may ask us to close your account at any time. We may suspend or close an account that breaks these terms.
+            On closure, the remaining wallet balance, after any dues, is refunded as described in our refund policy.
+        </p>
+
+        <h2>9. Changes</h2>
+        <p>We may update these terms. Continuing to use the Platform after a change means you accept the updated terms.</p>
+
+        <h2>10. Governing law</h2>
+        <p>
+            These terms are governed by the laws of India.
+            @if (!string.IsNullOrEmpty(SiteInfo.Jurisdiction))
+            {
+                <text>Courts at @SiteInfo.Jurisdiction will have exclusive jurisdiction.</text>
+            }
+        </p>
+
+        <h2>11. Contact</h2>
+        <p>Questions about these terms? Reach us through our <a href="@Url.RouteUrl("SiteContact")">contact page</a>.</p>
+    </div>
+</section>

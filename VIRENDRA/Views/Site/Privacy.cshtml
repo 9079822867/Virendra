@@ -1,0 +1,87 @@
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "Privacy Policy";
+    ViewBag.Description = "How " + SiteInfo.LegalName + " collects, uses and protects personal data.";
+}
+
+<section class="page-head">
+    <div class="container">
+        <h1>Privacy Policy</h1>
+        <p>Last updated: @SiteInfo.PolicyDate</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container prose">
+        <p>
+            This policy explains how <strong>@SiteInfo.LegalName</strong> ("we", "us") collects, uses, shares and protects
+            personal data when you use the @SiteInfo.Name website, web portal, mobile app and API (together, the "Platform").
+            By using the Platform you agree to this policy.
+        </p>
+
+        <h2>1. Information we collect</h2>
+        <ul>
+            <li><strong>Account details:</strong> name, mobile number, email, shop or business name, address, GST number and login credentials.</li>
+            <li><strong>KYC details:</strong> Aadhaar number, PAN, name and date of birth as per PAN, and images of Aadhaar, PAN and a selfie, as required to verify business partners.</li>
+            <li><strong>Transaction details:</strong> recharge numbers, operators, amounts, wallet credits and debits, payment references (UTR) and complaints.</li>
+            <li><strong>Technical details:</strong> IP address, device ID and name, app version, login times and an activity log of actions taken on your account.</li>
+            <li><strong>Contact form:</strong> name, mobile, email and message you send us through this website.</li>
+        </ul>
+
+        <h2>2. How we use it</h2>
+        <ul>
+            <li>To create and run your account, process recharges and maintain your wallet and ledger.</li>
+            <li>To verify identity (KYC) and prevent fraud, misuse and unauthorised access.</li>
+            <li>To answer complaints, payment queries and contact-form messages.</li>
+            <li>To meet legal, tax, audit and regulatory requirements.</li>
+            <li>To send service messages such as OTPs, transaction alerts and important notices.</li>
+        </ul>
+
+        <h2>3. Who we share it with</h2>
+        <p>We do not sell personal data. We share only what is needed with:</p>
+        <ul>
+            <li>Recharge service providers and telecom/DTH operators, to complete your recharges.</li>
+            <li>KYC verification providers (for example for PAN or DigiLocker Aadhaar checks), when you choose instant verification.</li>
+            <li>Banks and payment gateways, to process and verify payments.</li>
+            <li>SMS, email and hosting providers that help us run the Platform.</li>
+            <li>Government, regulators or law-enforcement agencies when required by law.</li>
+        </ul>
+
+        <h2>4. Storage and security</h2>
+        <p>
+            Data is stored on secured servers. KYC documents are kept in a private store that is not reachable from the
+            internet and can be viewed only by you and authorised staff. Passwords, PINs, OTPs and tokens are masked in our
+            activity logs. No method of storage or transfer is completely secure, but we take reasonable steps to protect your data.
+        </p>
+
+        <h2>5. How long we keep it</h2>
+        <p>
+            We keep account, KYC and transaction records for as long as your account is active and afterwards for the period
+            required by law (for example tax and anti-money-laundering rules), after which they are deleted or anonymised.
+        </p>
+
+        <h2>6. Cookies</h2>
+        <p>
+            The website and portal use essential cookies only, to keep you signed in and protect forms from misuse. We do not
+            use advertising cookies.
+        </p>
+
+        <h2>7. Your choices</h2>
+        <ul>
+            <li>You can view and update your profile in the portal or app.</li>
+            <li>You can sign out of any or all devices from the app.</li>
+            <li>You can ask us for a copy of your data, a correction, or closure of your account by contacting us. Some records must be kept as required by law.</li>
+        </ul>
+
+        <h2>8. Changes to this policy</h2>
+        <p>We may update this policy from time to time. The date at the top shows when it was last changed.</p>
+
+        <h2>9. Contact / grievance officer</h2>
+        <p>
+            For privacy questions or complaints, write to us
+            @if (!string.IsNullOrEmpty(SiteInfo.Email)) { <text>at <a href="mailto:@SiteInfo.Email">@SiteInfo.Email</a></text> }
+            or use our <a href="@Url.RouteUrl("SiteContact")">contact page</a>.
+            @if (!string.IsNullOrEmpty(SiteInfo.Address)) { <text>Postal address: @SiteInfo.Address.</text> }
+        </p>
+    </div>
+</section>

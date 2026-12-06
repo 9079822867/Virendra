@@ -24,6 +24,22 @@
     <!-- Same keys enable Aadhaar verification through DigiLocker. Public HTTPS address of this portal that
          DigiLocker returns the user to (optional; defaults to the request's host, which must be HTTPS). -->
     <add key="KycApi:ReturnBaseUrl" value="" />
+    <!-- Mobile app: devices one user may stay signed in on (0 or missing = no limit) -->
+    <add key="AppMaxDevices" value="0" />
+    <!-- Public website (Home, About, Contact, policies). Empty values are hidden on the site.
+         Must match the business details you give the payment gateway. -->
+    <add key="Site:Name" value="VIRENDRA Recharge" />
+    <add key="Site:LegalName" value="YOUR REGISTERED BUSINESS NAME" />
+    <add key="Site:Tagline" value="Mobile, DTH and postpaid recharge for retailers and resellers" />
+    <add key="Site:Phone" value="" />
+    <add key="Site:WhatsApp" value="" />
+    <add key="Site:Email" value="" />
+    <add key="Site:Address" value="" />
+    <add key="Site:GSTIN" value="" />
+    <add key="Site:SupportHours" value="Monday to Saturday, 10:00 AM to 7:00 PM" />
+    <add key="Site:AppUrl" value="" />
+    <add key="Site:PolicyDate" value="1 December 2026" />
+    <add key="Site:Jurisdiction" value="" />
   </appSettings>
   <system.web>
     <compilation debug="true" targetFramework="4.8.1" />

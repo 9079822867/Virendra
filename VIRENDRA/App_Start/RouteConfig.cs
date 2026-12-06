@@ -16,10 +16,20 @@ namespace VIRENDRA
             // Prevent MVC from intercepting Web API requests
             routes.IgnoreRoute("api/{*pathInfo}");
 
+            // Public website: short URLs (/about, /contact, /privacy-policy …)
+            routes.MapRoute("SiteAbout",    "about",                 new { controller = "Site", action = "About" });
+            // not "/services": the project's Services folder makes IIS answer that path with 403
+            routes.MapRoute("SiteServices", "our-services",          new { controller = "Site", action = "Services" });
+            routes.MapRoute("SiteContact",  "contact",               new { controller = "Site", action = "Contact" });
+            routes.MapRoute("SitePrivacy",  "privacy-policy",        new { controller = "Site", action = "Privacy" });
+            routes.MapRoute("SiteTerms",    "terms-and-conditions",  new { controller = "Site", action = "Terms" });
+            routes.MapRoute("SiteRefund",   "refund-policy",         new { controller = "Site", action = "Refund" });
+
+            // "/" opens the public home page; the portal starts at /Home/Dashboard after login
             routes.MapRoute(
                 name: "Default",
                 url: "{controller}/{action}/{id}",
-                defaults: new { controller = "Home", action = "Index", id = UrlParameter.Optional }
+                defaults: new { controller = "Site", action = "Index", id = UrlParameter.Optional }
             );
         }
     }

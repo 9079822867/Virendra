@@ -1,0 +1,41 @@
+@{
+    var groups = ViewBag.OperatorGroups as System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>;
+    Func<string, string> icon = t =>
+        t.IndexOf("dth", StringComparison.OrdinalIgnoreCase) >= 0 ? "bi-tv"
+        : t.IndexOf("post", StringComparison.OrdinalIgnoreCase) >= 0 ? "bi-receipt"
+        : "bi-phone";
+    Func<string, string> blurb = t =>
+        t.IndexOf("dth", StringComparison.OrdinalIgnoreCase) >= 0 ? "Recharge DTH connections instantly using the subscriber ID."
+        : t.IndexOf("post", StringComparison.OrdinalIgnoreCase) >= 0 ? "Pay postpaid mobile bills on time, straight from the wallet."
+        : t.IndexOf("pre", StringComparison.OrdinalIgnoreCase) >= 0 ? "Instant prepaid recharge with plan browsing and operator auto-detect."
+        : "Instant recharge from the wallet.";
+}
+@if (groups != null && groups.Count > 0)
+{
+    <div class="row g-4">
+        @foreach (var g in groups)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="feature">
+                    <div class="ico"><i class="bi @icon(g.Key)"></i></div>
+                    <h3>@g.Key</h3>
+                    <p class="mb-3">@blurb(g.Key)</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var name in g.Value)
+                        {
+                            <span class="badge rounded-pill text-bg-light border">@name</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-md-4"><div class="feature"><div class="ico"><i class="bi bi-phone"></i></div><h3>Prepaid Mobile</h3><p>Instant prepaid recharge with plan browsing and operator auto-detect.</p></div></div>
+        <div class="col-md-4"><div class="feature"><div class="ico"><i class="bi bi-receipt"></i></div><h3>Postpaid Bills</h3><p>Pay postpaid mobile bills on time, straight from the wallet.</p></div></div>
+        <div class="col-md-4"><div class="feature"><div class="ico"><i class="bi bi-tv"></i></div><h3>DTH</h3><p>Recharge DTH connections instantly using the subscriber ID.</p></div></div>
+    </div>
+}

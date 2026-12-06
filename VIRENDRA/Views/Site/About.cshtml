@@ -1,0 +1,73 @@
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "About Us";
+    ViewBag.Description = "About " + SiteInfo.LegalName + ": a B2B recharge platform for retailers and resellers.";
+}
+
+<section class="page-head">
+    <div class="container">
+        <h1>About Us</h1>
+        <p>Who we are and how we work.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="row g-5">
+            <div class="col-lg-7 prose">
+                <p class="fs-5">
+                    <strong>@SiteInfo.Name</strong> is a business-to-business recharge platform run by
+                    <strong>@SiteInfo.LegalName</strong>. We help retail shops, distributors and software resellers
+                    offer mobile and DTH recharge services to their own customers.
+                </p>
+                <p>
+                    Our retailers keep a prepaid wallet with us. From that wallet they recharge prepaid mobiles, pay postpaid
+                    bills and recharge DTH connections through our web portal, mobile app or API, and earn a commission on
+                    every successful transaction. If a recharge fails, the amount goes back to the wallet automatically.
+                </p>
+
+                <h2>What we believe in</h2>
+                <ul>
+                    <li><strong>Transparency.</strong> Every rupee in and out of a wallet appears in the ledger, with the recharge it belongs to.</li>
+                    <li><strong>Reliability.</strong> Recharges are routed across several providers and switched automatically when one is down.</li>
+                    <li><strong>Security.</strong> Every partner completes KYC before using the platform, and API access is limited to whitelisted IP addresses.</li>
+                    <li><strong>Support.</strong> Real people answer complaints and payment queries during support hours.</li>
+                </ul>
+
+                <h2>Who we work with</h2>
+                <p>
+                    We work only with registered business partners: retailers and API resellers who sign up with us and complete
+                    KYC. We do not sell recharges directly to the public through this website.
+                </p>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="feature mb-4">
+                    <h3 class="mb-3">Company details</h3>
+                    <div class="contact-line"><i class="bi bi-building text-warning"></i><span>@SiteInfo.LegalName</span></div>
+                    @if (!string.IsNullOrEmpty(SiteInfo.GSTIN))
+                    {
+                        <div class="contact-line"><i class="bi bi-file-earmark-text text-warning"></i><span>GSTIN: @SiteInfo.GSTIN</span></div>
+                    }
+                    @if (!string.IsNullOrEmpty(SiteInfo.Address))
+                    {
+                        <div class="contact-line"><i class="bi bi-geo-alt text-warning"></i><span>@SiteInfo.Address</span></div>
+                    }
+                    @if (!string.IsNullOrEmpty(SiteInfo.Phone))
+                    {
+                        <div class="contact-line"><i class="bi bi-telephone text-warning"></i><a href="@SiteInfo.PhoneLink">@SiteInfo.Phone</a></div>
+                    }
+                    @if (!string.IsNullOrEmpty(SiteInfo.Email))
+                    {
+                        <div class="contact-line"><i class="bi bi-envelope text-warning"></i><a href="mailto:@SiteInfo.Email">@SiteInfo.Email</a></div>
+                    }
+                </div>
+                <div class="feature">
+                    <h3 class="mb-2">Want to partner with us?</h3>
+                    <p class="mb-3">Become a retailer or connect your software through our API.</p>
+                    <a class="btn btn-brand" href="@Url.Action("Contact", "Site", new { topic = "Become a retailer" })">Talk to us</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

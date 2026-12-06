@@ -1,0 +1,99 @@
+@model VIRENDRA.Models.ContactEnquiryListViewModel
+@{
+    ViewBag.Title = "Website Enquiries";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var tabs = new[] { new { Key = "open", Text = "Open" }, new { Key = "handled", Text = "Handled" }, new { Key = "all", Text = "All" } };
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Website Enquiries</h4>
+        <div class="page-title-right">
+            <a href="@Url.RouteUrl("SiteContact")" target="_blank" class="btn btn-light btn-sm"><i class="fas fa-up-right-from-square"></i> Open contact page</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <ul class="nav nav-pills mb-3">
+        @foreach (var t in tabs)
+        {
+            <li class="nav-item">
+                <a class="nav-link @(t.Key == Model.Status ? "active" : "")" href="@Url.Action("Index", new { status = t.Key })">
+                    @t.Text @if (t.Key == "open" && Model.OpenCount > 0) { <span class="badge bg-danger ms-1">@Model.OpenCount</span> }
+                </a>
+            </li>
+        }
+    </ul>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Date</th>
+                            <th>Name</th>
+                            <th>Mobile / Email</th>
+                            <th>Topic</th>
+                            <th>Message</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Items.Any())
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-4">No enquiries here.</td></tr>
+                        }
+                        @foreach (var e in Model.Items)
+                        {
+                            <tr>
+                                <td>@e.Id</td>
+                                <td class="text-nowrap">@e.AddedDate.ToString("dd-MMM-yyyy HH:mm")</td>
+                                <td>@e.Name</td>
+                                <td class="text-nowrap">
+                                    <a href="tel:@e.Mobile">@e.Mobile</a>
+                                    @if (!string.IsNullOrEmpty(e.Email)) { <br /><a href="mailto:@e.Email">@e.Email</a> }
+                                </td>
+                                <td><span class="badge bg-primary">@e.Subject</span></td>
+                                <td style="min-width:260px; white-space:pre-wrap">@e.Message</td>
+                                <td class="text-nowrap">
+                                    @if (e.IsHandled)
+                                    {
+                                        <span class="badge bg-success">Handled</span>
+                                        <div class="small text-muted">@e.HandledBy @(e.HandledDate.HasValue ? e.HandledDate.Value.ToString("dd-MMM HH:mm") : "")</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">Open</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (!e.IsHandled)
+                                    {
+                                        using (Html.BeginForm("MarkHandled", "Enquiry", FormMethod.Post))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@e.Id" />
+                                            <input type="hidden" name="status" value="@Model.Status" />
+                                            <button type="submit" class="btn btn-sm btn-success">Mark handled</button>
+                                        }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

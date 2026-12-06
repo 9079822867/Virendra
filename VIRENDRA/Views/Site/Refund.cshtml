@@ -1,0 +1,68 @@
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "Refund & Cancellation Policy";
+    ViewBag.Description = "Refund and cancellation policy for recharges and wallet payments on " + SiteInfo.Name + ".";
+}
+
+<section class="page-head">
+    <div class="container">
+        <h1>Refund &amp; Cancellation Policy</h1>
+        <p>Last updated: @SiteInfo.PolicyDate</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container prose">
+        <p>
+            This policy applies to recharges and wallet payments made on @SiteInfo.Name, operated by
+            <strong>@SiteInfo.LegalName</strong>. The Platform delivers digital services (mobile, postpaid and DTH
+            recharges); there is no physical product or shipping.
+        </p>
+
+        <h2>1. Failed recharges</h2>
+        <p>
+            If a recharge fails, the full amount is refunded to your wallet automatically, usually within minutes. The refund
+            appears in your wallet ledger against the same transaction.
+        </p>
+
+        <h2>2. Pending recharges</h2>
+        <p>
+            Some recharges stay pending while the operator confirms them. Most are settled within a few hours; in rare cases it
+            can take up to 72 hours. If the operator finally marks it failed, the amount is refunded to your wallet automatically.
+        </p>
+
+        <h2>3. Successful recharges</h2>
+        <ul>
+            <li>A successful recharge cannot be cancelled or refunded, because the operator has already delivered it.</li>
+            <li>Recharges made to a wrong number, subscriber ID or operator cannot be reversed.</li>
+            <li>If a recharge shows success but the customer did not receive the benefit, book a complaint from the recharge report within 7 days. We raise it with the operator; if the operator confirms it was not delivered, the amount is refunded to your wallet.</li>
+        </ul>
+
+        <h2>4. Cancellation</h2>
+        <p>
+            Recharges are processed instantly, so a recharge cannot be cancelled once submitted. A payment request (wallet
+            top-up) that has not yet been approved can be cancelled by contacting support.
+        </p>
+
+        <h2>5. Wallet top-ups</h2>
+        <ul>
+            <li>If you paid us but the payment request was rejected (for example a wrong or duplicate reference number), contact us with the payment proof. Once the payment is verified, it is credited to your wallet or returned to the account it came from.</li>
+            <li>Amounts paid by mistake are returned to the same bank account or UPI ID they came from, after verification.</li>
+        </ul>
+
+        <h2>6. Wallet balance on account closure</h2>
+        <p>
+            When an account is closed, the remaining wallet balance, after any dues or outstanding credit, is refunded by bank
+            transfer to the Partner's own verified bank account, within 7 working days of the request and KYC verification.
+        </p>
+
+        <h2>7. How to ask for a refund</h2>
+        <p>
+            Use the complaint option in the portal or app for recharge issues. For payment and wallet issues, reach us through
+            our <a href="@Url.RouteUrl("SiteContact")">contact page</a>
+            @if (!string.IsNullOrEmpty(SiteInfo.Email)) { <text>or email <a href="mailto:@SiteInfo.Email">@SiteInfo.Email</a></text> }
+            with your user ID, transaction ID or UTR, amount and date. Approved refunds to a bank account are processed within
+            5&ndash;7 working days.
+        </p>
+    </div>
+</section>
