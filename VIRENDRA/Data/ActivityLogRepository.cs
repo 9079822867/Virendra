@@ -83,6 +83,100 @@ namespace VIRENDRA.Data
             }
         }
 
+        /// <summary>Activity counts grouped by "user", "activity" or "date".</summary>
+        public List<ActivitySummaryRow> Summary(string groupBy, DateTime fromDate, DateTime toDate,
+            int? userId, string activity)
+        {
+            // Fixed expressions per grouping — never built from user input.
+            string select, group, order;
+            switch (groupBy)
+            {
+                case "activity":
+                    select = "l.ActivityName";
+                    group  = "l.ActivityName";
+                    order  = "COUNT(*) DESC";
+                    break;
+                case "date":
+                    select = "CAST(l.ActivityDate AS date) AS Day";
+                    group  = "CAST(l.ActivityDate AS date)";
+                    order  = "CAST(l.ActivityDate AS date) DESC";
+                    break;
+                default:
+                    select = "l.UserId, u.Username AS UserName";
+                    group  = "l.UserId, u.Username";
+                    order  = "COUNT(*) DESC";
+                    break;
+            }
+
+            string sql = @"
+                SELECT " + select + @",
+                    COUNT(*) AS Total,
+                    SUM(CASE WHEN l.ActivityName IN ('Login', 'App Login') THEN 1 ELSE 0 END)               AS Logins,
+                    SUM(CASE WHEN l.ActivityName IN ('Login Failed', 'App Login Failed') THEN 1 ELSE 0 END) AS FailedLogins,
+                    SUM(CASE WHEN l.ActivityName LIKE 'Open %' THEN 1 ELSE 0 END)                           AS PageViews,
+                    SUM(CASE WHEN l.ActivityName LIKE 'App %'
+                              AND l.ActivityName NOT IN ('App Login', 'App Login Failed') THEN 1 ELSE 0 END) AS AppCalls,
+                    SUM(CASE WHEN l.ActivityName NOT LIKE 'Open %' AND l.ActivityName NOT LIKE 'App %'
+                              AND l.ActivityName NOT IN ('Login', 'Login Failed', 'Logout') THEN 1 ELSE 0 END) AS Actions,
+                    SUM(CASE WHEN l.Remark LIKE '%| Error:%' OR l.Remark LIKE '%| Failed:%'
+                              OR (l.Remark LIKE '%Result: ERROR=%' AND l.Remark NOT LIKE '%Result: ERROR=0%')
+                             THEN 1 ELSE 0 END)                                                              AS Errors,
+                    COUNT(DISTINCT l.UserId)    AS Users,
+                    COUNT(DISTINCT l.IPAddress) AS IPs,
+                    MIN(l.ActivityDate)         AS FirstActivity,
+                    MAX(l.ActivityDate)         AS LastActivity
+                FROM ActivityLog l WITH (NOLOCK)
+                LEFT JOIN [User] u ON u.Id = l.UserId
+                WHERE l.ActivityDate >= @FromDate
+                  AND l.ActivityDate <  DATEADD(DAY, 1, @ToDate)
+                  AND (@UserId   IS NULL OR l.UserId = @UserId)
+                  AND (@Activity IS NULL OR l.ActivityName LIKE '%' + @Activity + '%')
+                GROUP BY " + group + @"
+                ORDER BY " + order;
+
+            using (var c = new SqlConnection(_conn))
+            {
+                var rows = c.Query<ActivitySummaryRow>(sql, new
+                {
+                    FromDate = fromDate.Date,
+                    ToDate   = toDate.Date,
+                    UserId   = userId,
+                    Activity = Blank(activity)
+                }, commandTimeout: 120).ToList();
+
+                for (int i = 0; i < rows.Count; i++) rows[i].SrNo = i + 1;
+                return rows;
+            }
+        }
+
+        /// <summary>User owning a mobile-app token (User.AppToken), or null.</summary>
+        public int? GetUserIdByAppToken(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token)) return null;
+            using (var c = new SqlConnection(_conn))
+            {
+                try
+                {
+                    // Device sessions (UserAppSession) first — logged-out tokens still name their user
+                    int? id = c.QueryFirstOrDefault<int?>(
+                        "SELECT TOP 1 UserId FROM UserAppSession WHERE Token = @Token", new { Token = token.Trim() });
+                    if (id.HasValue) return id;
+                }
+                catch (SqlException ex) when (ex.Number == 208) { /* table not created yet */ }
+
+                return c.QueryFirstOrDefault<int?>(
+                    "SELECT TOP 1 Id FROM [User] WHERE AppToken = @Token", new { Token = token.Trim() });
+            }
+        }
+
+        public int? GetUserIdByUsername(string username)
+        {
+            if (string.IsNullOrWhiteSpace(username)) return null;
+            using (var c = new SqlConnection(_conn))
+                return c.QueryFirstOrDefault<int?>(
+                    "SELECT TOP 1 Id FROM [User] WHERE Username = @Name", new { Name = username.Trim() });
+        }
+
         public List<LookupOption> GetUsers()
         {
             using (var c = new SqlConnection(_conn))

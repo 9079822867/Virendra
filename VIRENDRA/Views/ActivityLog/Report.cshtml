@@ -1,0 +1,219 @@
+@model VIRENDRA.Models.ActivityReportViewModel
+@{
+    ViewBag.Title = "Activity Report";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+
+    string from = Model.FromDate.ToString("yyyy-MM-dd");
+    string to   = Model.ToDate.ToString("yyyy-MM-dd");
+
+    var tabs = new[]
+    {
+        new { Key = "user",     Text = "User-wise" },
+        new { Key = "activity", Text = "Activity-wise" },
+        new { Key = "date",     Text = "Date-wise" }
+    };
+
+    string keyTitle = Model.GroupBy == "activity" ? "Activity" : Model.GroupBy == "date" ? "Date" : "User";
+
+    // Link from a summary row to the matching entries in the Activity Log list.
+    Func<VIRENDRA.Models.ActivitySummaryRow, string, string> detailUrl = (r, activityFilter) =>
+    {
+        string rowFrom = r.Day.HasValue ? r.Day.Value.ToString("yyyy-MM-dd") : from;
+        string rowTo   = r.Day.HasValue ? r.Day.Value.ToString("yyyy-MM-dd") : to;
+        return Url.Action("Index", "ActivityLog", new
+        {
+            fromDate = rowFrom,
+            toDate   = rowTo,
+            userId   = Model.GroupBy == "user" ? r.UserId : Model.UserId,
+            activity = activityFilter ?? (Model.GroupBy == "activity" ? r.ActivityName : Model.Activity)
+        });
+    };
+
+    int tTotal = Model.Items.Sum(i => i.Total), tLogins = Model.Items.Sum(i => i.Logins),
+        tFailed = Model.Items.Sum(i => i.FailedLogins), tViews = Model.Items.Sum(i => i.PageViews),
+        tApp = Model.Items.Sum(i => i.AppCalls), tActions = Model.Items.Sum(i => i.Actions),
+        tErrors = Model.Items.Sum(i => i.Errors);
+}
+
+<div class="page-content activity-report-page">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                    <h4 class="mb-sm-0 font-size-18">Activity Report</h4>
+                    <div class="page-title-right">
+                        <a href="@Url.Action("Index", "ActivityLog", new { fromDate = from, toDate = to, userId = Model.UserId, activity = Model.Activity })" class="btn btn-light btn-sm">
+                            <i class="fas fa-list"></i> Detail Log
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-pills mb-3 activity-tabs">
+            @foreach (var t in tabs)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(t.Key == Model.GroupBy ? "active" : "")"
+                       href="@Url.Action("Report", "ActivityLog", new { groupBy = t.Key, fromDate = from, toDate = to, userId = Model.UserId, activity = Model.Activity })">@t.Text</a>
+                </li>
+            }
+        </ul>
+
+        <form class="activity-filter mb-3" method="get" action="@Url.Action("Report", "ActivityLog")">
+            <input type="hidden" name="groupBy" value="@Model.GroupBy" />
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">From</label>
+                    <input type="date" name="fromDate" class="form-control" value="@from" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">To</label>
+                    <input type="date" name="toDate" class="form-control" value="@to" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1">User</label>
+                    <select name="userId" class="form-select">
+                        <option value="">All users</option>
+                        @foreach (var u in Model.Users)
+                        {
+                            <option value="@u.Id" selected="@(Model.UserId == u.Id)">@u.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1">Activity</label>
+                    <input type="text" name="activity" class="form-control" value="@Model.Activity" placeholder="e.g. Login, Wallet, App" />
+                </div>
+                <div class="col-3 col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+                <div class="col-3 col-md-1">
+                    <a href="@Url.Action("Report", "ActivityLog", new { groupBy = Model.GroupBy })" class="btn btn-outline-danger w-100">Reset</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-2 mb-3">
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Total</div><div class="fs-5 fw-semibold">@tTotal.ToString("N0")</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Logins</div><div class="fs-5 fw-semibold text-success">@tLogins.ToString("N0")</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Failed Logins</div><div class="fs-5 fw-semibold text-danger">@tFailed.ToString("N0")</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Actions</div><div class="fs-5 fw-semibold">@tActions.ToString("N0")</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">App Calls</div><div class="fs-5 fw-semibold">@tApp.ToString("N0")</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Page Views</div><div class="fs-5 fw-semibold">@tViews.ToString("N0")</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Errors</div><div class="fs-5 fw-semibold text-warning">@tErrors.ToString("N0")</div>
+            </div></div></div>
+        </div>
+
+        <div class="table-responsive activity-table-wrap">
+            <table class="table table-bordered table-hover activity-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>@keyTitle</th>
+                        <th class="text-end">Total</th>
+                        <th class="text-end">Logins</th>
+                        <th class="text-end">Failed Logins</th>
+                        <th class="text-end">Actions</th>
+                        <th class="text-end">App Calls</th>
+                        <th class="text-end">Page Views</th>
+                        <th class="text-end">Errors</th>
+                        @if (Model.GroupBy != "user") { <th class="text-end">Users</th> }
+                        <th class="text-end">IPs</th>
+                        <th>First</th>
+                        <th>Last</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="13" class="text-center text-muted py-4">No activity in this period.</td></tr>
+                    }
+                    @foreach (var r in Model.Items)
+                    {
+                        string key = Model.GroupBy == "activity" ? (r.ActivityName ?? "-")
+                                   : Model.GroupBy == "date" ? (r.Day.HasValue ? r.Day.Value.ToString("dd-MMM-yyyy ddd") : "-")
+                                   : (r.UserName ?? (r.UserId.HasValue ? "#" + r.UserId : "Unknown / not signed in"));
+                        <tr>
+                            <td>@r.SrNo</td>
+                            <td class="text-nowrap">
+                                @if (Model.GroupBy == "user" && !r.UserId.HasValue)
+                                {
+                                    <span class="text-muted">@key</span>
+                                }
+                                else
+                                {
+                                    <a href="@detailUrl(r, null)">@key</a>
+                                }
+                            </td>
+                            <td class="text-end fw-semibold">@r.Total</td>
+                            <td class="text-end text-success">@r.Logins</td>
+                            <td class="text-end">
+                                @if (r.FailedLogins > 0 && !(Model.GroupBy == "user" && !r.UserId.HasValue))
+                                {
+                                    <a class="text-danger fw-semibold" href="@detailUrl(r, "Login Failed")">@r.FailedLogins</a>
+                                }
+                                else
+                                {
+                                    <span class="@(r.FailedLogins > 0 ? "text-danger fw-semibold" : "")">@r.FailedLogins</span>
+                                }
+                            </td>
+                            <td class="text-end">@r.Actions</td>
+                            <td class="text-end">@r.AppCalls</td>
+                            <td class="text-end">@r.PageViews</td>
+                            <td class="text-end @(r.Errors > 0 ? "text-warning fw-semibold" : "")">@r.Errors</td>
+                            @if (Model.GroupBy != "user") { <td class="text-end">@r.Users</td> }
+                            <td class="text-end">@r.IPs</td>
+                            <td class="text-nowrap">@(r.FirstActivity.HasValue ? r.FirstActivity.Value.ToString("dd-MMM HH:mm") : "-")</td>
+                            <td class="text-nowrap">@(r.LastActivity.HasValue ? r.LastActivity.Value.ToString("dd-MMM HH:mm") : "-")</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model.Items.Any())
+                {
+                    <tfoot class="table-light fw-semibold">
+                        <tr>
+                            <td colspan="2">Total (@Model.Items.Count rows)</td>
+                            <td class="text-end">@tTotal</td>
+                            <td class="text-end">@tLogins</td>
+                            <td class="text-end">@tFailed</td>
+                            <td class="text-end">@tActions</td>
+                            <td class="text-end">@tApp</td>
+                            <td class="text-end">@tViews</td>
+                            <td class="text-end">@tErrors</td>
+                            @if (Model.GroupBy != "user") { <td></td> }
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+        <p class="text-muted small mt-2 mb-0">
+            Actions = portal saves/edits/deletes; App Calls = mobile app API (except login); Errors = failed validation,
+            exceptions or app replies with ERROR other than 0. Click a row to open its entries in the Activity Log.
+        </p>
+    </div>
+</div>
+
+<style>
+    .activity-report-page { color: var(--ink); }
+    .activity-tabs .nav-link { border-radius: 4px; padding: 6px 14px; font-size: 14px; }
+    .activity-filter .form-control, .activity-filter .form-select { height: 34px; font-size: 14px; }
+    .activity-filter .btn { height: 34px; padding-top: 4px; }
+    .activity-table-wrap { background: var(--surface); }
+    .activity-table { font-size: 13px; }
+    .activity-table th, .activity-table td { padding: 8px 10px; vertical-align: middle; }
+</style>

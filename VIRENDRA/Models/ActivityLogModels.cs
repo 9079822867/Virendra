@@ -16,6 +16,41 @@ namespace VIRENDRA.Models
         public string    Remark       { get; set; }
     }
 
+    /// <summary>One row of the Activity Report summary (grouped by user, activity or date).</summary>
+    public class ActivitySummaryRow
+    {
+        public int       SrNo         { get; set; }
+        public int?      UserId       { get; set; }   // group = user
+        public string    UserName     { get; set; }
+        public string    ActivityName { get; set; }   // group = activity
+        public DateTime? Day          { get; set; }   // group = date
+
+        public int Total        { get; set; }
+        public int Logins       { get; set; }   // "Login" + "App Login"
+        public int FailedLogins { get; set; }   // "Login Failed" + "App Login Failed"
+        public int PageViews    { get; set; }   // "Open …"
+        public int AppCalls     { get; set; }   // "App …" (mobile API)
+        public int Actions      { get; set; }   // everything else (POSTs on the portal)
+        public int Errors       { get; set; }   // remark has Error:/Failed: or ERROR≠0
+        public int Users        { get; set; }   // distinct users
+        public int IPs          { get; set; }   // distinct IP addresses
+        public DateTime? FirstActivity { get; set; }
+        public DateTime? LastActivity  { get; set; }
+    }
+
+    public class ActivityReportViewModel
+    {
+        /// <summary>user | activity | date</summary>
+        public string GroupBy    { get; set; } = "user";
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate   { get; set; }
+        public int?   UserId     { get; set; }
+        public string Activity   { get; set; }
+
+        public List<LookupOption>       Users { get; set; } = new List<LookupOption>();
+        public List<ActivitySummaryRow> Items { get; set; } = new List<ActivitySummaryRow>();
+    }
+
     public class ActivityLogViewModel
     {
         public DateTime FromDate { get; set; }

@@ -85,7 +85,8 @@
             reports.Items.Add(item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")));
             reports.Items.Add(item("User Operator Daybook", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")));
             reports.Items.Add(item("Vendor User Operator Daybook", "fa-book-atlas", "VendorUserOperatorDaybook", "Reports", on("Reports", "VendorUserOperatorDaybook")));
-            reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", null)));
+            reports.Items.Add(item("Activity Report", "fa-chart-pie", "Report", "ActivityLog", on("ActivityLog", "Report")));
+            reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", "Index")));
         }
         menu.Add(reports);
 

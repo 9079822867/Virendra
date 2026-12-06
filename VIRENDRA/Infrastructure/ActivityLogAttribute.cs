@@ -174,7 +174,7 @@ namespace VIRENDRA.Infrastructure
             return sb.ToString();
         }
 
-        private static string DescribeParameters(IDictionary<string, object> parameters)
+        internal static string DescribeParameters(IDictionary<string, object> parameters)
         {
             var obj = new JObject();
             foreach (var p in parameters)
@@ -221,7 +221,7 @@ namespace VIRENDRA.Infrastructure
             action.IsDefined(typeof(SkipActivityLogAttribute), true) ||
             action.ControllerDescriptor.IsDefined(typeof(SkipActivityLogAttribute), true);
 
-        private static bool IsSensitive(string key)
+        internal static bool IsSensitive(string key)
         {
             string k = key.ToLowerInvariant();
             return SensitiveKeys.Any(k.Contains);
@@ -248,7 +248,7 @@ namespace VIRENDRA.Infrastructure
             string.IsNullOrEmpty(s) ? s : (s.Length <= max ? s : s.Substring(0, max) + "…");
 
         /// <summary>"OutStandingReport" → "Out Standing Report", "ApiWallet" → "Api Wallet".</summary>
-        private static string Humanize(string name)
+        internal static string Humanize(string name)
         {
             if (string.IsNullOrEmpty(name)) return name;
             var sb = new StringBuilder(name.Length + 8);

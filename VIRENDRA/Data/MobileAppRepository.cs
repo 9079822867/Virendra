@@ -19,23 +19,71 @@ namespace VIRENDRA.Data
                 ?? throw new ConfigurationErrorsException("sqlconn missing in Web.config");
         }
 
-        // ── Session token (User.AppToken) ────────────────────────────────────
+        // ── Session tokens ───────────────────────────────────────────────────
+        // One row per device login in UserAppSession (Database\CreateUserAppSessionTable.sql),
+        // so a user can stay signed in on several devices. User.AppToken keeps the latest token
+        // for older code. Until UserAppSession exists, everything falls back to User.AppToken
+        // alone (one device at a time) — SQL error 208 = invalid object name.
 
+        private const string UserColumns = @"
+            u.Id, u.Username, u.Password, u.RoleId, r.RoleName, u.IsActive,
+            u.IsLocked, u.IsDeleted, u.PackageId, u.UserBal, u.AppToken, u.UserPin";
+
+        private static bool NoSessionTable(SqlException ex) => ex.Number == 208;
+
+        /// <summary>User of an active app session (or legacy User.AppToken), or null.</summary>
         public User GetUserByAppToken(string token)
         {
+            if (string.IsNullOrWhiteSpace(token)) return null;
             using (var c = new SqlConnection(_conn))
-                return c.QueryFirstOrDefault<User>(@"
-                    SELECT u.Id, u.Username, u.Password, u.RoleId, r.RoleName, u.IsActive,
-                           u.IsLocked, u.IsDeleted, u.PackageId, u.UserBal, u.AppToken, u.UserPin
-                    FROM [User] u
-                    LEFT JOIN [Role] r ON r.Id = u.RoleId
-                    WHERE u.AppToken = @Token",
-                    new { Token = token });
+            {
+                try
+                {
+                    var user = c.QueryFirstOrDefault<User>(@"
+                        DECLARE @Uid INT = (SELECT TOP 1 UserId FROM UserAppSession
+                                            WHERE Token = @Token AND IsActive = 1);
+
+                        -- Last-seen time, written at most every 5 minutes per device
+                        IF @Uid IS NOT NULL
+                            UPDATE UserAppSession SET LastSeenDate = GETDATE()
+                            WHERE Token = @Token
+                              AND (LastSeenDate IS NULL OR LastSeenDate < DATEADD(MINUTE, -5, GETDATE()));
+
+                        SELECT " + UserColumns + @"
+                        FROM [User] u
+                        LEFT JOIN [Role] r ON r.Id = u.RoleId
+                        WHERE (@Uid IS NOT NULL AND u.Id = @Uid)
+                           OR (@Uid IS NULL AND u.AppToken = @Token
+                               -- a token issued through UserAppSession and logged out stays dead
+                               AND NOT EXISTS (SELECT 1 FROM UserAppSession WHERE Token = @Token))",
+                        new { Token = token });
+                    return user;
+                }
+                catch (SqlException ex) when (NoSessionTable(ex))
+                {
+                    return c.QueryFirstOrDefault<User>(@"
+                        SELECT " + UserColumns + @"
+                        FROM [User] u
+                        LEFT JOIN [Role] r ON r.Id = u.RoleId
+                        WHERE u.AppToken = @Token",
+                        new { Token = token });
+                }
+            }
         }
 
-        public void SaveAppLogin(int userId, string appToken, string fireToken)
+        /// <summary>
+        /// Records a new device login. A new login on the same DeviceId replaces that device's
+        /// old session; other devices stay signed in. maxDevices &gt; 0 signs out the oldest
+        /// sessions beyond that count. Returns false when UserAppSession does not exist yet
+        /// (the token is then only kept in User.AppToken).
+        /// </summary>
+        public bool SaveAppLogin(int userId, string appToken, string fireToken,
+            string deviceId = null, string deviceName = null, string ipAddress = null,
+            string appVersion = null, int maxDevices = 0)
         {
             using (var c = new SqlConnection(_conn))
+            {
+                // Legacy single token + Firebase token on the user row (kept for older code)
                 c.Execute(@"
                     UPDATE [User]
                     SET AppToken      = @AppToken,
@@ -44,7 +92,148 @@ namespace VIRENDRA.Data
                         UpdatedDate   = GETDATE()
                     WHERE Id = @UserId",
                     new { UserId = userId, AppToken = appToken, FireToken = fireToken });
+
+                try
+                {
+                    c.Execute(@"
+                        SET XACT_ABORT ON;
+                        BEGIN TRAN;
+
+                        IF ISNULL(@DeviceId, '') <> ''
+                            UPDATE UserAppSession SET IsActive = 0, LogoutDate = GETDATE()
+                            WHERE UserId = @UserId AND DeviceId = @DeviceId AND IsActive = 1;
+
+                        INSERT INTO UserAppSession
+                            (UserId, Token, DeviceId, DeviceName, FireToken, IPAddress, AppVersion,
+                             LoginDate, LastSeenDate, IsActive)
+                        VALUES
+                            (@UserId, @AppToken, NULLIF(@DeviceId, ''), NULLIF(@DeviceName, ''),
+                             NULLIF(@FireToken, ''), @IPAddress, NULLIF(@AppVersion, ''),
+                             GETDATE(), GETDATE(), 1);
+
+                        IF @MaxDevices > 0
+                            UPDATE s SET IsActive = 0, LogoutDate = GETDATE()
+                            FROM UserAppSession s
+                            WHERE s.UserId = @UserId AND s.IsActive = 1
+                              AND s.Id NOT IN (SELECT TOP (@MaxDevices) Id FROM UserAppSession
+                                               WHERE UserId = @UserId AND IsActive = 1
+                                               ORDER BY Id DESC);
+
+                        COMMIT;",
+                        new
+                        {
+                            UserId     = userId,
+                            AppToken   = appToken,
+                            FireToken  = Cut(fireToken, 500),
+                            DeviceId   = Cut(deviceId?.Trim(), 100),
+                            DeviceName = Cut(deviceName?.Trim(), 100),
+                            IPAddress  = Cut(ipAddress, 50),
+                            AppVersion = Cut(appVersion?.Trim(), 20),
+                            MaxDevices = maxDevices
+                        });
+                    return true;
+                }
+                catch (SqlException ex) when (NoSessionTable(ex))
+                {
+                    return false;
+                }
+            }
         }
+
+        /// <summary>Signs out one device (this token). Returns true when a session was closed.</summary>
+        public bool Logout(string token)
+        {
+            using (var c = new SqlConnection(_conn))
+            {
+                int legacy = c.Execute(
+                    "UPDATE [User] SET AppToken = NULL, UpdatedDate = GETDATE() WHERE AppToken = @Token",
+                    new { Token = token });
+                try
+                {
+                    int rows = c.Execute(@"
+                        UPDATE UserAppSession SET IsActive = 0, LogoutDate = GETDATE()
+                        WHERE Token = @Token AND IsActive = 1",
+                        new { Token = token });
+                    return rows > 0 || legacy > 0;
+                }
+                catch (SqlException ex) when (NoSessionTable(ex))
+                {
+                    return legacy > 0;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Signs the user out on every device (or every device except <paramref name="keepToken"/>).
+        /// Returns how many device sessions were closed.
+        /// </summary>
+        public int LogoutAll(int userId, string keepToken = null)
+        {
+            using (var c = new SqlConnection(_conn))
+            {
+                int legacy = c.Execute(@"
+                    UPDATE [User] SET AppToken = NULL, UpdatedDate = GETDATE()
+                    WHERE Id = @UserId AND AppToken IS NOT NULL
+                      AND (@Keep IS NULL OR AppToken <> @Keep)",
+                    new { UserId = userId, Keep = keepToken });
+                try
+                {
+                    return c.Execute(@"
+                        UPDATE UserAppSession SET IsActive = 0, LogoutDate = GETDATE()
+                        WHERE UserId = @UserId AND IsActive = 1
+                          AND (@Keep IS NULL OR Token <> @Keep)",
+                        new { UserId = userId, Keep = keepToken });
+                }
+                catch (SqlException ex) when (NoSessionTable(ex))
+                {
+                    return legacy;
+                }
+            }
+        }
+
+        /// <summary>Devices the user is signed in on, newest first (empty without UserAppSession).</summary>
+        public List<AppDeviceRow> GetActiveSessions(int userId)
+        {
+            using (var c = new SqlConnection(_conn))
+            {
+                try
+                {
+                    return c.Query<AppDeviceRow>(@"
+                        SELECT Id AS SessionId, Token, DeviceId, DeviceName, IPAddress, AppVersion,
+                               LoginDate, LastSeenDate
+                        FROM UserAppSession
+                        WHERE UserId = @UserId AND IsActive = 1
+                        ORDER BY Id DESC",
+                        new { UserId = userId }).ToList();
+                }
+                catch (SqlException ex) when (NoSessionTable(ex))
+                {
+                    return new List<AppDeviceRow>();
+                }
+            }
+        }
+
+        /// <summary>Signs out one of the user's own devices by its SessionId.</summary>
+        public bool LogoutSession(int userId, long sessionId)
+        {
+            using (var c = new SqlConnection(_conn))
+            {
+                try
+                {
+                    return c.Execute(@"
+                        UPDATE UserAppSession SET IsActive = 0, LogoutDate = GETDATE()
+                        WHERE Id = @Id AND UserId = @UserId AND IsActive = 1",
+                        new { Id = sessionId, UserId = userId }) > 0;
+                }
+                catch (SqlException ex) when (NoSessionTable(ex))
+                {
+                    return false;
+                }
+            }
+        }
+
+        private static string Cut(string s, int max) =>
+            string.IsNullOrEmpty(s) ? s : (s.Length <= max ? s : s.Substring(0, max));
 
         public decimal GetUserBalance(int userId)
         {

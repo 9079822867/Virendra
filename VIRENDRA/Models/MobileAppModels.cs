@@ -18,8 +18,9 @@ namespace VIRENDRA.Models
     {
         public string Name      { get; set; }   // username
         public string Pass      { get; set; }
-        public string IMEI      { get; set; }
-        public string FireToken { get; set; }
+        public string IMEI       { get; set; }   // device id: a new login on the same IMEI replaces that device's session
+        public string DeviceName { get; set; }   // optional, shown in DeviceList
+        public string FireToken  { get; set; }
     }
 
     public class AppTokenRequest : AppBaseRequest
@@ -313,5 +314,225 @@ namespace VIRENDRA.Models
         public string REMARK     { get; set; }      // rejection reason
         public string UPLOADEDON { get; set; }
         public string CANUPLOAD  { get; set; }      // "True" unless already approved
+    }
+
+    // ── Devices / sessions ───────────────────────────────────────────────────
+
+    public class AppLogoutAllRequest : AppTokenRequest
+    {
+        public string ExceptCurrent { get; set; }   // "1"/"true" = keep this device signed in
+    }
+
+    public class AppLogoutDeviceRequest : AppTokenRequest
+    {
+        public long SessionId { get; set; }          // from DeviceList
+    }
+
+    /// <summary>UserAppSession row (Token is never sent to the app).</summary>
+    public class AppDeviceRow
+    {
+        public long      SessionId    { get; set; }
+        [Newtonsoft.Json.JsonIgnore]
+        public string    Token        { get; set; }
+        public string    DeviceId     { get; set; }
+        public string    DeviceName   { get; set; }
+        public string    IPAddress    { get; set; }
+        public string    AppVersion   { get; set; }
+        public DateTime  LoginDate    { get; set; }
+        public DateTime? LastSeenDate { get; set; }
+        public bool      IsCurrent    { get; set; }   // the device making this call
+    }
+
+    public class AppLogoutResponse
+    {
+        public string ERROR      { get; set; }
+        public string STATUSCODE { get; set; }
+        public string MESSAGE    { get; set; }
+        public int    DEVICES    { get; set; }       // sessions signed out
+    }
+
+    // ── Payment (fund) request ───────────────────────────────────────────────
+
+    public class AppPaymentRequest : AppTokenRequest
+    {
+        public string Amount        { get; set; }
+        public string BankAccountId { get; set; }   // from PaymentRequestMaster → BANKS
+        public string PaymentMode   { get; set; }   // TransferType.Id, from PaymentRequestMaster → MODES
+        public string UTR           { get; set; }   // UTR / cheque / reference number
+        public string PaymentDate   { get; set; }   // yyyy-MM-dd (blank = today)
+        public string Remark        { get; set; }
+    }
+
+    public class AppPaymentListRequest : AppTokenRequest
+    {
+        public string Startdate { get; set; }
+        public string Enddate   { get; set; }
+        public string status    { get; set; }       // Pending | Approved | Rejected (blank = all)
+    }
+
+    public class AppPaymentMasterResponse
+    {
+        public string ERROR      { get; set; }
+        public string STATUSCODE { get; set; }
+        public string MESSAGE    { get; set; }
+        public List<AppBankRow>  BANKS { get; set; }
+        public List<AppModeRow>  MODES { get; set; }
+    }
+
+    public class AppBankRow
+    {
+        public int    Id         { get; set; }
+        public string BankName   { get; set; }
+        public string HolderName { get; set; }
+        public string AccountNo  { get; set; }
+        public string IFSCCode   { get; set; }
+        public string UpiId      { get; set; }
+        public string BranchName { get; set; }
+    }
+
+    public class AppModeRow
+    {
+        public int    Id   { get; set; }
+        public string Name { get; set; }
+    }
+
+    public class AppPaymentResponse
+    {
+        public string ERROR      { get; set; }
+        public string STATUSCODE { get; set; }
+        public string MESSAGE    { get; set; }
+        public string REQUESTID  { get; set; }
+    }
+
+    public class AppPaymentListResponse : AppReportResponse<AppPaymentRow>
+    {
+        public int     PENDINGCOUNT   { get; set; }
+        public decimal PENDINGAMOUNT  { get; set; }
+        public int     APPROVEDCOUNT  { get; set; }
+        public decimal APPROVEDAMOUNT { get; set; }
+        public int     REJECTEDCOUNT  { get; set; }
+    }
+
+    public class AppPaymentRow
+    {
+        public long      RequestId   { get; set; }
+        public decimal   Amount      { get; set; }
+        public string    Status      { get; set; }   // Pending | Approved | Rejected
+        public string    UTR         { get; set; }
+        public string    PaymentMode { get; set; }
+        public string    BankName    { get; set; }
+        public string    Remark      { get; set; }
+        public string    AdminRemark { get; set; }
+        public DateTime? PaymentDate { get; set; }
+        public DateTime  RequestDate { get; set; }
+        public DateTime? UpdatedDate { get; set; }
+    }
+
+    // ── Outstanding report ───────────────────────────────────────────────────
+
+    public class AppOutstandingRequest : AppTokenRequest
+    {
+        public string Startdate { get; set; }
+        public string Enddate   { get; set; }
+        public int    PageIndex { get; set; }       // 1-based
+        public int    PageSize  { get; set; }
+    }
+
+    public class AppOutstandingResponse : AppReportResponse<AppOutstandingRow>
+    {
+        public string OutStandingBalance { get; set; }   // current User.UserOutStandingBal
+        public decimal TOTALCREDIT { get; set; }
+        public decimal TOTALDEBIT  { get; set; }
+    }
+
+    public class AppOutstandingRow
+    {
+        public long     Id         { get; set; }
+        public string   RefTxnId   { get; set; }
+        public decimal  OpeningBal { get; set; }
+        public decimal  Credit     { get; set; }
+        public decimal  Debit      { get; set; }
+        public decimal  ClosingBal { get; set; }
+        public string   AmtType    { get; set; }
+        public string   TxnType    { get; set; }
+        public string   Remark     { get; set; }
+        public DateTime Date       { get; set; }
+    }
+
+    // ── User profile ─────────────────────────────────────────────────────────
+
+    public class AppProfileUpdateRequest : AppTokenRequest
+    {
+        public string Name      { get; set; }
+        public string Email     { get; set; }
+        public string MobileNo  { get; set; }
+        public string WhatsApp  { get; set; }
+        public string ShopName  { get; set; }
+        public string GSTNo     { get; set; }
+        public string GSTAddress{ get; set; }
+        public string Address   { get; set; }
+        public string StateId   { get; set; }
+        public string City      { get; set; }
+        public string Pincode   { get; set; }
+    }
+
+    public class AppProfileResponse
+    {
+        public string ERROR       { get; set; }
+        public string STATUSCODE  { get; set; }
+        public string MESSAGE     { get; set; }
+        public string USERID      { get; set; }
+        public string USERNAME    { get; set; }
+        public string USERTYPE    { get; set; }
+        public string PACKAGE     { get; set; }
+        public string BALANCE     { get; set; }
+        public string OUTSTANDING { get; set; }
+        public string NAME        { get; set; }
+        public string EMAIL       { get; set; }
+        public string MOBILENO    { get; set; }
+        public string WHATSAPP    { get; set; }
+        public string SHOPNAME    { get; set; }
+        public string GSTNO       { get; set; }
+        public string GSTADDRESS  { get; set; }
+        public string ADDRESS     { get; set; }
+        public string STATEID     { get; set; }
+        public string CITY        { get; set; }
+        public string PINCODE     { get; set; }
+        public string KYCSTATUS   { get; set; }
+    }
+
+    // ── Operator lookup / browse plan ────────────────────────────────────────
+
+    public class AppLookupRequest : AppTokenRequest
+    {
+        public string MobileNo { get; set; }
+    }
+
+    public class AppLookupResponse
+    {
+        public string ERROR        { get; set; }
+        public string STATUSCODE   { get; set; }
+        public string MESSAGE      { get; set; }
+        public string OPERATORID   { get; set; }   // our Operator.Id (send as Operator in RechargeCall)
+        public string OPERATOR     { get; set; }   // our operator name (or the provider's when unmatched)
+        public string CIRCLEID     { get; set; }   // our Circle.Id
+        public string CIRCLE       { get; set; }
+        public string CIRCLECODE   { get; set; }
+    }
+
+    public class AppBrowsePlanRequest : AppTokenRequest
+    {
+        public string Operator   { get; set; }     // our Operator.Id (from OperatorList / RechargeLookup)
+        public string OperatorName { get; set; }   // optional, used when Operator is blank
+        public string CircleId   { get; set; }     // our Circle.Id
+        public string CircleName { get; set; }     // optional, used when CircleId is blank
+    }
+
+    public class AppBrowsePlanResponse
+    {
+        public string ERROR      { get; set; }
+        public string STATUSCODE { get; set; }
+        public string MESSAGE    { get; set; }
+        public List<PlanCategory> PLANS { get; set; }
     }
 }

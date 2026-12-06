@@ -33,5 +33,27 @@ namespace VIRENDRA.Controllers
             };
             return View(model);
         }
+
+        // Activity Report: counts grouped by user, activity or date; rows link to the detail log.
+        [HttpGet]
+        public ActionResult Report(string groupBy, DateTime? fromDate, DateTime? toDate, int? userId, string activity)
+        {
+            DateTime from = (fromDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate   ?? from).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            groupBy = (groupBy ?? "user").Trim().ToLowerInvariant();
+            if (groupBy != "activity" && groupBy != "date") groupBy = "user";
+
+            var repo = new ActivityLogRepository();
+            var model = new ActivityReportViewModel
+            {
+                GroupBy = groupBy, FromDate = from, ToDate = to,
+                UserId = userId, Activity = activity,
+                Users = repo.GetUsers(),
+                Items = repo.Summary(groupBy, from, to, userId, activity)
+            };
+            return View(model);
+        }
     }
 }

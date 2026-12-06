@@ -114,6 +114,12 @@ ol.flow li { margin: 4px 0; }
     <a href="#login">Login</a>
     <a href="#changepass">ChangePass</a>
     <a href="#forgot">ResendOTP / ForgetPass</a>
+    <a href="#profile">UserProfile / UpdateProfile</a>
+    <h4>Devices</h4>
+    <a href="#devices">Multi-device login</a>
+    <a href="#logout">Logout</a>
+    <a href="#logoutall">LogoutAll</a>
+    <a href="#devicelist">DeviceList / LogoutDevice</a>
     <h4>KYC</h4>
     <a href="#kyc">KYC flow</a>
     <a href="#kycstatus">KycStatus</a>
@@ -125,8 +131,13 @@ ol.flow li { margin: 4px 0; }
     <h4>Wallet</h4>
     <a href="#balance">BalanceCheck</a>
     <a href="#dashboard">DashboardHome</a>
+    <a href="#paymaster">PaymentRequestMaster</a>
+    <a href="#payrequest">PaymentRequest</a>
+    <a href="#paylist">PaymentRequestList</a>
     <h4>Recharge</h4>
     <a href="#operator">Operator</a>
+    <a href="#lookup">RechargeLookup</a>
+    <a href="#browseplan">BrowsePlan</a>
     <a href="#recharge">RechargeCall</a>
     <h4>Commission</h4>
     <a href="#commission">Commission</a>
@@ -134,6 +145,7 @@ ol.flow li { margin: 4px 0; }
     <h4>Reports</h4>
     <a href="#rechargereport">RechargeReport</a>
     <a href="#txnreport">TransactionReport</a>
+    <a href="#outstanding">OutstandingReport</a>
     <h4>Support</h4>
     <a href="#complain">BookComplain</a>
     <a href="#notes">Setup notes</a>
@@ -142,7 +154,7 @@ ol.flow li { margin: 4px 0; }
 
   <main>
     <h1>VIRENDRA Mobile App API</h1>
-    <p class="lead">20 JSON endpoints for the retailer mobile app: login, KYC, wallet, recharge, commission, reports and complaints.</p>
+    <p class="lead">32 JSON endpoints for the retailer mobile app: login and devices, profile, KYC, wallet and payment requests, recharge and plans, commission, reports and complaints.</p>
 
     <!-- ── Overview ─────────────────────────────────────────── -->
     <section id="overview">
@@ -152,7 +164,7 @@ ol.flow li { margin: 4px 0; }
       <ol class="flow">
         <li>Call <a href="#login"><code>Login</code></a> with username and password. The reply carries <code>TOKENID</code>.</li>
         <li>Send it as <code>Tokenid</code> (<code>TokenID</code> for <code>RechargeCall</code>) on every other call.</li>
-        <li>A new login replaces the token, so only the latest device stays signed in. On <code>ERROR = 9</code>, send the user back to Login.</li>
+        <li>Each login is its own device session, so one user can stay signed in on several phones at once (see <a href="#devices">Multi-device login</a>). On <code>ERROR = 9</code>, send the user back to Login.</li>
         <li>If Login returns <code>KYCAPPROVED = "False"</code>, open the <a href="#kyc">KYC</a> screens. Until KYC is approved, every other endpoint answers <code>ERROR = 13</code>.</li>
       </ol>
       <p>Response keys come back exactly as written (<code>ERROR</code>, <code>STATUSCODE</code>, <code>MESSAGE</code>), not camelCase. Response dates use <code>yyyy-MM-dd HH:mm:ss</code>. Request dates accept <code>yyyy-MM-dd</code>, <code>dd-MM-yyyy</code> or <code>dd/MM/yyyy</code>.</p>
@@ -164,6 +176,12 @@ ol.flow li { margin: 4px 0; }
           <tr><td><a href="#changepass">ChangePass</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Change password</td></tr>
           <tr><td><a href="#forgot">ResendOTP</a></td><td>&mdash;</td><td>No</td><td>No</td><td>Create forgot-password OTP</td></tr>
           <tr><td><a href="#forgot">ForgetPass</a></td><td>ForgotPass</td><td>No</td><td>No</td><td>Reset password with OTP</td></tr>
+          <tr><td><a href="#profile">UserProfile</a></td><td>Profile</td><td>Yes</td><td>No</td><td>Profile, balance, KYC status</td></tr>
+          <tr><td><a href="#profile">UpdateProfile</a></td><td>UserProfileUpdate</td><td>Yes</td><td>No</td><td>Save profile</td></tr>
+          <tr><td><a href="#logout">Logout</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Sign out this device</td></tr>
+          <tr><td><a href="#logoutall">LogoutAll</a></td><td>LogoutAllDevice</td><td>Yes</td><td>No</td><td>Sign out every device</td></tr>
+          <tr><td><a href="#devicelist">DeviceList</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Devices signed in</td></tr>
+          <tr><td><a href="#devicelist">LogoutDevice</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Sign out one other device</td></tr>
           <tr><td><a href="#kycstatus">KycStatus</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>KYC progress</td></tr>
           <tr><td><a href="#kycupload">KycUpload</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Upload a KYC document</td></tr>
           <tr><td><a href="#kycdocument">KycDocument</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Download own uploaded document</td></tr>
@@ -173,12 +191,18 @@ ol.flow li { margin: 4px 0; }
           <tr><td><a href="#kycpan">KycPan</a></td><td>&mdash;</td><td>Yes</td><td>No</td><td>Submit / verify PAN</td></tr>
           <tr><td><a href="#balance">BalanceCheck</a></td><td>Balance</td><td>Yes</td><td>Yes</td><td>Wallet balance</td></tr>
           <tr><td><a href="#dashboard">DashboardHome</a></td><td>Dashboard</td><td>Yes</td><td>Yes</td><td>Today's figures + last recharges</td></tr>
+          <tr><td><a href="#paymaster">PaymentRequestMaster</a></td><td>BankList</td><td>Yes</td><td>Yes</td><td>Bank accounts + payment modes</td></tr>
+          <tr><td><a href="#payrequest">PaymentRequest</a></td><td>&mdash;</td><td>Yes</td><td>Yes</td><td>Ask for a wallet top-up</td></tr>
+          <tr><td><a href="#paylist">PaymentRequestList</a></td><td>PaymentRequestReport</td><td>Yes</td><td>Yes</td><td>Own payment requests</td></tr>
           <tr><td><a href="#operator">Operator</a></td><td>OperatorList</td><td>Yes</td><td>Yes</td><td>Active operators</td></tr>
+          <tr><td><a href="#lookup">RechargeLookup</a></td><td>OperatorLookup, FetchOperator</td><td>Yes</td><td>Yes</td><td>Operator + circle of a number</td></tr>
+          <tr><td><a href="#browseplan">BrowsePlan</a></td><td>BrowsePlans</td><td>Yes</td><td>Yes</td><td>Prepaid plans</td></tr>
           <tr><td><a href="#recharge">RechargeCall</a></td><td>Recharge</td><td>Yes</td><td>Yes</td><td>Do a recharge</td></tr>
           <tr><td><a href="#commission">Commission</a></td><td>CommissionList</td><td>Yes</td><td>Yes</td><td>Commission, all operators</td></tr>
           <tr><td><a href="#slab">OperatorSlabCommission</a></td><td>&mdash;</td><td>Yes</td><td>Yes</td><td>Commission, one operator</td></tr>
           <tr><td><a href="#rechargereport">RechargeReport</a></td><td>&mdash;</td><td>Yes</td><td>Yes</td><td>Recharge history</td></tr>
           <tr><td><a href="#txnreport">TransactionReport</a></td><td>TxnReport</td><td>Yes</td><td>Yes</td><td>Wallet ledger, paged</td></tr>
+          <tr><td><a href="#outstanding">OutstandingReport</a></td><td>OutStandingReport</td><td>Yes</td><td>Yes</td><td>Outstanding (credit) ledger, paged</td></tr>
           <tr><td><a href="#complain">BookComplain</a></td><td>&mdash;</td><td>Yes</td><td>Yes</td><td>Complaint on a recharge</td></tr>
         </tbody>
       </table></div>
@@ -196,7 +220,7 @@ ol.flow li { margin: 4px 0; }
           <tr><td>3</td><td>User locked, wrong old password, or wrong OTP</td><td>Show <code>MESSAGE</code></td></tr>
           <tr><td>4</td><td>Wrong password at login</td><td>Show remaining attempts from <code>MESSAGE</code></td></tr>
           <tr><td>5</td><td>Unexpected server error</td><td>Retry later; for a recharge, check the report first</td></tr>
-          <tr><td>9</td><td>Authentication error (token missing, wrong or replaced)</td><td>Go back to Login</td></tr>
+          <tr><td>9</td><td>Authentication error (token missing, wrong, or signed out by Logout / LogoutAll / LogoutDevice)</td><td>Go back to Login</td></tr>
           <tr><td>10</td><td>Invalid amount</td><td>Fix the amount</td></tr>
           <tr><td>11</td><td>Missing or invalid parameters</td><td>Fix the request</td></tr>
           <tr><td>12</td><td>Wrong transaction PIN</td><td>Ask for the PIN again</td></tr>
@@ -218,6 +242,8 @@ ol.flow li { margin: 4px 0; }
           <div class="code"><div class="label">Request</div><pre><code>{
   "Name": "9876543210",
   "Pass": "secret",
+  "IMEI": "a1b2c3d4e5",
+  "DeviceName": "Redmi Note 12",
   "FireToken": "&lt;firebase token&gt;",
   "Version": "1.0"
 }</code></pre></div>
@@ -238,7 +264,8 @@ ol.flow li { margin: 4px 0; }
   "KYCSTATUS": "Incomplete"
 }</code></pre></div>
         </div>
-        <p><code>ROLEID</code>: 1 Super Admin, 2 Admin, 3 API User, 4 Retailer. <code>FireToken</code> is saved to <code>User.Firebasetoken</code> when sent.</p>
+        <p><code>ROLEID</code>: 1 Super Admin, 2 Admin, 3 API User, 4 Retailer. <code>FireToken</code> is saved to <code>User.Firebasetoken</code> and to this device's session when sent.</p>
+        <p><code>IMEI</code> (any stable device id) and <code>DeviceName</code> are optional but recommended: a new login with the same <code>IMEI</code> replaces only that device's old session, and both show up in <a href="#devicelist">DeviceList</a>. Other devices stay signed in.</p>
         <p>Login succeeds without KYC, so the token can be used for the KYC calls. <code>KYCSTATUS</code> is <code>Approved</code>, <code>Under Review</code>, <code>Rejected</code> or <code>Incomplete</code>. Admins always get <code>KYCAPPROVED = "True"</code>.</p>
       </div>
 
@@ -281,6 +308,137 @@ ol.flow li { margin: 4px 0; }
                 successfully changed" }</code></pre></div>
         </div>
         <p>Step 1 always replies "OTP has been sent", so usernames can't be probed. <code>ForgetPass</code> without <code>OTP</code> does step 1. Wrong OTP = <code>Error 3</code>, expired = <code>Error 2</code>. A successful reset also unlocks a locked account.</p>
+      </div>
+
+      <div class="card endpoint" id="profile">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/UserProfile</span><span class="tag auth">Tokenid</span><span class="alias">also /Profile</span></div>
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/UpdateProfile</span><span class="tag auth">Tokenid</span><span class="alias">also /UserProfileUpdate</span></div>
+        <p>Read and save the signed-in user's profile (<code>UserProfile</code> table). Both work before KYC is approved, and both reply with the full profile below.</p>
+        <div class="two">
+          <div class="code"><div class="label">UpdateProfile request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "Name": "Rahul Kumar",
+  "Email": "rahul@example.com",
+  "MobileNo": "9876543210",
+  "WhatsApp": "9876543210",
+  "ShopName": "Rahul Mobile Point",
+  "GSTNo": "",
+  "GSTAddress": "",
+  "Address": "Shop 4, Main Market",
+  "StateId": "21",
+  "City": "Jaipur",
+  "Pincode": "302001"
+}</code></pre></div>
+          <div class="code"><div class="label">Response (both)</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS",
+  "USERID": "12",
+  "USERNAME": "9876543210",
+  "USERTYPE": "Retailer",
+  "PACKAGE": "Retail Gold",
+  "BALANCE": "1250.00",
+  "OUTSTANDING": "0.00",
+  "NAME": "Rahul Kumar",
+  "EMAIL": "rahul@example.com",
+  "MOBILENO": "9876543210",
+  "WHATSAPP": "9876543210",
+  "SHOPNAME": "Rahul Mobile Point",
+  "GSTNO": "", "GSTADDRESS": "",
+  "ADDRESS": "Shop 4, Main Market",
+  "STATEID": "21", "CITY": "Jaipur",
+  "PINCODE": "302001",
+  "KYCSTATUS": "Approved"
+}</code></pre></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Field</th><th>Rule (same as the web profile page)</th></tr></thead>
+          <tbody>
+            <tr><td><code>Name</code></td><td>Required, up to 100 characters</td></tr>
+            <tr><td><code>Email</code></td><td>Optional, valid email</td></tr>
+            <tr><td><code>MobileNo</code> / <code>WhatsApp</code></td><td>Optional, 10 digits starting 6&ndash;9</td></tr>
+            <tr><td><code>GSTNo</code></td><td>Optional, 15-character GSTIN</td></tr>
+            <tr><td><code>Pincode</code></td><td>Optional, 6 digits</td></tr>
+            <tr><td><code>StateId</code></td><td>Optional, number</td></tr>
+          </tbody>
+        </table></div>
+        <p>UpdateProfile saves every field, so send the whole profile, not only the changed ones; a blank field is cleared. A validation failure returns <code>ERROR 11</code> with the reasons in <code>MESSAGE</code>. The username can't be changed here.</p>
+      </div>
+    </section>
+
+    <!-- ── Devices ──────────────────────────────────────────── -->
+    <section id="devices">
+      <h2>Multi-device login</h2>
+      <p>Every <a href="#login">Login</a> creates its own session with its own <code>TOKENID</code> (table <code>UserAppSession</code>). One user can stay signed in on several phones at the same time; signing out one device doesn't touch the others.</p>
+      <ol class="flow">
+        <li>Login on a new device &rarr; new session; all other devices keep working.</li>
+        <li>Login again on the same device (same <code>IMEI</code>) &rarr; that device's old token stops working; other devices keep working.</li>
+        <li><a href="#logout">Logout</a> &rarr; only the token sent is signed out.</li>
+        <li><a href="#logoutall">LogoutAll</a> &rarr; every device is signed out (or every other device, with <code>ExceptCurrent</code>).</li>
+        <li>A signed-out token answers <code>ERROR 9</code> on every call: send the user back to Login.</li>
+      </ol>
+      <div class="note info">The server can cap the number of devices with Web.config <code>&lt;add key="AppMaxDevices" value="3" /&gt;</code>. When a new login goes over the cap, the oldest devices are signed out. Without the key there is no limit.</div>
+
+      <div class="card endpoint" id="logout">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/Logout</span><span class="tag auth">Tokenid</span></div>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{ "Tokenid": "3f9c0b…" }</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "Logout successfully",
+  "DEVICES": 1
+}</code></pre></div>
+        </div>
+        <p>Signs out this device only. Works for locked or inactive users too. A token that is unknown or already signed out returns <code>ERROR 9</code>, "Invalid or already logged out token"; the app can treat that as signed out.</p>
+      </div>
+
+      <div class="card endpoint" id="logoutall">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/LogoutAll</span><span class="tag auth">Tokenid</span><span class="alias">also /LogoutAllDevice</span></div>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "ExceptCurrent": "0"
+}</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "Logged out from all devices",
+  "DEVICES": 3
+}</code></pre></div>
+        </div>
+        <p><code>ExceptCurrent</code>: <code>1</code> / <code>true</code> keeps the calling device signed in ("Logged out from 2 other device(s)"); blank or <code>0</code> signs out every device, this one included. <code>DEVICES</code> = how many sessions were closed.</p>
+      </div>
+
+      <div class="card endpoint" id="devicelist">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/DeviceList</span><span class="tag auth">Tokenid</span></div>
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/LogoutDevice</span><span class="tag auth">Tokenid</span></div>
+        <div class="two">
+          <div class="code"><div class="label">DeviceList response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS", "TOTAL": 2,
+  "REPORT": [
+    { "SessionId": 41,
+      "DeviceId": "a1b2c3d4e5",
+      "DeviceName": "Redmi Note 12",
+      "IPAddress": "106.219.10.4",
+      "AppVersion": "1.0",
+      "LoginDate": "2026-12-06 10:12:40",
+      "LastSeenDate": "2026-12-06 16:02:11",
+      "IsCurrent": true },
+    { "SessionId": 37,
+      "DeviceName": "Samsung A14",
+      "LoginDate": "2026-12-01 09:30:02",
+      "IsCurrent": false }
+  ]
+}</code></pre></div>
+          <div class="code"><div class="label">LogoutDevice</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "SessionId": 37
+}
+
+→ { "ERROR": "0", "STATUSCODE": "1",
+    "MESSAGE": "Device logged out",
+    "DEVICES": 1 }</code></pre></div>
+        </div>
+        <p><code>DeviceList</code> lists the devices signed in now, newest first; <code>IsCurrent</code> marks the device making the call. Tokens are never returned. <code>LastSeenDate</code> is updated at most every 5 minutes. <code>LogoutDevice</code> signs out one of the user's own sessions by <code>SessionId</code>; an unknown or already closed one returns <code>ERROR 2</code>.</p>
       </div>
     </section>
 
@@ -448,6 +606,96 @@ file     = (front.jpg)</code></pre></div>
           </tbody>
         </table></div>
       </div>
+
+      <div class="card endpoint" id="paymaster">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/PaymentRequestMaster</span><span class="tag auth">Tokenid</span><span class="alias">also /BankList</span></div>
+        <p>Everything the payment request form needs: the company accounts the user can pay into, and the payment modes.</p>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{ "Tokenid": "3f9c0b…" }</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS",
+  "BANKS": [
+    { "Id": 3, "BankName": "HDFC Bank",
+      "HolderName": "VIRENDRA RECHARGE",
+      "AccountNo": "50200012345678",
+      "IFSCCode": "HDFC0001234",
+      "UpiId": "virendra@hdfcbank",
+      "BranchName": "Jaipur" }
+  ],
+  "MODES": [
+    { "Id": 1, "Name": "IMPS" },
+    { "Id": 2, "Name": "NEFT" }
+  ]
+}</code></pre></div>
+        </div>
+        <p>Only active company accounts with a real account number or UPI id are listed (same as the web page). The CREDIT mode is left out.</p>
+      </div>
+
+      <div class="card endpoint" id="payrequest">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/PaymentRequest</span><span class="tag auth">Tokenid</span></div>
+        <p>After paying into a company account, the user raises a fund request. The wallet is credited only when an admin approves it under Money &rarr; Payment Requests.</p>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "Amount": "5000",
+  "BankAccountId": "3",
+  "PaymentMode": "1",
+  "UTR": "412345678901",
+  "PaymentDate": "2026-12-06",
+  "Remark": "Paid by IMPS"
+}</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "Request #118 for Rs 5000.00 sent.
+              Your wallet is credited once
+              an admin approves it.",
+  "REQUESTID": "118"
+}</code></pre></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>Amount</code></td><td>1 to 10,00,000</td></tr>
+            <tr><td><code>BankAccountId</code></td><td><code>Id</code> from <code>BANKS</code> in <a href="#paymaster">PaymentRequestMaster</a></td></tr>
+            <tr><td><code>PaymentMode</code></td><td><code>Id</code> from <code>MODES</code></td></tr>
+            <tr><td><code>UTR</code></td><td>4&ndash;50 letters, numbers, <code>-</code> or <code>/</code>; never used in an earlier request</td></tr>
+            <tr><td><code>PaymentDate</code></td><td>Optional (default today); not in the future and not older than 30 days</td></tr>
+            <tr><td><code>Remark</code></td><td>Optional, up to 200 characters</td></tr>
+          </tbody>
+        </table></div>
+        <p>Any rule broken returns <code>ERROR 11</code> with the reason in <code>MESSAGE</code>. Admin accounts get <code>ERROR 11</code>: they add money from the portal.</p>
+      </div>
+
+      <div class="card endpoint" id="paylist">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/PaymentRequestList</span><span class="tag auth">Tokenid</span><span class="alias">also /PaymentRequestReport</span></div>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "Startdate": "2026-11-06",
+  "Enddate": "2026-12-06",
+  "status": "Pending"
+}</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS", "TOTAL": 1,
+  "PENDINGCOUNT": 1, "PENDINGAMOUNT": 5000.0,
+  "APPROVEDCOUNT": 4, "APPROVEDAMOUNT": 22000.0,
+  "REJECTEDCOUNT": 0,
+  "REPORT": [
+    { "RequestId": 118, "Amount": 5000.0,
+      "Status": "Pending",
+      "UTR": "412345678901",
+      "PaymentMode": "IMPS",
+      "BankName": "HDFC Bank",
+      "Remark": "Paid by IMPS",
+      "PaymentDate": "2026-12-06 00:00:00",
+      "RequestDate": "2026-12-06 11:20:05" }
+  ]
+}</code></pre></div>
+        </div>
+        <p>Dates default to the last 30 days. <code>status</code>: <code>Pending</code>, <code>Approved</code>, <code>Rejected</code>; blank or <code>All</code> = everything. <code>TOTAL</code> and <code>REPORT</code> follow the status filter; the <code>PENDING…</code> / <code>APPROVED…</code> / <code>REJECTED…</code> totals cover the whole date range. <code>AdminRemark</code> (the admin's note) and <code>UpdatedDate</code> appear once the request is approved or rejected. Empty fields are left out of every reply, so read them as optional.</p>
+      </div>
     </section>
 
     <!-- ── Recharge ─────────────────────────────────────────── -->
@@ -469,6 +717,66 @@ file     = (front.jpg)</code></pre></div>
 }</code></pre></div>
         </div>
         <p><code>mode</code> = operator type id; blank returns all active operators. Send <code>Id</code> as <code>Operator</code> in RechargeCall.</p>
+      </div>
+
+      <div class="card endpoint" id="lookup">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/RechargeLookup</span><span class="tag auth">Tokenid</span><span class="alias">also /OperatorLookup, /FetchOperator</span></div>
+        <p>Finds the operator and circle of a mobile number (external Plan API), mapped to our own ids, so the recharge screen can fill them in by itself.</p>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "MobileNo": "9876543210"
+}</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS",
+  "OPERATORID": "1",
+  "OPERATOR": "Airtel",
+  "CIRCLEID": "21",
+  "CIRCLE": "Rajasthan",
+  "CIRCLECODE": "RJ"
+}</code></pre></div>
+        </div>
+        <p><code>MobileNo</code> must be exactly 10 digits (<code>ERROR 11</code> otherwise). Send <code>OPERATORID</code> as <code>Operator</code> and <code>CIRCLEID</code> as <code>CircleId</code> to <a href="#browseplan">BrowsePlan</a> and <a href="#recharge">RechargeCall</a>. When the provider's operator or circle can't be matched to ours, <code>OPERATORID</code> / <code>CIRCLEID</code> are blank and the provider's names are returned, so let the user pick. When the number can't be detected at all, the reply is <code>ERROR 2</code> with the reason in <code>MESSAGE</code>.</p>
+      </div>
+
+      <div class="card endpoint" id="browseplan">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/BrowsePlan</span><span class="tag auth">Tokenid</span><span class="alias">also /BrowsePlans</span></div>
+        <p>Prepaid plans for an operator and circle (external BrowsePlan2 API), grouped by category.</p>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "Operator": "1",
+  "CircleId": "21"
+}</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS",
+  "PLANS": [
+    { "Name": "Unlimited",
+      "FullName": "Truly Unlimited",
+      "Plans": [
+        { "Id": 90121, "Amount": 299.0,
+          "Validity": "28 Days",
+          "ValidityDays": 28,
+          "Talktime": 0.0,
+          "Benefit": "1.5GB/day + Unlimited calls",
+          "Calls": "Unlimited",
+          "Sms": "100/day",
+          "Data": "1.5GB/day",
+          "Subscriptions": [ "Wynk Music" ] }
+      ] }
+  ]
+}</code></pre></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Field</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><code>Operator</code></td><td>Our operator <code>Id</code> (from <a href="#operator">Operator</a> or <a href="#lookup">RechargeLookup</a>); or send <code>OperatorName</code> instead</td></tr>
+            <tr><td><code>CircleId</code></td><td>Our circle id; or send <code>CircleName</code> instead. Unknown circle falls back to Delhi NCR plans</td></tr>
+          </tbody>
+        </table></div>
+        <p>Plans exist for Airtel, Jio, Vi (Vodafone Idea) and BSNL only. Other operators, or no plans found, return <code>ERROR 2</code> with the reason in <code>MESSAGE</code>. Tap a plan to put its <code>Amount</code> into the recharge form.</p>
       </div>
 
       <div class="card endpoint" id="recharge">
@@ -623,6 +931,38 @@ file     = (front.jpg)</code></pre></div>
         </div>
         <p>Wallet ledger: debits, refunds, commission, top-ups. <code>PageIndex</code> starts at 1; <code>PageSize</code> defaults to 20, max 200. Dates default to the last 30 days. <code>TOTAL</code> counts all rows in the range, not just this page.</p>
       </div>
+
+      <div class="card endpoint" id="outstanding">
+        <div class="route"><span class="method">POST</span><span class="path">/App/webservice/OutstandingReport</span><span class="tag auth">Tokenid</span><span class="alias">also /OutStandingReport</span></div>
+        <p>The outstanding (credit) ledger: money given on credit and what has been paid back (<code>TxnLedgerCredit</code>). Same rows as the web Outstanding report.</p>
+        <div class="two">
+          <div class="code"><div class="label">Request</div><pre><code>{
+  "Tokenid": "3f9c0b…",
+  "Startdate": "2026-11-06",
+  "Enddate": "2026-12-06",
+  "PageIndex": 1,
+  "PageSize": 50
+}</code></pre></div>
+          <div class="code"><div class="label">Response</div><pre><code>{
+  "ERROR": "0", "STATUSCODE": "1",
+  "MESSAGE": "SUCCESS", "TOTAL": 2,
+  "OutStandingBalance": "3000.00",
+  "TOTALCREDIT": 5000.0,
+  "TOTALDEBIT": 2000.0,
+  "REPORT": [
+    { "Id": 77, "RefTxnId": "WR118",
+      "OpeningBal": 0.0,
+      "Credit": 5000.0, "Debit": 0.0,
+      "ClosingBal": 5000.0,
+      "AmtType": "Credit",
+      "TxnType": "Wallet",
+      "Remark": "Credit given",
+      "Date": "2026-12-01 12:10:44" }
+  ]
+}</code></pre></div>
+        </div>
+        <p><code>OutStandingBalance</code> = what the user owes right now (<code>User.UserOutStandingBal</code>), whatever the dates. Dates default to the last 30 days. <code>PageIndex</code> starts at 1; <code>PageSize</code> defaults to 50, max 200. <code>TOTAL</code>, <code>TOTALCREDIT</code> and <code>TOTALDEBIT</code> cover the whole range, not just this page.</p>
+      </div>
     </section>
 
     <!-- ── Complaints ───────────────────────────────────────── -->
@@ -668,7 +1008,10 @@ file     = (front.jpg)</code></pre></div>
         <li><strong>MediumId</strong>: app recharges are saved with <code>MediumId = 1</code>, the same as the web panel.</li>
         <li><strong>Instant KYC checks</strong> (<code>PANAPI</code> / <code>AADHAARAPI</code>) are on only when Web.config has <code>KycApi:Provider = Sandbox</code> plus <code>KycApi:ApiKey</code> and <code>KycApi:ApiSecret</code>. Set <code>KycApi:ReturnBaseUrl</code> to the public site address so DigiLocker can send users back.</li>
         <li><strong>KYC files</strong> are stored in <code>App_Data/Kyc/{userId}/</code>, which IIS never serves. They can only be read through <code>KycDocument</code> or the admin review page.</li>
-        <li><strong>Not built yet</strong>: ComplainList, Profile, wallet requests and member endpoints from the STC app.</li>
+        <li><strong>Device sessions</strong> are stored in <code>UserAppSession</code> (<code>Database/CreateUserAppSessionTable.sql</code>). <code>User.AppToken</code> still holds the latest token for older code; if the table is missing, the API falls back to that single token (one device at a time).</li>
+        <li><strong>Plan API</strong> (<a href="#lookup">RechargeLookup</a>, <a href="#browseplan">BrowsePlan</a>) uses Web.config <code>PlanApiBaseUrl</code> and <code>PlanApiTokenId</code>, the same as the web Recharge page.</li>
+        <li><strong>Activity log</strong>: every call except <code>BalanceCheck</code> is written to <code>ActivityLog</code> as "App &hellip;", with passwords, PIN, OTP and tokens masked.</li>
+        <li><strong>Not built yet</strong>: ComplainList and member endpoints from the STC app.</li>
       </ul>
     </section>
   </main>

@@ -23,7 +23,14 @@ namespace VIRENDRA.Controllers
     ///   POST App/webservice/Login | ChangePass | ResendOTP | ForgetPass
     ///        App/webservice/RechargeCall | Operator | Commission | OperatorSlabCommission
     ///        App/webservice/BalanceCheck | DashboardHome | RechargeReport | TransactionReport | BookComplain
-    /// Login returns TOKENID (stored in User.AppToken); every other call sends it as Tokenid.
+    /// Login returns TOKENID; every other call sends it as Tokenid. Each login is its own device
+    /// session (UserAppSession), so one user can be signed in on many devices at once:
+    ///        App/webservice/Logout (this device) | LogoutAll (ExceptCurrent=1 keeps this one)
+    ///        App/webservice/DeviceList | LogoutDevice (SessionId)
+    ///
+    ///        App/webservice/PaymentRequestMaster | PaymentRequest | PaymentRequestList
+    ///        App/webservice/OutstandingReport | UserProfile | UpdateProfile
+    ///        App/webservice/RechargeLookup (number → operator/circle) | BrowsePlan
     ///
     ///        App/webservice/KycStatus | KycUpload | KycDocument | KycAadhaar | KycPan
     ///        App/webservice/KycAadhaarDigilocker | KycAadhaarDigilockerStatus
@@ -35,6 +42,7 @@ namespace VIRENDRA.Controllers
     ///              14 DigiLocker consent not finished yet (KycAadhaarDigilockerStatus; retry later).
     /// </summary>
     [RoutePrefix("App/webservice")]
+    [VIRENDRA.Infrastructure.ApiActivityLog]
     public class MobileAppController : ApiController
     {
         private const int  MAX_RETRY_COUNT    = 5;      // same as AuthController
@@ -54,6 +62,9 @@ namespace VIRENDRA.Controllers
         private readonly PackageRepository     _pkgRepo  = new PackageRepository();
         private readonly MobileAppRepository   _appRepo  = new MobileAppRepository();
         private readonly KycRepository         _kycRepo  = new KycRepository();
+        private readonly PaymentRequestRepository _payRepo     = new PaymentRequestRepository();
+        private readonly ProfileRepository        _profileRepo = new ProfileRepository();
+        private readonly RechargeRepository       _rcRepo      = new RechargeRepository();
         private readonly Services.RechargeService _rechargeSvc =
             new Services.RechargeService(new RechargeRepository());
         private readonly Services.ComplaintService _complaintSvc =
@@ -91,7 +102,10 @@ namespace VIRENDRA.Controllers
                 }
 
                 string token = Guid.NewGuid().ToString("N");
-                _appRepo.SaveAppLogin(user.Id, token, ld.FireToken);
+                // One session per device: other devices stay signed in (Web.config AppMaxDevices caps it)
+                _appRepo.SaveAppLogin(user.Id, token, ld.FireToken,
+                    deviceId: ld.IMEI, deviceName: ld.DeviceName, ipAddress: ClientIp(),
+                    appVersion: ld.Version, maxDevices: MaxDevices);
 
                 // Login still succeeds without KYC so the app can upload documents with this token
                 var kyc = _kycRepo.GetStatus(user.Id);
@@ -646,6 +660,7 @@ namespace VIRENDRA.Controllers
         #region Balance Check
 
         [HttpPost]
+        [VIRENDRA.Infrastructure.SkipActivityLog]   // polled by the app — too frequent to log
         [Route("BalanceCheck")]
         [Route("Balance")]
         public IHttpActionResult BalanceCheck([FromBody] AppTokenRequest req)
@@ -1083,7 +1098,644 @@ namespace VIRENDRA.Controllers
 
         #endregion
 
+        #region Logout / Devices
+
+        /// <summary>Signs out this device only (the Tokenid sent). Other devices stay signed in.</summary>
+        [HttpPost]
+        [Route("Logout")]
+        public IHttpActionResult Logout([FromBody] AppTokenRequest req)
+        {
+            var res = new AppLogoutResponse();
+            try
+            {
+                // No AuthUser check: a locked / inactive user can still sign a device out
+                if (string.IsNullOrWhiteSpace(req?.Tokenid) || !_appRepo.Logout(req.Tokenid.Trim()))
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Invalid or already logged out token";
+                    return Reply(res);
+                }
+
+                bool done = true;
+                res.ERROR      = "0";
+                res.STATUSCODE = "1";
+                res.DEVICES    = done ? 1 : 0;
+                res.MESSAGE    = "Logout successfully";
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        /// <summary>Signs out every device of this user; ExceptCurrent = 1 keeps the calling device.</summary>
+        [HttpPost]
+        [Route("LogoutAll")]
+        [Route("LogoutAllDevice")]
+        public IHttpActionResult LogoutAll([FromBody] AppLogoutAllRequest req)
+        {
+            var res = new AppLogoutResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+
+                bool keepCurrent = IsYes(req.ExceptCurrent);
+                int count = _appRepo.LogoutAll(user.Id, keepCurrent ? req.Tokenid.Trim() : null);
+
+                res.ERROR      = "0";
+                res.STATUSCODE = "1";
+                res.DEVICES    = count;
+                res.MESSAGE    = keepCurrent
+                    ? "Logged out from " + count + " other device(s)"
+                    : "Logged out from all devices";
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        /// <summary>Devices this user is signed in on (IsCurrent = the calling device).</summary>
+        [HttpPost]
+        [Route("DeviceList")]
+        public IHttpActionResult DeviceList([FromBody] AppTokenRequest req)
+        {
+            var res = new AppReportResponse<AppDeviceRow>();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+
+                var rows = _appRepo.GetActiveSessions(user.Id);
+                foreach (var r in rows) r.IsCurrent = r.Token == req.Tokenid.Trim();
+
+                res.ERROR      = "0";
+                res.STATUSCODE = "1";
+                res.MESSAGE    = rows.Count > 0 ? "SUCCESS" : "No Record Availble";
+                res.TOTAL      = rows.Count;
+                res.REPORT     = rows;
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        /// <summary>Signs out one other device by SessionId (from DeviceList).</summary>
+        [HttpPost]
+        [Route("LogoutDevice")]
+        public IHttpActionResult LogoutDevice([FromBody] AppLogoutDeviceRequest req)
+        {
+            var res = new AppLogoutResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+                if (req.SessionId <= 0)
+                {
+                    res.ERROR = "11"; res.STATUSCODE = "2"; res.MESSAGE = "SessionId is required";
+                    return Reply(res);
+                }
+
+                bool done = _appRepo.LogoutSession(user.Id, req.SessionId);
+                res.ERROR      = done ? "0" : "2";
+                res.STATUSCODE = done ? "1" : "2";
+                res.DEVICES    = done ? 1 : 0;
+                res.MESSAGE    = done ? "Device logged out" : "Device not found or already logged out";
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        #endregion
+
+        #region Payment Request
+
+        /// <summary>Company accounts to pay into and the payment modes, for the PaymentRequest form.</summary>
+        [HttpPost]
+        [Route("PaymentRequestMaster")]
+        [Route("BankList")]
+        public IHttpActionResult PaymentRequestMaster([FromBody] AppTokenRequest req)
+        {
+            var res = new AppPaymentMasterResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+                if (KycBlocked(user))
+                {
+                    res.ERROR = KYC_ERROR; res.STATUSCODE = "2"; res.MESSAGE = KYC_MESSAGE;
+                    return Reply(res);
+                }
+
+                res.BANKS = _payRepo.GetDepositAccounts().Select(a => new AppBankRow
+                {
+                    Id = a.Id, BankName = a.BankName, HolderName = a.HolderName, AccountNo = a.AccountNo,
+                    IFSCCode = a.IFSCCode, UpiId = a.UpiAdress, BranchName = a.BranchName
+                }).ToList();
+                res.MODES = _payRepo.GetTransferTypes()
+                    .Select(t => new AppModeRow { Id = t.Id, Name = t.Name }).ToList();
+
+                res.ERROR = "0"; res.STATUSCODE = "1"; res.MESSAGE = "SUCCESS";
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        /// <summary>
+        /// Raise a fund request after paying into a company account (same rules as the web
+        /// Payment Request page). The wallet is credited when an admin approves it.
+        /// </summary>
+        [HttpPost]
+        [Route("PaymentRequest")]
+        public IHttpActionResult PaymentRequest([FromBody] AppPaymentRequest req)
+        {
+            var res = new AppPaymentResponse();
+            Func<string, string, IHttpActionResult> fail = (code, msg) =>
+            {
+                res.ERROR = code; res.STATUSCODE = "2"; res.MESSAGE = msg;
+                return Reply(res);
+            };
+
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null) return fail("9", "Authentication error!");
+                if (KycBlocked(user)) return fail(KYC_ERROR, KYC_MESSAGE);
+                if (IsAdminRole(user)) return fail("11", "Admins add money from the portal, not by payment request.");
+
+                if (!decimal.TryParse(req.Amount, NumberStyles.Number, CultureInfo.InvariantCulture, out decimal amount)
+                    || amount < 1 || amount > 1000000)
+                    return fail("11", "Amount must be between 1 and 10,00,000");
+
+                if (!int.TryParse(req.BankAccountId, out int bankId) ||
+                    _payRepo.GetDepositAccounts().All(a => a.Id != bankId))
+                    return fail("11", "Choose one of the listed bank accounts");
+
+                if (!int.TryParse(req.PaymentMode, out int modeId) ||
+                    _payRepo.GetTransferTypes().All(t => t.Id != modeId))
+                    return fail("11", "Choose a payment mode");
+
+                string utr = (req.UTR ?? string.Empty).Trim();
+                if (utr.Length < 4 || utr.Length > 50 ||
+                    !System.Text.RegularExpressions.Regex.IsMatch(utr, @"^[A-Za-z0-9\-/]+$"))
+                    return fail("11", "Enter a valid UTR / reference number (4-50 letters, numbers, - or /)");
+
+                DateTime payDate = DateTime.Today;
+                if (!string.IsNullOrWhiteSpace(req.PaymentDate))
+                {
+                    DateTime? parsed = ParseDate(req.PaymentDate);
+                    if (parsed == null) return fail("11", "Invalid payment date");
+                    payDate = parsed.Value;
+                }
+                if (payDate > DateTime.Today) return fail("11", "Payment date can't be in the future");
+                if (payDate < DateTime.Today.AddDays(-30)) return fail("11", "Payments older than 30 days need admin help");
+
+                if (_payRepo.ReferenceExists(utr))
+                    return fail("11", "This UTR / reference number was already used in a request");
+
+                long id = _payRepo.Create(user.Id, new PaymentRequestModel
+                {
+                    Amount        = amount,
+                    BankAccountId = bankId,
+                    TrTypeId      = modeId,
+                    Chequeno      = utr,
+                    PaymentDate   = payDate,
+                    PaymentRemark = string.IsNullOrWhiteSpace(req.Remark) ? null
+                                  : (req.Remark.Trim().Length > 200 ? req.Remark.Trim().Substring(0, 200) : req.Remark.Trim())
+                });
+
+                res.ERROR      = "0";
+                res.STATUSCODE = "1";
+                res.REQUESTID  = id.ToString(CultureInfo.InvariantCulture);
+                res.MESSAGE    = "Request #" + id + " for Rs " + amount.ToString("0.00", CultureInfo.InvariantCulture) +
+                                 " sent. Your wallet is credited once an admin approves it.";
+            }
+            catch (Exception)
+            {
+                return fail("5", "Unexpected error");
+            }
+            return Reply(res);
+        }
+
+        /// <summary>The user's own payment requests (default: last 30 days).</summary>
+        [HttpPost]
+        [Route("PaymentRequestList")]
+        [Route("PaymentRequestReport")]
+        public IHttpActionResult PaymentRequestList([FromBody] AppPaymentListRequest req)
+        {
+            var res = new AppPaymentListResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+                if (KycBlocked(user))
+                {
+                    res.ERROR = KYC_ERROR; res.STATUSCODE = "2"; res.MESSAGE = KYC_MESSAGE;
+                    return Reply(res);
+                }
+
+                DateTime to   = ParseDate(req.Enddate)   ?? DateTime.Today;
+                DateTime from = ParseDate(req.Startdate) ?? to.AddDays(-30);
+                if (to < from) { var t = from; from = to; to = t; }
+
+                var all = _payRepo.GetMyRequests(user.Id, from, to);
+                string status = string.IsNullOrWhiteSpace(req.status) || req.status.Trim().Equals("all", StringComparison.OrdinalIgnoreCase)
+                    ? null : req.status.Trim();
+
+                var rows = all
+                    .Where(r => status == null || r.Status.Equals(status, StringComparison.OrdinalIgnoreCase))
+                    .Select(r => new AppPaymentRow
+                    {
+                        RequestId   = r.Id,
+                        Amount      = r.Amount,
+                        Status      = r.Status,
+                        UTR         = r.Chequeno,
+                        PaymentMode = r.TransferType,
+                        BankName    = r.BankName,
+                        Remark      = r.PaymentRemark,
+                        AdminRemark = r.Comment,
+                        PaymentDate = r.PaymentDate,
+                        RequestDate = r.AddedDate,
+                        UpdatedDate = r.UpdatedDate
+                    }).ToList();
+
+                res.ERROR          = "0";
+                res.STATUSCODE     = "1";
+                res.MESSAGE        = rows.Count > 0 ? "SUCCESS" : "No Record Availble";
+                res.TOTAL          = rows.Count;
+                res.REPORT         = rows;
+                res.PENDINGCOUNT   = all.Count(r => r.Status == "Pending");
+                res.PENDINGAMOUNT  = all.Where(r => r.Status == "Pending").Sum(r => r.Amount);
+                res.APPROVEDCOUNT  = all.Count(r => r.Status == "Approved");
+                res.APPROVEDAMOUNT = all.Where(r => r.Status == "Approved").Sum(r => r.Amount);
+                res.REJECTEDCOUNT  = all.Count(r => r.Status == "Rejected");
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        #endregion
+
+        #region Outstanding Report
+
+        /// <summary>The user's outstanding (credit) ledger — TxnLedgerCredit — with paging.</summary>
+        [HttpPost]
+        [Route("OutstandingReport")]
+        [Route("OutStandingReport")]
+        public IHttpActionResult OutstandingReport([FromBody] AppOutstandingRequest req)
+        {
+            var res = new AppOutstandingResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+                if (KycBlocked(user))
+                {
+                    res.ERROR = KYC_ERROR; res.STATUSCODE = "2"; res.MESSAGE = KYC_MESSAGE;
+                    return Reply(res);
+                }
+
+                DateTime to   = ParseDate(req.Enddate)   ?? DateTime.Today;
+                DateTime from = ParseDate(req.Startdate) ?? to.AddDays(-30);
+                if (to < from) { var t = from; from = to; to = t; }
+
+                int pageIndex = req.PageIndex > 0 ? req.PageIndex : 1;
+                int pageSize  = req.PageSize  > 0 ? Math.Min(req.PageSize, 200) : 50;
+
+                var all = _txnRepo.GetOutStandingReport(user.Id, from, to, null, null, null);
+
+                res.REPORT = all
+                    .Skip((pageIndex - 1) * pageSize)
+                    .Take(pageSize)
+                    .Select(t => new AppOutstandingRow
+                    {
+                        Id         = t.Id,
+                        RefTxnId   = t.RefTxnId,
+                        OpeningBal = t.OpeningBal,
+                        Credit     = t.Credit,
+                        Debit      = t.Debit,
+                        ClosingBal = t.ClosingBal,
+                        AmtType    = t.AmtType,
+                        TxnType    = t.TxnType,
+                        Remark     = t.Remark,
+                        Date       = t.TxnDate
+                    }).ToList();
+
+                var (_, outBal) = _appRepo.GetUserBalances(user.Id);
+
+                res.ERROR              = "0";
+                res.STATUSCODE         = "1";
+                res.MESSAGE            = res.REPORT.Count > 0 ? "SUCCESS" : "No Record Availble";
+                res.TOTAL              = all.Count;
+                res.TOTALCREDIT        = all.Sum(t => t.Credit);
+                res.TOTALDEBIT         = all.Sum(t => t.Debit);
+                res.OutStandingBalance = outBal.ToString("0.00", CultureInfo.InvariantCulture);
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        #endregion
+
+        #region User Profile
+
+        /// <summary>Profile of the signed-in user (works before KYC approval too).</summary>
+        [HttpPost]
+        [Route("UserProfile")]
+        [Route("Profile")]
+        public IHttpActionResult UserProfile([FromBody] AppTokenRequest req)
+        {
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                    return Reply(new AppProfileResponse { ERROR = "9", STATUSCODE = "2", MESSAGE = "Authentication error!" });
+
+                return Reply(BuildProfile(user, "SUCCESS"));
+            }
+            catch (Exception)
+            {
+                return Reply(new AppProfileResponse { ERROR = "5", STATUSCODE = "2", MESSAGE = "Unexpected error" });
+            }
+        }
+
+        /// <summary>Saves the profile (same validation as the web profile page) and returns it.</summary>
+        [HttpPost]
+        [Route("UpdateProfile")]
+        [Route("UserProfileUpdate")]
+        public IHttpActionResult UpdateProfile([FromBody] AppProfileUpdateRequest req)
+        {
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                    return Reply(new AppProfileResponse { ERROR = "9", STATUSCODE = "2", MESSAGE = "Authentication error!" });
+
+                int stateId = 0;
+                if (!string.IsNullOrWhiteSpace(req.StateId) && !int.TryParse(req.StateId, out stateId))
+                    return Reply(new AppProfileResponse { ERROR = "11", STATUSCODE = "2", MESSAGE = "Invalid StateId" });
+
+                var model = new UserProfileViewModel
+                {
+                    Name       = req.Name?.Trim(),
+                    EmailID    = Blank(req.Email),
+                    Mobileno   = Blank(req.MobileNo),
+                    Contactno  = Blank(req.WhatsApp),
+                    ORGName    = Blank(req.ShopName),
+                    GSTNo      = Blank(req.GSTNo),
+                    GSTADDRESS = Blank(req.GSTAddress),
+                    Address    = Blank(req.Address),
+                    StateID    = stateId > 0 ? stateId : (int?)null,
+                    City       = Blank(req.City),
+                    Pincode    = Blank(req.Pincode)
+                };
+
+                var errors = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+                if (!System.ComponentModel.DataAnnotations.Validator.TryValidateObject(model,
+                        new System.ComponentModel.DataAnnotations.ValidationContext(model), errors, true))
+                    return Reply(new AppProfileResponse
+                    {
+                        ERROR = "11", STATUSCODE = "2",
+                        MESSAGE = string.Join(", ", errors.Select(e => e.ErrorMessage))
+                    });
+
+                _profileRepo.SaveProfile(user.Id, model);
+                return Reply(BuildProfile(user, "Profile updated successfully"));
+            }
+            catch (Exception)
+            {
+                return Reply(new AppProfileResponse { ERROR = "5", STATUSCODE = "2", MESSAGE = "Unexpected error" });
+            }
+        }
+
+        private AppProfileResponse BuildProfile(User user, string message)
+        {
+            var p = _profileRepo.GetProfile(user.Id) ?? new UserProfileViewModel { Id = user.Id, Username = user.Username };
+            var (bal, outBal) = _appRepo.GetUserBalances(user.Id);
+
+            string kyc;
+            try { kyc = IsAdminRole(user) ? "Approved" : _kycRepo.GetStatus(user.Id).OverallStatus; }
+            catch { kyc = string.Empty; }
+
+            return new AppProfileResponse
+            {
+                ERROR       = "0",
+                STATUSCODE  = "1",
+                MESSAGE     = message,
+                USERID      = user.Id.ToString(CultureInfo.InvariantCulture),
+                USERNAME    = p.Username ?? user.Username,
+                USERTYPE    = p.RoleName ?? user.RoleName ?? string.Empty,
+                PACKAGE     = p.PackageName ?? string.Empty,
+                BALANCE     = bal.ToString("0.00", CultureInfo.InvariantCulture),
+                OUTSTANDING = outBal.ToString("0.00", CultureInfo.InvariantCulture),
+                NAME        = p.Name ?? string.Empty,
+                EMAIL       = p.EmailID ?? string.Empty,
+                MOBILENO    = p.Mobileno ?? string.Empty,
+                WHATSAPP    = p.Contactno ?? string.Empty,
+                SHOPNAME    = p.ORGName ?? string.Empty,
+                GSTNO       = p.GSTNo ?? string.Empty,
+                GSTADDRESS  = p.GSTADDRESS ?? string.Empty,
+                ADDRESS     = p.Address ?? string.Empty,
+                STATEID     = p.StateID?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
+                CITY        = p.City ?? string.Empty,
+                PINCODE     = p.Pincode ?? string.Empty,
+                KYCSTATUS   = kyc
+            };
+        }
+
+        #endregion
+
+        #region Operator Lookup / Browse Plan
+
+        /// <summary>Operator + circle of a mobile number (external Plan API), mapped to our ids.</summary>
+        [HttpPost]
+        [Route("RechargeLookup")]
+        [Route("OperatorLookup")]
+        [Route("FetchOperator")]
+        public IHttpActionResult RechargeLookup([FromBody] AppLookupRequest req)
+        {
+            var res = new AppLookupResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+                if (KycBlocked(user))
+                {
+                    res.ERROR = KYC_ERROR; res.STATUSCODE = "2"; res.MESSAGE = KYC_MESSAGE;
+                    return Reply(res);
+                }
+
+                string number = (req.MobileNo ?? string.Empty).Trim();
+                if (!PlanApiService.IsValidNumber(number))
+                {
+                    res.ERROR = "11"; res.STATUSCODE = "2"; res.MESSAGE = "Enter a valid 10-digit number";
+                    return Reply(res);
+                }
+
+                var r = PlanApiService.FetchOperator(number, _rcRepo.GetCircles());
+                if (!r.Success)
+                {
+                    res.ERROR = "2"; res.STATUSCODE = "2"; res.MESSAGE = r.Message;
+                    return Reply(res);
+                }
+
+                Operator op = MatchOperator(r.OperatorName);
+
+                res.ERROR      = "0";
+                res.STATUSCODE = "1";
+                res.MESSAGE    = "SUCCESS";
+                res.OPERATORID = op?.Id.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                res.OPERATOR   = op?.Name ?? r.OperatorName;
+                res.CIRCLEID   = r.LocalCircle?.Id.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+                res.CIRCLE     = r.LocalCircle?.Name ?? r.CircleName;
+                res.CIRCLECODE = r.CircleCode ?? string.Empty;
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        /// <summary>Prepaid plans for an operator / circle (external BrowsePlan2 API).</summary>
+        [HttpPost]
+        [Route("BrowsePlan")]
+        [Route("BrowsePlans")]
+        public IHttpActionResult BrowsePlan([FromBody] AppBrowsePlanRequest req)
+        {
+            var res = new AppBrowsePlanResponse();
+            try
+            {
+                User user = AuthUser(req?.Tokenid);
+                if (user == null)
+                {
+                    res.ERROR = "9"; res.STATUSCODE = "2"; res.MESSAGE = "Authentication error!";
+                    return Reply(res);
+                }
+                if (KycBlocked(user))
+                {
+                    res.ERROR = KYC_ERROR; res.STATUSCODE = "2"; res.MESSAGE = KYC_MESSAGE;
+                    return Reply(res);
+                }
+
+                string opName = req.OperatorName;
+                if (int.TryParse(req.Operator, out int opId))
+                    opName = _rcRepo.GetActiveOperators().FirstOrDefault(o => o.Id == opId)?.Name ?? opName;
+                if (string.IsNullOrWhiteSpace(opName))
+                {
+                    res.ERROR = "11"; res.STATUSCODE = "2"; res.MESSAGE = "Operator is required";
+                    return Reply(res);
+                }
+
+                string circleName = req.CircleName;
+                if (int.TryParse(req.CircleId, out int circleId))
+                {
+                    var c = _rcRepo.GetCircles().FirstOrDefault(x => x.Id == circleId);
+                    circleName = c?.Name ?? c?.CircleName ?? circleName;
+                }
+
+                var r = PlanApiService.BrowsePlans(opName, null, circleName);
+                res.ERROR      = r.Success ? "0" : "2";
+                res.STATUSCODE = r.Success ? "1" : "2";
+                res.MESSAGE    = r.Message;
+                res.PLANS      = r.Categories;
+            }
+            catch (Exception)
+            {
+                res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
+            }
+            return Reply(res);
+        }
+
+        /// <summary>Our active operator for a provider operator name (exact, then contains, then same plan code).</summary>
+        private Operator MatchOperator(string providerName)
+        {
+            if (string.IsNullOrWhiteSpace(providerName)) return null;
+            var ops = _rcRepo.GetActiveOperators().Where(o => !string.IsNullOrWhiteSpace(o.Name)).ToList();
+            string p = providerName.Trim();
+
+            return ops.FirstOrDefault(o => o.Name.Trim().Equals(p, StringComparison.OrdinalIgnoreCase))
+                ?? ops.Where(o => o.Name.IndexOf(p, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                  p.IndexOf(o.Name.Trim(), StringComparison.OrdinalIgnoreCase) >= 0)
+                      .OrderBy(o => o.Name.Length).FirstOrDefault()
+                ?? ops.Where(o =>
+                      {
+                          string code = PlanApiService.ResolveProviderOpCode(null, p);
+                          return code.Length > 0 && PlanApiService.ResolveProviderOpCode(null, o.Name) == code;
+                      })
+                      .OrderBy(o => o.Name.Length).FirstOrDefault();
+        }
+
+        #endregion
+
         #region Helpers
+
+        /// <summary>Web.config appSettings AppMaxDevices: devices one user may stay signed in on (0 = no limit).</summary>
+        private static int MaxDevices =>
+            int.TryParse(System.Configuration.ConfigurationManager.AppSettings["AppMaxDevices"], out int n) && n > 0 ? n : 0;
+
+        private static bool IsYes(string value) =>
+            !string.IsNullOrWhiteSpace(value) &&
+            (value.Trim() == "1" || value.Trim().Equals("true", StringComparison.OrdinalIgnoreCase) ||
+             value.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase));
+
+        private static string Blank(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+        private string ClientIp()
+        {
+            if (Request.Headers.TryGetValues("X-Forwarded-For", out var values))
+            {
+                string first = values.FirstOrDefault()?.Split(',')[0].Trim();
+                if (!string.IsNullOrEmpty(first)) return first;
+            }
+            if (Request.Properties.TryGetValue("MS_HttpContext", out object ctx) && ctx is HttpContextWrapper http)
+                return http.Request.UserHostAddress;
+            return HttpContext.Current?.Request?.UserHostAddress;
+        }
 
         private static bool IsAdminRole(User user) =>
             user.RoleId == RoleConstants.SuperAdmin || user.RoleId == RoleConstants.Admin;
