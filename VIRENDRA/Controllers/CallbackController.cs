@@ -188,7 +188,8 @@ namespace VIRENDRA.Controllers
         // ── Forward to the API user's callback URL (docs: ApiDocument/FilesCallbackInfo) ──
         // Recharge webhook: GET <CallbackURL>?clientRef=…&providerReference=…&status=Success|Failed…
         // Sent only for final states; a vendor "pending" callback changes nothing for the reseller.
-        private static void QueueUserCallback(CallbackRecharge rc, int status, string opRef, string message)
+        // Also used by the admin Status Check (Services.StatusCheckService)
+        internal static void QueueUserCallback(CallbackRecharge rc, int status, string opRef, string message)
         {
             if (status != RechargeStatusCodes.SUCCESS && status != RechargeStatusCodes.FAILED) return;
 

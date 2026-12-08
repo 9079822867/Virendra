@@ -123,6 +123,10 @@
         var reports = new NavGroup { Title = "Reports", Icon = "fa-chart-line" };
         if (isAdminRole) { reports.Items.Add(header("Transactions")); }
         reports.Items.Add(item("Recharge History", "fa-clock-rotate-left", "RechargeHistory", "Transaction", on("Transaction", "RechargeHistory")));
+        if (isAdminRole)
+        {
+            reports.Items.Add(item("Processing", "fa-hourglass-half", "ProcessingReport", "Transaction", on("Transaction", "ProcessingReport")));
+        }
         reports.Items.Add(item("Ledger", "fa-receipt", "TransactionHistory", "Transaction", on("Transaction", "TransactionHistory")));
         reports.Items.Add(item("Outstanding", "fa-scale-unbalanced", "OutStandingReport", "Transaction", on("Transaction", "OutStandingReport")));
         reports.Items.Add(item("Complaints", "fa-flag", "ComplaintReport", "Transaction", on("Transaction", "ComplaintReport")));
@@ -184,9 +188,10 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>@(ViewBag.Title != null ? ViewBag.Title + " · " : "")Express Recharge</title>
+    <title>@(ViewBag.Title != null ? ViewBag.Title + " · " : "")@VIRENDRA.Infrastructure.SiteInfo.Name</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @Html.Partial("_ThemeInit")
+    @Html.Partial("_BrandHead")
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -199,16 +204,15 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-    <link href="~/Content/css/app-theme.css?v=6" rel="stylesheet">
+    <link href="~/Content/css/app-theme.css?v=7" rel="stylesheet">
 </head>
 <body>
 <div class="app @(topMenu ? "menu-top" : "menu-side")" id="app">
 
     <!-- ═══════════ Sidebar (side mode; the mobile drawer in both modes) ═══════════ -->
     <aside class="app-side" aria-label="Main menu">
-        <a class="app-brand" href="@Url.Action("Dashboard","Home")">
-            <span class="app-brand-mark"><i class="fas fa-bolt"></i></span>
-            <span>EXPRESS<small>Recharge console</small></span>
+        <a class="app-brand" href="@Url.Action("Dashboard","Home")" title="@VIRENDRA.Infrastructure.SiteInfo.Name">
+            <img src="~/Content/logo/svg/skylerpe-logo-white.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-brand-logo">
         </a>
 
         <nav class="app-nav">
@@ -266,7 +270,8 @@
             <button type="button" class="app-burger" id="appBurger" aria-label="Open menu"><i class="fas fa-bars"></i></button>
 
             <a class="app-top-brand" href="@Url.Action("Dashboard","Home")">
-                <span class="app-brand-mark"><i class="fas fa-bolt"></i></span>EXPRESS
+                <img src="~/Content/logo/svg/skylerpe-logo.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-light">
+                <img src="~/Content/logo/svg/skylerpe-logo-white.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-dark">
             </a>
 
             <h1 class="app-top-title">@(ViewBag.Title ?? "Dashboard")</h1>
@@ -367,7 +372,7 @@
             @RenderBody()
         </main>
 
-        <footer class="app-foot">&copy; @DateTime.Now.Year Express Recharge</footer>
+        <footer class="app-foot">&copy; @DateTime.Now.Year @VIRENDRA.Infrastructure.SiteInfo.LegalName</footer>
     </div>
 </div>
 

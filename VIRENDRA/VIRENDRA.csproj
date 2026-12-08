@@ -259,6 +259,7 @@
     <Compile Include="Services\ApiV3.cs" />
     <Compile Include="Services\RechargeService.cs" />
     <Compile Include="Services\VendorBalanceService.cs" />
+    <Compile Include="Services\StatusCheckService.cs" />
     <Compile Include="Services\ComplaintService.cs" />
     <Compile Include="Services\KycService.cs" />
     <Compile Include="Services\KycIdService.cs" />
@@ -341,6 +342,8 @@
     <Content Include="Content\logo\svg\skylerpe-logo-dark.svg" />
     <Content Include="Content\logo\svg\skylerpe-logo-stacked.svg" />
     <Content Include="Content\logo\svg\skylerpe-logo.svg" />
+    <Content Include="Content\logo\svg\skylerpe-logo-white.svg" />
+    <Content Include="Content\logo\favicon\manifest.json" />
     <Content Include="Database\CreateUsersTable.sql" />
     <Content Include="Database\CreateUserKycTable.sql" />
     <Content Include="Database\CreateUserKycDetailTable.sql" />
@@ -393,6 +396,7 @@
     <Content Include="Views\ApiSettings\Index.cshtml" />
     <Content Include="Views\Shared\_LayoutDashboard.cshtml" />
     <Content Include="Views\Shared\_ThemeInit.cshtml" />
+    <Content Include="Views\Shared\_BrandHead.cshtml" />
     <Content Include="Views\Home\Dashboard.cshtml" />
     <Content Include="Views\Services\Index.cshtml" />
     <Content Include="Views\Services\Create.cshtml" />
@@ -431,6 +435,7 @@
     <Content Include="Views\KycAdmin\Review.cshtml" />
     <Content Include="Views\Transaction\TransactionHistory.cshtml" />
     <Content Include="Views\Transaction\RequestResponseReport.cshtml" />
+    <Content Include="Views\Transaction\ProcessingReport.cshtml" />
     <Content Include="Views\Transaction\_HistoryStyles.cshtml" />
     <Content Include="Views\User\Index.cshtml" />
     <Content Include="Views\User\Create.cshtml" />

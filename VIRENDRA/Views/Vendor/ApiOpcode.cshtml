@@ -48,7 +48,17 @@
 
         <div class="card-body p-0">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0" style="font-size:.85rem;">
+                <style>
+                    /* Inputs keep a readable width; the table scrolls sideways instead of squeezing them */
+                    .opc-table th { white-space: nowrap; }
+                    .opc-table .m-opcode    { min-width: 140px; }
+                    .opc-table .m-extraurl  { min-width: 170px; }
+                    .opc-table .m-extradata { min-width: 190px; }
+                    .opc-table .m-comm      { min-width: 96px; text-align: right; }
+                    .opc-table .m-amttype   { min-width: 140px; }
+                    .opc-table .m-commtype  { min-width: 150px; }
+                </style>
+                <table class="table table-hover align-middle mb-0 opc-table" style="font-size:.85rem;">
                     <thead class="table-light">
                         <tr>
                             <th class="ps-3" style="width:60px;">ID</th>
@@ -68,7 +78,7 @@
                             var r = Model.Rows[i];
                             <tr>
                                 <td class="ps-3 text-muted">@r.OpId</td>
-                                <td class="fw-semibold">@r.OperatorName</td>
+                                <td class="fw-semibold text-nowrap">@r.OperatorName</td>
                                 <td><span class="badge bg-info text-dark">@(r.OperatorType ?? "-")</span></td>
                                 <td>
                                     <input type="hidden" class="m-apiid" value="@r.ApiId" />

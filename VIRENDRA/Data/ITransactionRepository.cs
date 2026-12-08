@@ -21,6 +21,9 @@ namespace VIRENDRA.Data
         List<RequestResponseReportItem> GetRequestResponseReport(DateTime fromDate, DateTime toDate,
             int? vendorId, int? urlTypeId, string searchText, int maxRows);
         List<LookupItem> GetVendorLookup();
+
+        /// <summary>Every recharge still Pending (StatusId 3), oldest first.</summary>
+        List<RechargeHistoryItem> GetProcessingRecharges(int? vendorId, string searchText);
         List<LookupItem> GetUrlTypeLookup();
 
         List<TransactionHistoryItem> GetTransactionHistory(

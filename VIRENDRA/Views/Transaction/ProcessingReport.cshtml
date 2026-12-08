@@ -1,0 +1,208 @@
+@model List<VIRENDRA.Models.RechargeHistoryItem>
+@{
+    ViewBag.Title = "Processing Recharges";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var vendorList = ViewBag.VendorList as List<SelectListItem> ?? new List<SelectListItem>();
+    decimal total = Model.Sum(r => r.Amount);
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Processing Recharges</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                <li class="breadcrumb-item active">Processing</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <form class="history-filter" method="get" action="@Url.Action("ProcessingReport", "Transaction")">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-3 col-md-4">
+                @Html.DropDownList("vendorId", vendorList, "All Vendors", new { @class = "form-select" })
+            </div>
+            <div class="col-lg-3 col-md-4">
+                <input type="text" name="searchText" class="form-control" value="@ViewBag.SearchText" placeholder="Rec ID, txn ID, number, user" />
+            </div>
+            <div class="col-lg-1 col-md-2">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-1 col-md-2">
+                <a href="@Url.Action("ProcessingReport", "Transaction")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <button type="button" class="btn btn-success" id="btnCheckSelected" disabled>
+                    <i class="fas fa-rotate me-1"></i> Status Check (<span id="selCount">0</span>)
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <div id="checkSummary" class="alert alert-info mt-3 mb-0 d-none"></div>
+
+    <div class="table-responsive history-table-wrap">
+        <table class="table history-table mb-0" id="procTable">
+            <thead>
+                <tr>
+                    <th style="width:36px;"><input type="checkbox" class="form-check-input" id="chkAll" title="Select all" /></th>
+                    <th>Rec ID</th>
+                    <th>Date</th>
+                    <th>User</th>
+                    <th>Number</th>
+                    <th>Operator</th>
+                    <th class="text-end">Amount</th>
+                    <th>Vendor</th>
+                    <th>Our Ref / Vendor Txn</th>
+                    <th>Status</th>
+                    <th>Message</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="12" class="text-center text-muted py-4">No recharge is processing.</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    var age = DateTime.Now - r.Date;
+                    <tr data-recid="@r.RecId">
+                        <td><input type="checkbox" class="form-check-input js-chk" value="@r.RecId" /></td>
+                        <td>@r.RecId</td>
+                        <td class="text-nowrap">
+                            @r.Date.ToString("dd MMM hh:mm tt")
+                            <div><small class="@(age.TotalMinutes > 30 ? "text-danger" : "text-muted")">
+                                @(age.TotalHours >= 1 ? ((int)age.TotalHours) + "h " + age.Minutes + "m ago" : ((int)age.TotalMinutes) + "m ago")
+                            </small></div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@r.UserName</div>
+                            @if (!string.IsNullOrEmpty(r.UserMobile) && r.UserMobile != r.UserName)
+                            {
+                                <small class="text-muted">@r.UserMobile</small>
+                            }
+                        </td>
+                        <td>@r.Number</td>
+                        <td>@r.Operator</td>
+                        <td class="text-end">@r.Amount.ToString("0.00")</td>
+                        <td>@r.VendorName</td>
+                        <td>
+                            <div>@(string.IsNullOrEmpty(r.OurRefTxnId) ? "-" : r.OurRefTxnId)</div>
+                            <small class="text-muted">@(string.IsNullOrEmpty(r.ApiTxnId) ? "-" : r.ApiTxnId)</small>
+                        </td>
+                        <td class="js-status"><span class="status-badge status-pending">Pending</span></td>
+                        <td class="js-msg" style="max-width:260px;"><small>@r.StatusMsg</small></td>
+                        <td>
+                            <button type="button" class="btn btn-sm btn-outline-primary js-one" title="Status check this recharge">
+                                <i class="fas fa-rotate"></i>
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="6" class="text-success fw-semibold">Row Count @Model.Count</td>
+                    <td class="text-end text-success">&#8377; @total.ToString("0.00")</td>
+                    <td colspan="5"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@Html.Partial("_HistoryStyles")
+
+@section Scripts {
+    <script>
+        (function () {
+            var url = '@Url.Action("StatusCheck", "Transaction")';
+            var btnSel = $('#btnCheckSelected');
+
+            function refreshCount() {
+                var n = $('.js-chk:checked').length;
+                $('#selCount').text(n);
+                btnSel.prop('disabled', n === 0);
+                var all = $('.js-chk').length;
+                $('#chkAll').prop('checked', all > 0 && n === all).prop('indeterminate', n > 0 && n < all);
+            }
+
+            $('#chkAll').on('change', function () {
+                $('.js-chk:not(:disabled)').prop('checked', this.checked);
+                refreshCount();
+            });
+            $(document).on('change', '.js-chk', refreshCount);
+
+            function setStatus(row, status, message, ok) {
+                var cls = status === 'Success' ? 'status-success' : status === 'Failed' ? 'status-failed' : 'status-pending';
+                row.find('.js-status').html('<span class="status-badge ' + cls + '"></span>').find('span').text(status);
+                row.find('.js-msg').html('<small></small>').find('small')
+                   .text(message || '').toggleClass('text-danger', !ok);
+                if (status === 'Success' || status === 'Failed') {
+                    row.find('.js-chk').prop('checked', false).prop('disabled', true);
+                    row.find('.js-one').prop('disabled', true);
+                    row.css('opacity', .6);
+                }
+            }
+
+            // Resolves with { ok, changed, status } for one recharge
+            function check(recId) {
+                var row = $('#procTable tr[data-recid="' + recId + '"]');
+                var icon = row.find('.js-one i').addClass('fa-spin');
+                row.find('.js-one').prop('disabled', true);
+
+                return $.post(url, { recId: recId })
+                    .then(function (res) {
+                        setStatus(row, res.status, res.message, res.ok);
+                        return res;
+                    }, function (xhr) {
+                        var res = { ok: false, changed: false, status: 'Pending', message: 'Server error (' + xhr.status + ')' };
+                        setStatus(row, res.status, res.message, false);
+                        return $.Deferred().resolve(res);
+                    })
+                    .always(function () {
+                        icon.removeClass('fa-spin');
+                        if (row.find('.js-status').text() === 'Pending') row.find('.js-one').prop('disabled', false);
+                    });
+            }
+
+            $(document).on('click', '.js-one', function () {
+                check($(this).closest('tr').data('recid')).then(refreshCount);
+            });
+
+            // Ticked rows one after another, so vendors are not flooded
+            btnSel.on('click', function () {
+                var ids = $('.js-chk:checked').map(function () { return this.value; }).get();
+                if (!ids.length) return;
+                btnSel.prop('disabled', true);
+                $('#chkAll').prop('disabled', true);
+
+                var tally = { Success: 0, Failed: 0, Pending: 0, errors: 0 };
+                var box = $('#checkSummary').removeClass('d-none alert-success').addClass('alert-info');
+
+                (function next(i) {
+                    box.text('Checking ' + Math.min(i + 1, ids.length) + ' of ' + ids.length + '…');
+                    if (i >= ids.length) {
+                        $('#chkAll').prop('disabled', false);
+                        refreshCount();
+                        box.removeClass('alert-info').addClass('alert-success').text(
+                            'Status check done: ' + tally.Success + ' success, ' + tally.Failed + ' failed (refunded), ' +
+                            tally.Pending + ' still pending' + (tally.errors ? ', ' + tally.errors + ' could not be checked (see Message column).' : '.'));
+                        return;
+                    }
+                    check(ids[i]).then(function (res) {
+                        if (!res.ok) tally.errors++;
+                        else tally[res.status] = (tally[res.status] || 0) + 1;
+                        next(i + 1);
+                    });
+                })(0);
+            });
+        })();
+    </script>
+}

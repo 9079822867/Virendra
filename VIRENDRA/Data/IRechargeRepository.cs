@@ -115,6 +115,9 @@ namespace VIRENDRA.Data
         /// <summary>Recharge sent to <paramref name="apiId"/> matching our ref / user txn id or the vendor txn id.</summary>
         CallbackRecharge FindCallbackRecharge(int apiId, string ourRef, string apiTxnId);
 
+        /// <summary>Recharge + its vendor's credentials and StatusCheck URL (URL fields null when the vendor has none).</summary>
+        StatusCheckTarget GetStatusCheckTarget(long recId);
+
         /// <summary>Append a RequestResponse row (does not overwrite the original request log).</summary>
         void InsertReqRes(int userId, int urlId, long recId, string refId, string remark,
             string reqTxt, string respTxt, string customerNo, string userTxnId);
@@ -145,6 +148,21 @@ namespace VIRENDRA.Data
         public string  OperatorCode    { get; set; }   // Operator.OpCode
         public string  CircleCode      { get; set; }
         public string  UserCallbackUrl { get; set; }
+    }
+
+    // Recharge to status-check, with the vendor it went to and that vendor's StatusCheck URL
+    public class StatusCheckTarget : CallbackRecharge
+    {
+        public string ApiName     { get; set; }
+        public string ApiUserId   { get; set; }
+        public string ApiPassword { get; set; }
+        public string ApiKey      { get; set; }   // ApiSource.Remark
+        public int    UrlId       { get; set; }
+        public string Url         { get; set; }
+        public string Method      { get; set; }
+        public string PostData    { get; set; }
+        public string ResType     { get; set; }
+        public bool   UrlActive   { get; set; }
     }
 
     // ── Supporting DTO ───────────────────────────────────────────────────────

@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Recharge Software</title>
+    <title>@(ViewBag.Title != null ? ViewBag.Title + " | " : "")@VIRENDRA.Infrastructure.SiteInfo.Name</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Recharge Software b2c is your go-to solution for mobile recharge needs. Our user-friendly platform ensures a quick and secure experience, making recharging hassle-free. Trust us for a seamless recharge service that's both reliable and easy to use.">
     <meta content="Recharge Software b2c Private Limited" name="author">
@@ -22,7 +22,7 @@
     <meta name="twitter:site" content="Recharge Software b2c - Recharge Software">
     <!-- <meta name="twitter:image" content="Marketing Image Path"> -->
     <!-- App favicon -->
-    <link rel="shortcut icon" href="">
+    @Html.Partial("_BrandHead")
     <link href="~/Content/css/aos.css" rel="stylesheet" />
     <link href="~/Content/css/bootstrap.min.css" rel="stylesheet">
     <link href="~/Content/css/bootstrap-icons.css" rel="stylesheet">
@@ -63,7 +63,7 @@
         <div class="container d-flex align-items-center">
 
 
-            <a href="/" class="logo me-auto"><img src="" width="150px" style="max-height:80px" class="img-fluid"></a>
+            <a href="/" class="logo me-auto"><img src="~/Content/logo/svg/skylerpe-logo.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" width="170" style="max-height:60px" class="img-fluid"></a>
 
             <nav id="navbar" class="navbar">
                 <ul>

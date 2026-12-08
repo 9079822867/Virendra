@@ -248,6 +248,51 @@ namespace VIRENDRA.Data
                 }, commandTimeout: 120).ToList();
         }
 
+        public List<RechargeHistoryItem> GetProcessingRecharges(int? vendorId, string searchText)
+        {
+            const string sql = @"
+                SELECT
+                    ROW_NUMBER() OVER (ORDER BY r.RequestTime) AS SrNo,
+                    r.Id     AS RecId,
+                    r.StatusId,
+                    r.UserTxnId AS TxnId,
+                    r.OurRefTxnId,
+                    r.ApiTxnId,
+                    r.CustomerNo AS Number,
+                    ISNULL(o.Name, '-') AS Operator,
+                    ISNULL(a.ApiName, '-') AS VendorName,
+                    r.Amount,
+                    ISNULL(r.Recharge_Commision, 0) AS Commission,
+                    'Pending' AS Status,
+                    r.StatusMsg,
+                    COALESCE(NULLIF(up.FullName, ''), us.Username) AS UserName,
+                    COALESCE(NULLIF(up.MobileNumber, ''),
+                             CASE WHEN us.Username NOT LIKE '%[^0-9]%' THEN us.Username END) AS UserMobile,
+                    r.RequestTime AS Date
+                FROM Recharge r
+                LEFT JOIN [Operator] o  ON o.Id  = r.OpId
+                LEFT JOIN ApiSource  a  ON a.Id  = r.ApiId
+                LEFT JOIN [User]     us ON us.Id = r.UserId
+                OUTER APPLY (SELECT TOP 1 FullName, MobileNumber FROM UserProfile WHERE UserId = r.UserId) up
+                WHERE r.StatusId = 3
+                  AND (@VendorId IS NULL OR r.ApiId = @VendorId)
+                  AND (@Search IS NULL OR
+                       CAST(r.Id AS VARCHAR(30)) = @Search OR
+                       r.UserTxnId   LIKE '%' + @Search + '%' OR
+                       r.OurRefTxnId LIKE '%' + @Search + '%' OR
+                       r.ApiTxnId    LIKE '%' + @Search + '%' OR
+                       r.CustomerNo  LIKE '%' + @Search + '%' OR
+                       us.Username   LIKE '%' + @Search + '%')
+                ORDER BY r.RequestTime";
+
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<RechargeHistoryItem>(sql, new
+                {
+                    VendorId = vendorId,
+                    Search   = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim()
+                }).ToList();
+        }
+
         public List<LookupItem> GetVendorLookup()
         {
             using (var conn = new SqlConnection(_connectionString))

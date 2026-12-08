@@ -16,15 +16,54 @@ namespace VIRENDRA.Controllers
         private readonly IComplaintRepository   _complaintRepo;
         private readonly ComplaintService       _complaintSvc;
         private readonly IUserRepository        _userRepo;
+        private readonly StatusCheckService     _statusSvc;
 
         public TransactionController(ITransactionRepository txnRepo, IRechargeRepository rechargeRepo,
-            IComplaintRepository complaintRepo, ComplaintService complaintSvc, IUserRepository userRepo)
+            IComplaintRepository complaintRepo, ComplaintService complaintSvc, IUserRepository userRepo,
+            StatusCheckService statusSvc)
         {
             _txnRepo       = txnRepo;
             _rechargeRepo  = rechargeRepo;
             _complaintRepo = complaintRepo;
             _complaintSvc  = complaintSvc;
             _userRepo      = userRepo;
+            _statusSvc     = statusSvc;
+        }
+
+        // Processing (Pending) recharges with a vendor Status Check — SuperAdmin / Admin only.
+        [HttpGet]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult ProcessingReport(int? vendorId, string searchText)
+        {
+            int? vId = vendorId > 0 ? vendorId : null;
+            ViewBag.VendorList = _txnRepo.GetVendorLookup()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == vId }).ToList();
+            ViewBag.VendorId   = vId;
+            ViewBag.SearchText = searchText;
+
+            var rows = new System.Collections.Generic.List<RechargeHistoryItem>();
+            try { rows = _txnRepo.GetProcessingRecharges(vId, searchText); }
+            catch (Exception ex) { TempData["ErrorMessage"] = "Failed to load: " + ex.GetBaseException().Message; }
+
+            return View(rows);
+        }
+
+        // One recharge per call; the page loops over the ticked rows.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public JsonResult StatusCheck(long recId)
+        {
+            try
+            {
+                string by = (Session["Username"] ?? "admin").ToString();
+                var r = _statusSvc.Check(recId, by);
+                return Json(new { ok = r.Ok, changed = r.Changed, status = r.Status, message = r.Message });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { ok = false, changed = false, status = "Pending", message = ex.GetBaseException().Message });
+            }
         }
 
         [HttpGet]

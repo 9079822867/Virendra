@@ -14,7 +14,7 @@ namespace VIRENDRA.Infrastructure
             (ConfigurationManager.AppSettings["Site:" + key] ?? fallback).Trim();
 
         /// <summary>Brand name in the header, titles and footer.</summary>
-        public static string Name      => Get("Name", "VIRENDRA Recharge");
+        public static string Name      => Get("Name", "SkylerPe");
         /// <summary>Registered business / company name used in the policies.</summary>
         public static string LegalName => Get("LegalName", Name);
         public static string Tagline   => Get("Tagline", "Mobile, DTH and postpaid recharge for retailers and resellers");

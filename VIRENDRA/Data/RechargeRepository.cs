@@ -745,6 +745,29 @@ namespace VIRENDRA.Data
                     });
         }
 
+        public StatusCheckTarget GetStatusCheckTarget(long recId)
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.QueryFirstOrDefault<StatusCheckTarget>(@"
+                    SELECT TOP 1
+                        r.Id AS RecId, r.UserId, ISNULL(r.ApiId, 0) AS ApiId, r.OpId, r.StatusId, r.Amount,
+                        r.CustomerNo, r.UserTxnId, r.OurRefTxnId, r.ApiTxnId, r.OptTxnId,
+                        o.Name AS OperatorName, o.OpCode AS OperatorCode, ci.CircleCode,
+                        us.CallbackURL AS UserCallbackUrl,
+                        a.ApiName, a.ApiUserId, a.ApiPassword, a.Remark AS ApiKey,
+                        ISNULL(u.Id, 0) AS UrlId, u.URL AS Url, ISNULL(u.Method, 'GET') AS Method,
+                        u.PostData, u.ResType, ISNULL(u.IsActive, 0) AS UrlActive
+                    FROM Recharge r
+                    LEFT JOIN [Operator] o  ON o.Id  = r.OpId
+                    LEFT JOIN Circle     ci ON ci.Id = r.CircleId
+                    LEFT JOIN [User]     us ON us.Id = r.UserId
+                    LEFT JOIN ApiSource  a  ON a.Id  = r.ApiId
+                    LEFT JOIN ApiUrl     u  ON u.ApiId = r.ApiId
+                                           AND u.UrlTypeId = (SELECT TOP 1 Id FROM ApiUrlType WHERE TypeName = 'StatusCheck')
+                    WHERE r.Id = @RecId",
+                    new { RecId = recId });
+        }
+
         public void InsertReqRes(int userId, int urlId, long recId, string refId, string remark,
             string reqTxt, string respTxt, string customerNo, string userTxnId)
         {

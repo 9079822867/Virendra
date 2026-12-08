@@ -552,6 +552,17 @@ namespace VIRENDRA.Services
             return res.VendorClBal;
         }
 
+        /// <summary>
+        /// Reads a vendor StatusCheck response with the same rules as a recharge response:
+        /// that URL's TagValue rows (Response Setting), else the vendor's FilterRespTag rows / keywords.
+        /// </summary>
+        internal (int StatusId, string Status, string ApiTxnId, string OperatorTxnId, string Message)
+            ParseVendorStatus(int apiId, int urlId, string resType, string apiRes)
+        {
+            var r = FilterRespTagValue(apiId, urlId, resType, apiRes);
+            return (r.StatusId, r.Status, r.ApiTxnId, r.OperatorTxnId, r.Message);
+        }
+
         internal static string CallVendor(string url, string method, string postData)
             => MakeHttpCall(url, method, postData, null);
 

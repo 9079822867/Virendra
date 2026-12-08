@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     @Html.Partial("_ThemeInit")
-    <title>@ViewBag.Title · Express Recharge</title>
+    <title>@ViewBag.Title · @VIRENDRA.Infrastructure.SiteInfo.Name</title>
+    @Html.Partial("_BrandHead")
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="~/Content/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/Content/css/bootstrap-icons.css" rel="stylesheet" />
-    <link href="~/Content/css/app-theme.css?v=4" rel="stylesheet" />
+    <link href="~/Content/css/app-theme.css?v=7" rel="stylesheet" />
     <style>
         body { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--surface); }
 
@@ -21,26 +22,33 @@
         /* subtle dotted grid, no gradients */
         .auth-aside::before {
             content: ""; position: absolute; inset: 0; opacity: .35;
-            background-image: radial-gradient(#1e293b 1px, transparent 1px); background-size: 22px 22px;
+            background-image: radial-gradient(#173B4D 1px, transparent 1px); background-size: 22px 22px;
         }
         .auth-aside > * { position: relative; }
         .auth-brand { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; letter-spacing: .02em; }
-        .auth-brand .app-brand-mark { width: 36px; height: 36px; }
+        .auth-brand img { width: 220px; max-width: 100%; height: auto; display: block; }
+        /* logo-coloured glow behind the pitch */
+        .auth-aside::after {
+            content: ""; position: absolute; width: 520px; height: 520px; right: -180px; bottom: -200px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(31,177,151,.28), rgba(44,102,181,.12) 45%, transparent 70%); pointer-events: none;
+        }
+        .auth-logo-mobile { display: none; width: 190px; height: auto; margin-bottom: 26px; }
         .auth-pitch { margin: auto 0; max-width: 420px; }
         .auth-pitch h1 { color: #fff; font-size: 2.3rem; font-weight: 800; line-height: 1.12; letter-spacing: -.03em; margin-bottom: 14px; }
-        .auth-pitch h1 span { color: #5eead4; }
-        .auth-pitch p { color: #94a3b8; font-size: .98rem; line-height: 1.6; }
+        .auth-pitch h1 span { color: var(--brand-mint); }
+        .auth-pitch p { color: #9DBCC8; font-size: .98rem; line-height: 1.6; }
         .auth-points { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 28px; }
-        .auth-point { border: 1px solid #1e293b; background: #0f1a2c; border-radius: 10px; padding: 12px 14px; font-size: .82rem; color: #cbd5e1; }
-        .auth-point i { color: #5eead4; margin-right: 6px; }
-        .auth-legal { font-size: .74rem; color: #475569; }
+        .auth-point { border: 1px solid #173B4D; background: #0F2C3B; border-radius: 10px; padding: 12px 14px; font-size: .82rem; color: #CFE3EA; }
+        .auth-point i { color: var(--brand-mint); margin-right: 6px; }
+        .auth-legal { font-size: .74rem; color: #6E8F9C; }
 
         .auth-main { display: flex; align-items: center; justify-content: center; padding: 40px 24px; }
         .auth-card { width: 100%; max-width: 380px; }
         .auth-card h2 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: 4px; }
         .auth-card .lede { color: var(--muted); margin-bottom: 28px; }
         .auth-card .form-control { height: 46px; font-size: .92rem; }
-        .auth-card .btn-dark { height: 46px; font-size: .92rem; }
+        .auth-card .btn-dark { height: 46px; font-size: .92rem; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+        .auth-card .btn-dark:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
         .auth-err { background: var(--bad-soft); color: var(--bad); border: 1px solid #fecaca; border-radius: 10px; padding: 10px 12px; font-size: .85rem; margin-bottom: 18px; display: flex; gap: 8px; }
         .auth-err .validation-summary-errors ul, .auth-err ul { margin: 0; padding: 0; list-style: none; }
         .field-validation-error { color: var(--bad); font-size: .76rem; }
@@ -48,6 +56,7 @@
         @@media (max-width: 900px) {
             body { grid-template-columns: 1fr; }
             .auth-aside { display: none; }
+            .auth-logo-mobile { display: block; }
         }
     </style>
 </head>
