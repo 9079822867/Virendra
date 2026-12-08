@@ -53,6 +53,7 @@ namespace VIRENDRA.Controllers
             model.ImagePath = null;
             Validate(model);
             string saved = SaveImage(image);
+            CheckContent(model, saved != null);
             if (!ModelState.IsValid)
             {
                 FileStore.TryDelete(PortalNotification.ImageFolder, saved);
@@ -89,6 +90,7 @@ namespace VIRENDRA.Controllers
 
             Validate(model);
             string saved = SaveImage(image);
+            CheckContent(model, saved != null || (!removeImage && !string.IsNullOrEmpty(existing.ImagePath)));
             if (!ModelState.IsValid)
             {
                 FileStore.TryDelete(PortalNotification.ImageFolder, saved);
@@ -167,6 +169,16 @@ namespace VIRENDRA.Controllers
             return PartialView("_Marquee", items);
         }
 
+        /// <summary>Photo banners (IsBanner) as a slider at the top of the dashboard; nothing when none is live.</summary>
+        [ChildActionOnly]
+        public ActionResult Banners()
+        {
+            var items = new System.Collections.Generic.List<PortalNotification>();
+            try { items = _repo.GetForUser(CurrentUserId, CurrentRoleId).Where(n => n.IsBanner && n.ImageUrl != null).ToList(); }
+            catch { /* the banner must never break the dashboard */ }
+            return PartialView("_Banners", items);
+        }
+
         [HttpGet]
         public ActionResult Mine()
         {
@@ -202,6 +214,15 @@ namespace VIRENDRA.Controllers
                 ModelState.AddModelError("EndDate", "\"Show until\" must be after \"Show from\".");
         }
 
+        // A text notification needs a message; a pamphlet / banner can be just the photo.
+        private void CheckContent(PortalNotification m, bool hasPhoto)
+        {
+            if (!hasPhoto && string.IsNullOrWhiteSpace(m.Message))
+                ModelState.AddModelError("Message", "Write a message, or upload a pamphlet / banner photo.");
+            if (m.IsBanner && !hasPhoto)
+                ModelState.AddModelError("ImagePath", "A dashboard banner needs a photo.");
+        }
+
         // Optional banner/photo; a bad file adds a model error and returns null.
         private string SaveImage(HttpPostedFileBase image)
         {
@@ -214,7 +235,7 @@ namespace VIRENDRA.Controllers
         private static PortalNotification Clean(PortalNotification m)
         {
             m.Title        = m.Title.Trim();
-            m.Message      = m.Message.Trim();
+            m.Message      = (m.Message ?? "").Trim();
             m.TargetRoleId = m.TargetRoleId > 0 ? m.TargetRoleId : null;
             m.TargetUserId = m.TargetUserId > 0 ? m.TargetUserId : null;
             return m;

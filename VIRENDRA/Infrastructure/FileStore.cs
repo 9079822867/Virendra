@@ -39,9 +39,20 @@ namespace VIRENDRA.Infrastructure
             if (!HasValidSignature(data, ext)) { error = "The file content does not match its type."; return null; }
 
             string dir = HostingEnvironment.MapPath(virtualFolder);
-            Directory.CreateDirectory(dir);
             string name = Guid.NewGuid().ToString("N") + (ext == ".jpeg" ? ".jpg" : ext);
-            File.WriteAllBytes(Path.Combine(dir, name), data);
+            try
+            {
+                Directory.CreateDirectory(dir);
+                File.WriteAllBytes(Path.Combine(dir, name), data);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is IOException)
+            {
+                // Seen on the live server: the IIS app pool user could not write to ~/Uploads.
+                ErrorLogger.Log(ex, ErrorLogger.Code, "FileStore/Save " + virtualFolder);
+                error = "The server could not save the file (no write permission on the " + virtualFolder.TrimStart('~') +
+                        " folder). Ask the server admin to give the IIS app pool Modify rights on the Uploads folder.";
+                return null;
+            }
             return name;
         }
 

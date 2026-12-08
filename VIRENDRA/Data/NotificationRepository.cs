@@ -70,10 +70,10 @@ namespace VIRENDRA.Data
             using (var c = new SqlConnection(_conn))
                 return c.ExecuteScalar<int>(@"
                     INSERT INTO PortalNotification
-                        (Title, Message, NotifyType, TargetRoleId, TargetUserId, IsPopup, IsMarquee, IsActive, ShowEveryLogin, ImagePath,
+                        (Title, Message, NotifyType, TargetRoleId, TargetUserId, IsPopup, IsMarquee, IsActive, ShowEveryLogin, IsBanner, ImagePath,
                          StartDate, EndDate, AddedDate, AddedById)
                     VALUES
-                        (@Title, @Message, @NotifyType, @TargetRoleId, @TargetUserId, @IsPopup, @IsMarquee, @IsActive, @ShowEveryLogin, @ImagePath,
+                        (@Title, @Message, @NotifyType, @TargetRoleId, @TargetUserId, @IsPopup, @IsMarquee, @IsActive, @ShowEveryLogin, @IsBanner, @ImagePath,
                          @StartDate, @EndDate, GETDATE(), @By);
                     SELECT CAST(SCOPE_IDENTITY() AS INT);",
                     Params(n, byUserId));
@@ -88,14 +88,14 @@ namespace VIRENDRA.Data
                     SET Title = @Title, Message = @Message, NotifyType = @NotifyType,
                         TargetRoleId = @TargetRoleId, TargetUserId = @TargetUserId,
                         IsPopup = @IsPopup, IsMarquee = @IsMarquee, IsActive = @IsActive, StartDate = @StartDate, EndDate = @EndDate,
-                        ShowEveryLogin = @ShowEveryLogin, ImagePath = @ImagePath,
+                        ShowEveryLogin = @ShowEveryLogin, IsBanner = @IsBanner, ImagePath = @ImagePath,
                         UpdatedDate = GETDATE(), UpdatedById = @By
                     WHERE Id = @Id;
                     IF @Reset = 1 DELETE FROM PortalNotificationRead WHERE NotificationId = @Id;",
                     new
                     {
                         n.Id, n.Title, n.Message, n.NotifyType, n.TargetRoleId, n.TargetUserId,
-                        n.IsPopup, n.IsMarquee, n.IsActive, n.StartDate, n.EndDate, n.ShowEveryLogin, n.ImagePath, By = byUserId, Reset = resetReads
+                        n.IsPopup, n.IsMarquee, n.IsActive, n.StartDate, n.EndDate, n.ShowEveryLogin, n.IsBanner, n.ImagePath, By = byUserId, Reset = resetReads
                     });
         }
 
@@ -166,7 +166,7 @@ namespace VIRENDRA.Data
         private static object Params(PortalNotification n, int? by) => new
         {
             n.Title, n.Message, n.NotifyType, n.TargetRoleId, n.TargetUserId,
-            n.IsPopup, n.IsMarquee, n.IsActive, n.StartDate, n.EndDate, n.ShowEveryLogin, n.ImagePath, By = by
+            n.IsPopup, n.IsMarquee, n.IsActive, n.StartDate, n.EndDate, n.ShowEveryLogin, n.IsBanner, n.ImagePath, By = by
         };
     }
 }

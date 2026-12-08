@@ -88,8 +88,10 @@ namespace VIRENDRA.Models
         public DateTime ToDate { get; set; }
         public int? UserId { get; set; }
         public int? ApiId { get; set; }
+        public int? OpId { get; set; }
         public List<LookupOption> Users { get; set; } = new List<LookupOption>();
         public List<LookupOption> Vendors { get; set; } = new List<LookupOption>();
+        public List<LookupOption> Operators { get; set; } = new List<LookupOption>();
         public List<OperatorwiseReportItem> Items { get; set; } = new List<OperatorwiseReportItem>();
         public OperatorwiseReportItem Total { get; set; } = new OperatorwiseReportItem();
     }

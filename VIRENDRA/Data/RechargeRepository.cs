@@ -170,6 +170,31 @@ namespace VIRENDRA.Data
                     new { RecId=recId, StatusMsg=statusMsg, StatusId=RC_FAILED });
         }
 
+        public long InsertFailedRecharge(int userId, int opId, int circleId, string customerNo, decimal amount,
+            string userTxnId, string ourTxnId, string ipAddress, int mediumId, int apiId, string statusMsg)
+        {
+            // No TxnLedger row and no UserBal change: nothing was debited.
+            using (var c = new SqlConnection(_conn))
+                return c.ExecuteScalar<long>(@"
+                    INSERT INTO Recharge
+                        (UserId, ApiId, CustomerNo, OpId, CircleId, Amount, RCTypeId, StatusId,
+                         RequestTime, ResponseTime, MediumId, IpAddress, UserTxnId, OurRefTxnId,
+                         StatusMsg, Recharge_Commision, ApiComm, cashback)
+                    OUTPUT inserted.Id
+                    VALUES
+                        (@UserId, @ApiId, @CustomerNo, @OpId, @CircleId, @Amount, 1, @StatusId,
+                         GETDATE(), GETDATE(), @MediumId, @IpAddress, @UserTxnId, @OurTxnId,
+                         @StatusMsg, 0, 0, 0)",
+                    new
+                    {
+                        UserId = userId, ApiId = apiId, CustomerNo = customerNo, OpId = opId,
+                        CircleId = circleId > 0 ? circleId : (int?)null, Amount = amount,
+                        StatusId = RC_FAILED, MediumId = mediumId, IpAddress = ipAddress,
+                        UserTxnId = userTxnId, OurTxnId = ourTxnId,
+                        StatusMsg = statusMsg != null && statusMsg.Length > 200 ? statusMsg.Substring(0, 200) : statusMsg
+                    });
+        }
+
         /// <summary>
         /// Safety-net refund for a failed recharge. Credits only what is still owed for the recharge
         /// (its debits minus its credits in TxnLedger), so it can never refund twice — e.g. when

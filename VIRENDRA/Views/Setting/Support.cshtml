@@ -42,21 +42,21 @@
             else
             {
                 <div class="row g-3">
-                    @if (!string.IsNullOrWhiteSpace(d.WhatsApp))
+                    @foreach (var n in d.WhatsAppList)
                     {
                         <div class="col-md-4">
-                            <a class="sp-card" href="@d.WhatsAppLink" target="_blank" rel="noopener">
+                            <a class="sp-card" href="@VIRENDRA.Models.SupportSetting.WhatsAppLink(n)" target="_blank" rel="noopener">
                                 <span class="sp-icon" style="background:#25D366"><i class="fab fa-whatsapp"></i></span>
-                                <span><span class="sp-label d-block">WhatsApp</span><span class="sp-value">@d.WhatsApp</span></span>
+                                <span><span class="sp-label d-block">WhatsApp</span><span class="sp-value">@n</span></span>
                             </a>
                         </div>
                     }
-                    @if (!string.IsNullOrWhiteSpace(d.Mobile))
+                    @foreach (var n in d.MobileList)
                     {
                         <div class="col-md-4">
-                            <a class="sp-card" href="@d.MobileLink">
+                            <a class="sp-card" href="@VIRENDRA.Models.SupportSetting.CallLink(n)">
                                 <span class="sp-icon" style="background:#2C66B5"><i class="fas fa-phone"></i></span>
-                                <span><span class="sp-label d-block">Call</span><span class="sp-value">@d.Mobile</span></span>
+                                <span><span class="sp-label d-block">Call</span><span class="sp-value">@n</span></span>
                             </a>
                         </div>
                     }
@@ -95,16 +95,27 @@
                     @Html.AntiForgeryToken()
                     @Html.ValidationSummary(true, "", new { @class = "text-danger" })
                     <div class="row g-3">
-                        <div class="col-md-4">
-                            @Html.LabelFor(m => m.WhatsApp, new { @class = "form-label" })
-                            @Html.TextBoxFor(m => m.WhatsApp, new { @class = "form-control", placeholder = "e.g. 9876543210" })
-                            @Html.ValidationMessageFor(m => m.WhatsApp, "", new { @class = "text-danger small" })
-                        </div>
-                        <div class="col-md-4">
-                            @Html.LabelFor(m => m.Mobile, new { @class = "form-label" })
-                            @Html.TextBoxFor(m => m.Mobile, new { @class = "form-control", placeholder = "e.g. 9876543210" })
-                            @Html.ValidationMessageFor(m => m.Mobile, "", new { @class = "text-danger small" })
-                        </div>
+                        @foreach (var box in new[] {
+                            new { Name = "whatsAppNumbers", Field = "WhatsApp", Label = "WhatsApp numbers", Icon = "fab fa-whatsapp", List = Model.WhatsAppList },
+                            new { Name = "mobileNumbers",   Field = "Mobile",   Label = "Support call numbers", Icon = "fas fa-phone", List = Model.MobileList } })
+                        {
+                            var nums = box.List.Count == 0 ? new System.Collections.Generic.List<string> { "" } : box.List;
+                            <div class="col-md-4">
+                                <label class="form-label">@box.Label</label>
+                                <div class="sp-numbers" data-name="@box.Name">
+                                    @foreach (var n in nums)
+                                    {
+                                        <div class="input-group mb-2 sp-num">
+                                            <span class="input-group-text"><i class="@box.Icon"></i></span>
+                                            <input type="tel" name="@box.Name" value="@n" class="form-control" maxlength="20" placeholder="e.g. 9876543210" />
+                                            <button type="button" class="btn btn-outline-danger sp-del" title="Remove"><i class="fas fa-times"></i></button>
+                                        </div>
+                                    }
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-primary sp-add"><i class="fas fa-plus me-1"></i>Add number</button>
+                                @Html.ValidationMessage(box.Field, "", new { @class = "text-danger small d-block" })
+                            </div>
+                        }
                         <div class="col-md-4">
                             @Html.LabelFor(m => m.Email, new { @class = "form-label" })
                             @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", placeholder = "support@example.com" })
@@ -132,3 +143,25 @@
         </div>
     }
 </div>
+
+<script>
+    // Support numbers: one box per number, "Add number" adds another (max 5), x removes one.
+    document.querySelectorAll('.sp-add').forEach(function (btn) {
+        var wrap = btn.previousElementSibling;
+        btn.addEventListener('click', function () {
+            var rows = wrap.querySelectorAll('.sp-num');
+            if (rows.length >= @VIRENDRA.Models.SupportSetting.MaxNumbers) { alert('You can add up to @VIRENDRA.Models.SupportSetting.MaxNumbers numbers.'); return; }
+            var row = rows[rows.length - 1].cloneNode(true);
+            row.querySelector('input').value = '';
+            wrap.appendChild(row);
+            row.querySelector('input').focus();
+        });
+        wrap.addEventListener('click', function (e) {
+            var del = e.target.closest('.sp-del');
+            if (!del) return;
+            var rows = wrap.querySelectorAll('.sp-num');
+            if (rows.length > 1) del.closest('.sp-num').remove();
+            else rows[0].querySelector('input').value = '';
+        });
+    });
+</script>

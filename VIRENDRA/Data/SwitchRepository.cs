@@ -169,22 +169,63 @@ namespace VIRENDRA.Data
                         UPDATE BlockRoute
                         SET OpFilter = @OpFilter, CircleFilter = @CircleFilter, UserFilter = @UserFilter,
                             Amounts = @Amounts, AmountRanges = @AmountRanges,
-                            SettingTypeId = @SettingTypeId, SendStatusId = @SendStatusId,
+                            SettingTypeId = @SettingTypeId, SendStatusId = @SendStatusId, BlockMessage = @BlockMessage,
                             UpdatedById = @UserId, UpdatedDate = GETDATE()
                         WHERE Id = @Id",
                         new { r.Id, r.OpFilter, r.CircleFilter, r.UserFilter, r.Amounts, r.AmountRanges,
-                              r.SettingTypeId, r.SendStatusId, UserId = NullIfZero(userId) });
+                              r.SettingTypeId, r.SendStatusId, r.BlockMessage, UserId = NullIfZero(userId) });
                 else
                     c.Execute(@"
                         INSERT INTO BlockRoute
                             (OpFilter, CircleFilter, UserFilter, Amounts, AmountRanges,
-                             SettingTypeId, SendStatusId, AddedById, AddedDate)
+                             SettingTypeId, SendStatusId, BlockMessage, AddedById, AddedDate)
                         VALUES
                             (@OpFilter, @CircleFilter, @UserFilter, @Amounts, @AmountRanges,
-                             @SettingTypeId, @SendStatusId, @UserId, GETDATE())",
+                             @SettingTypeId, @SendStatusId, @BlockMessage, @UserId, GETDATE())",
                         new { r.OpFilter, r.CircleFilter, r.UserFilter, r.Amounts, r.AmountRanges,
-                              r.SettingTypeId, r.SendStatusId, UserId = NullIfZero(userId) });
+                              r.SettingTypeId, r.SendStatusId, r.BlockMessage, UserId = NullIfZero(userId) });
             }
+        }
+
+        /// <summary>
+        /// First block route (SettingTypeId 1) matching this recharge, or null. Empty / "All" filters match
+        /// everything; a block with no amounts blocks every amount.
+        /// </summary>
+        public BlockRouteRow FindBlockRoute(int opId, int circleId, int userId, decimal amount)
+        {
+            List<BlockRouteRow> rows;
+            using (var c = new SqlConnection(_conn))
+                rows = c.Query<BlockRouteRow>(
+                    "SELECT * FROM BlockRoute WHERE ISNULL(SettingTypeId, 1) = 1 ORDER BY Id DESC").ToList();
+
+            return rows.FirstOrDefault(r =>
+                IdMatches(r.OpFilter, opId) &&
+                IdMatches(r.CircleFilter, circleId) &&
+                IdMatches(r.UserFilter, userId) &&
+                AmountMatches(r.Amounts, r.AmountRanges, amount));
+        }
+
+        private static bool IdMatches(string filter, int id)
+        {
+            var ids = Infrastructure.IdFilter.Ids(filter);
+            return ids.Contains(0) || ids.Count == 0 || ids.Contains(id);
+        }
+
+        private static bool AmountMatches(string amounts, string ranges, decimal amount)
+        {
+            if (string.IsNullOrWhiteSpace(amounts) && string.IsNullOrWhiteSpace(ranges)) return true;
+
+            foreach (var a in (amounts ?? "").Split(','))
+                if (decimal.TryParse(a.Trim(), out decimal v) && v == amount) return true;
+
+            foreach (var r in (ranges ?? "").Split(','))
+            {
+                var p = r.Split('-');
+                if (p.Length == 2 && decimal.TryParse(p[0].Trim(), out decimal min) &&
+                    decimal.TryParse(p[1].Trim(), out decimal max) && amount >= min && amount <= max)
+                    return true;
+            }
+            return false;
         }
 
         public void DeleteBlockRoute(int id)

@@ -1,4 +1,4 @@
-<style>
+﻿<style>
     /* Shared by the report pages (Recharge History, Ledger, Outstanding, Complaints…).
        Colours come from the theme tokens so light and dark both work. */
     .history-page { color: var(--ink); }
@@ -18,8 +18,14 @@
 
     .history-divider { display: none; }
 
-    .history-table-wrap { background: var(--surface); }
-    .history-table { background: var(--surface); color: var(--ink); font-size: .86rem; }
+    /* The table scrolls inside its own box (both ways) with a sticky header, so wide reports fit the
+       screen instead of stretching the page. */
+    .history-table-wrap { background: var(--surface); max-width: 100%; overflow: auto; max-height: calc(100vh - 230px); }
+    .history-table { background: var(--surface); color: var(--ink); font-size: .8rem; margin-bottom: 0; }
+    .history-page .history-table > :not(caption) > * > * { padding: .4rem .5rem !important; font-size: .8rem; }
+    .history-page .history-table thead th { font-size: .7rem; letter-spacing: 0; }
+    .history-table td.rh-user { white-space: normal; min-width: 140px; max-width: 190px; }
+    .history-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface) !important; box-shadow: inset 0 -1px 0 var(--line); }
     .history-table > :not(caption) > * > * { background-color: transparent; color: var(--ink); }
     .history-table th { white-space: nowrap; border-bottom: 1px solid var(--line); }
     .history-table td { vertical-align: middle; white-space: nowrap; border-bottom: 1px solid var(--line); }
@@ -34,6 +40,7 @@
     .status-pending, .status-hold { background: var(--warn-soft); color: var(--warn); }
     .status-failed, .type-debit { background: var(--bad-soft); color: var(--bad); }
     .rh-ids { min-width: 170px; }
+    .rh-ids .rh-complain { margin-top: 4px; padding: 1px 8px; font-size: .72rem; }
     .rh-id { font-size: .76rem; line-height: 1.35; white-space: nowrap; }
     .rh-id-label { display: inline-block; min-width: 44px; color: var(--bs-secondary-color, #6c757d); font-weight: 600; font-size: .68rem; text-transform: uppercase; }
     .rh-summary { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 1rem; }

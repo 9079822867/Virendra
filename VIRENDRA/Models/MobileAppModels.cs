@@ -148,6 +148,20 @@ namespace VIRENDRA.Models
         public string TopUpAmount    { get; set; }   // today's credits
         public AppDashboardToday     TodayData    { get; set; }
         public List<AppRechargeRow>  LastRecharge { get; set; }
+
+        /// <summary>Live pop-up / pamphlet notifications: the app should show them on every login.</summary>
+        public List<AppNotice> Popups  { get; set; } = new List<AppNotice>();
+        /// <summary>Live dashboard banners (photo slider).</summary>
+        public List<AppNotice> Banners { get; set; } = new List<AppNotice>();
+    }
+
+    public class AppNotice
+    {
+        public int    Id       { get; set; }
+        public string Title    { get; set; }
+        public string Message  { get; set; }
+        public string Type     { get; set; }   // info / success / warning / danger
+        public string ImageUrl { get; set; }   // full URL, empty when none
     }
 
     public class AppDashboardToday

@@ -71,7 +71,7 @@
                         <tr>
                             <th>Id</th>
                             <th>Name / Company</th>
-                            <th>Login ID</th>
+                            <th>GST Number</th>
                             <th>Mobile</th>
                             <th>Role</th>
                             <th>Balance</th>
@@ -85,7 +85,7 @@
                     <tbody>
                         @foreach (var item in Model)
                         {
-                            <tr data-search="@(string.Join(" ", item.Id, item.FullName, item.ORGName, item.Username, item.MobileNumber).ToLowerInvariant())"
+                            <tr data-search="@(string.Join(" ", item.Id, item.FullName, item.ORGName, item.Username, item.MobileNumber, item.GSTNumber).ToLowerInvariant())"
                                 data-role="@item.RoleName"
                                 data-status="@(item.IsActive ? "active" : "inactive")@(item.IsLocked ? " locked" : "")">
                                 <td>@item.Id</td>
@@ -96,7 +96,7 @@
                                         <div class="small text-muted">@item.ORGName</div>
                                     }
                                 </td>
-                                <td>@item.Username</td>
+                                <td class="text-nowrap">@(string.IsNullOrWhiteSpace(item.GSTNumber) ? "-" : item.GSTNumber.Trim().ToUpperInvariant())</td>
                                 <td>@(string.IsNullOrWhiteSpace(item.MobileNumber) ? "-" : item.MobileNumber)</td>
                                 <td>
                                     <span class="badge bg-primary">@(item.RoleName ?? "-")</span>

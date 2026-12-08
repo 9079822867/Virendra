@@ -30,7 +30,7 @@
                     <label class="form-label small mb-1">To</label>
                     <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-6 col-md-3">
+                <div class="col-6 col-md-2">
                     <label class="form-label small mb-1">User</label>
                     @Html.Partial("_UserFilter", new ViewDataDictionary { { "UserOptions", Model.Users }, { "UserSelected", Model.UserId }, { "UserFilterBare", true } })
                 </div>
@@ -41,6 +41,16 @@
                         @foreach (var v in Model.Vendors)
                         {
                             <option value="@v.Id" selected="@(Model.ApiId == v.Id)">@v.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Operator</label>
+                    <select name="opId" class="form-select">
+                        <option value="">All operators</option>
+                        @foreach (var o in Model.Operators)
+                        {
+                            <option value="@o.Id" selected="@(Model.OpId == o.Id)">@o.Name</option>
                         }
                     </select>
                 </div>
@@ -200,16 +210,18 @@
     .op-tile.wait { border-left: 4px solid #2563eb; }
     .op-tile.hold { border-left: 4px solid #d97706; }
 
-    .report-table { font-size: 14px !important; white-space: nowrap; }
+    .report-table-wrap { max-width: 100%; overflow: auto; max-height: calc(100vh - 300px); }
+    .report-table { font-size: 13px !important; white-space: nowrap; }
+    .report-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
 
     .report-table th {
-        padding: 16px 14px;
+        padding: 9px 10px;
         font-weight: 700;
         border-bottom: 1px solid var(--line);
     }
 
     .report-table td {
-        padding: 16px 14px;
+        padding: 8px 10px;
         vertical-align: middle;
         border-bottom: 1px solid var(--line);
     }

@@ -167,9 +167,9 @@ namespace VIRENDRA.Controllers
         {
             var req = _walletRepo.GetWalletRequestById(id);
             if (req == null) return HttpNotFound();
-            if (req.StatusId == StatusApproved)
+            if (req.StatusId == StatusApproved || req.StatusId == StatusRejected)
             {
-                TempData["ErrorMessage"] = "Approved requests are already in the ledger and can't be edited.";
+                TempData["ErrorMessage"] = "Only pending requests can be edited (this one is already " + (req.StatusId == StatusApproved ? "approved" : "rejected") + ").";
                 return RedirectToAction("Index");
             }
 
@@ -193,9 +193,10 @@ namespace VIRENDRA.Controllers
 
             model.UpdatedById = (int?)Session["UserId"];
 
-            if (_walletRepo.GetWalletRequestById(model.Id)?.StatusId == StatusApproved)
+            int? curStatus = _walletRepo.GetWalletRequestById(model.Id)?.StatusId;
+            if (curStatus == StatusApproved || curStatus == StatusRejected)
             {
-                TempData["ErrorMessage"] = "Approved requests are already in the ledger and can't be edited.";
+                TempData["ErrorMessage"] = "Only pending requests can be edited.";
                 return RedirectToAction("Index");
             }
 

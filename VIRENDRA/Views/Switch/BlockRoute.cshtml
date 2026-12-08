@@ -19,7 +19,7 @@
     <div class="page-title-box mb-3">
         <h4 class="mb-1">Block Route</h4>
         <p class="text-muted mb-0" style="font-size:.85rem;">
-            Recharges matching operator, circle, user <b>and</b> amount are refused with "Service Down" before any wallet debit.
+            Recharges matching operator, circle, user <b>and</b> amount fail at once (no wallet debit), show as Failed in history, and the user gets the block message below as the response.
         </p>
     </div>
 
@@ -55,9 +55,14 @@
                     </div>
                     <div class="col-lg-3 col-md-6">
                         <label class="form-label small fw-semibold">Amounts</label>
-                        <input type="text" name="amounts" class="form-control form-control-sm" value="@amountText" placeholder="10,20,1-5000" required />
-                        <div class="form-text">Exact amounts and/or ranges, comma separated.</div>
+                        <input type="text" name="amounts" class="form-control form-control-sm" value="@amountText" placeholder="Blank = all amounts" />
+                        <div class="form-text">Exact amounts and/or ranges (10,20,1-5000). Blank blocks every amount.</div>
                         <div class="form-text">Ctrl / Cmd-click to pick several. "All" overrides a selection.</div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Message to user</label>
+                        <input type="text" name="blockMessage" maxlength="200" class="form-control form-control-sm" value="@(edit?.BlockMessage)" placeholder="e.g. Jio recharges are down for maintenance. Please try after some time." />
+                        <div class="form-text">Sent as the recharge response (web, app and API). Blank = "Service down for this operator. Please try later."</div>
                     </div>
                 </div>
                 <div class="mt-3 d-flex gap-2">
@@ -74,13 +79,13 @@
                 <table class="table table-bordered table-hover align-middle mb-0" style="font-size:.88rem;">
                     <thead class="table-light">
                         <tr>
-                            <th>#</th><th>Operators</th><th>Circles</th><th>Users</th><th>Amounts</th><th>Updated</th><th class="text-end">Actions</th>
+                            <th>#</th><th>Operators</th><th>Circles</th><th>Users</th><th>Amounts</th><th>Message</th><th>Updated</th><th class="text-end">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!Model.Any())
                         {
-                            <tr><td colspan="7" class="text-center text-muted py-4">No block routes.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-4">No block routes.</td></tr>
                         }
                         @foreach (var r in Model)
                         {
@@ -89,7 +94,8 @@
                                 <td>@IdFilter.Names(r.OpFilter, ops)</td>
                                 <td>@IdFilter.Names(r.CircleFilter, circles)</td>
                                 <td>@IdFilter.Names(r.UserFilter, users)</td>
-                                <td class="font-monospace">@string.Join(", ", new[] { r.Amounts, r.AmountRanges }.Where(s => !string.IsNullOrWhiteSpace(s)))</td>
+                                <td class="font-monospace">@{ var amt = string.Join(", ", new[] { r.Amounts, r.AmountRanges }.Where(s => !string.IsNullOrWhiteSpace(s))); }@(amt.Length > 0 ? amt : "All")</td>
+                                <td class="small">@r.BlockMessage</td>
                                 <td class="text-nowrap">@((r.UpdatedDate ?? r.AddedDate)?.ToString("dd MMM yyyy HH:mm"))</td>
                                 <td class="text-end text-nowrap">
                                     <a href="@Url.Action("BlockRoute", new { editId = r.Id })" class="btn btn-sm btn-primary">Edit</a>

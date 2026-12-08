@@ -65,13 +65,22 @@ namespace VIRENDRA.Services
             var circle = _repo.GetCircles().Find(c => c.Id == req.CircleId);
             model.CircleCode = circle?.CircleCode ?? string.Empty;
 
-            // ── 0. Operator switched off (Operator list > On/Off) — the SPs do not check Operator.IsActive ──
-            try
-            {
-                if (!_repo.IsOperatorEnabled(model.OpId ?? 0))
-                    return Fail("Operator is offline. Please try later.", 0, model.RefTxnId);
-            }
+            // ── 0. Operator switched off (Operator list > On/Off) — the SPs do not check Operator.IsActive.
+            //       The request is recorded as a Failed recharge (no debit) so it shows in history.
+            bool opEnabled = true;
+            try { opEnabled = _repo.IsOperatorEnabled(model.OpId ?? 0); }
             catch (Exception ex) { ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/IsOperatorEnabled"); }
+            if (!opEnabled)
+                return RejectRecharge(model, mediumId, "Operator is offline. Please try later.");
+
+            // ── 0. Block route (Switch > Block Route): operator / circle / user / amount match →
+            //       fail at once with the message saved on the block.
+            BlockRouteRow block = null;
+            try { block = new SwitchRepository().FindBlockRoute(model.OpId ?? 0, model.CircleId ?? 0, userId, model.Amount); }
+            catch (Exception ex) { ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/FindBlockRoute"); }
+            if (block != null)
+                return RejectRecharge(model, mediumId,
+                    string.IsNullOrWhiteSpace(block.BlockMessage) ? "Service down for this operator. Please try later." : block.BlockMessage.Trim());
 
             // ── 0. Operator input rules (Switch > Operator Switch > Validation) ──
             string inputError = ValidateOperatorInput(model.OpId ?? 0, model.MobileNo, model.Amount);
@@ -93,9 +102,9 @@ namespace VIRENDRA.Services
             }
 
             if (val.StatusCode == 100)
-                return Fail("Operator is offline. Please try later.", 0, model.RefTxnId);
+                return RejectRecharge(model, mediumId, "Operator is offline. Please try later.");
             if (val.StatusCode == 103)
-                return Fail("Route is blocked for this operator.", 0, model.RefTxnId);
+                return RejectRecharge(model, mediumId, "Service down for this operator. Please try later.");
 
             // 0 = OK, 101 = default failed, 102 = default processing, 104 = callback thread
             if (val.StatusCode != 0 && val.StatusCode != 101 &&
@@ -791,6 +800,23 @@ namespace VIRENDRA.Services
                 RecId     = helper.RecId,
                 UserTxnId = model.RefTxnId
             };
+
+        /// <summary>
+        /// Refuses a recharge before any debit (operator off / blocked route) and records it as a Failed
+        /// recharge on the default "Failed" vendor, so the user and admin see it in history.
+        /// </summary>
+        private RechargeResult RejectRecharge(RechargeModel model, int mediumId, string message)
+        {
+            long recId = 0;
+            try
+            {
+                recId = _repo.InsertFailedRecharge(model.UserId, model.OpId ?? 0, model.CircleId ?? 0,
+                    model.MobileNo, model.Amount, model.RefTxnId, model.OurTxnId, model.IpAddress,
+                    mediumId, DEFAULT_FAILED_API, message);
+            }
+            catch (Exception ex) { ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/RejectRecharge"); }
+            return Fail(message, recId, model.RefTxnId);
+        }
 
         private static RechargeResult Fail(string msg, long recId = 0, string userTxnId = null)
             => new RechargeResult { Success=false, Status="Failed", Message=msg, RecId=recId, UserTxnId=userTxnId };

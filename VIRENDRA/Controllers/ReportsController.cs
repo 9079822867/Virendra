@@ -15,14 +15,15 @@ namespace VIRENDRA.Controllers
     public class ReportsController : Controller
     {
         [HttpGet]
-        public ActionResult OperatorwiseReport(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, DateTime? reportDate)
+        public ActionResult OperatorwiseReport(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, DateTime? reportDate, int? opId)
         {
             // reportDate kept so old single-day links still work.
             DateTime from = (fromDate ?? reportDate ?? DateTime.Today).Date;
             DateTime to   = (toDate ?? reportDate ?? from).Date;
             if (to < from) { var t = from; from = to; to = t; }
 
-            List<OperatorwiseReportItem> rows = GetOperatorwiseReport(from, to, userId, apiId);
+            opId = opId > 0 ? opId : null;
+            List<OperatorwiseReportItem> rows = GetOperatorwiseReport(from, to, userId, apiId, opId);
             var repo = new DaybookRepository();
 
             var model = new OperatorwiseReportViewModel
@@ -31,8 +32,10 @@ namespace VIRENDRA.Controllers
                 ToDate = to,
                 UserId = userId,
                 ApiId = apiId,
+                OpId = opId,
                 Users = repo.GetUsers(),
                 Vendors = repo.GetVendors(),
+                Operators = repo.GetOperators(),
                 Items = rows,
                 Total = new OperatorwiseReportItem
                 {
@@ -108,6 +111,30 @@ namespace VIRENDRA.Controllers
             return View(model);
         }
 
+        // ── Commission report: vendor commission, user commission, company profit ──
+
+        [HttpGet]
+        public ActionResult CommissionReport(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, int? opId, string groupBy)
+        {
+            DateTime from = (fromDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate   ?? from).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            groupBy = CommissionReportViewModel.GroupOptions.Contains(groupBy) ? groupBy : "operator";
+            int? uId = userId > 0 ? userId : null, aId = apiId > 0 ? apiId : null, oId = opId > 0 ? opId : null;
+
+            var repo = new DaybookRepository();
+            return View(new CommissionReportViewModel
+            {
+                GroupBy = groupBy, FromDate = from, ToDate = to,
+                UserId = uId, ApiId = aId, OpId = oId,
+                Users = repo.GetUsers(),
+                Vendors = repo.GetVendors(),
+                Operators = repo.GetOperators(),
+                Items = repo.GetCommissionReport(groupBy, from, to, uId, aId, oId)
+            });
+        }
+
         // ── Daybooks ─────────────────────────────────────────────────────────
 
         [HttpGet]
@@ -151,7 +178,7 @@ namespace VIRENDRA.Controllers
         // All recharges in the range grouped by operator, split by status
         // (1 Success, 2 Failed + 4 Refund, 3 Processing, 5 Hold).
         // Commission/surcharge only from successful rows; a negative Recharge_Commision is a surcharge.
-        private static List<OperatorwiseReportItem> GetOperatorwiseReport(DateTime from, DateTime to, int? userId, int? apiId)
+        private static List<OperatorwiseReportItem> GetOperatorwiseReport(DateTime from, DateTime to, int? userId, int? apiId, int? opId)
         {
             const string sql = @"
                 SELECT
@@ -181,7 +208,7 @@ namespace VIRENDRA.Controllers
                 ?? throw new ConfigurationErrorsException("sqlconn connection string is missing in Web.config");
 
             using (var c = new SqlConnection(cs))
-                return c.Query<OperatorwiseReportItem>(sql, new { From = from, To = to, UserId = userId, ApiId = apiId }).ToList();
+                return c.Query<OperatorwiseReportItem>(sql, new { From = from, To = to, UserId = userId, ApiId = apiId, OpId = opId }).ToList();
         }
     }
 }

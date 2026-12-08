@@ -202,7 +202,8 @@
     .daybook-tabs .nav-link { border-radius: 4px; padding: 6px 14px; font-size: 14px; }
     .daybook-filter .form-control, .daybook-filter .form-select { height: 34px; font-size: 14px; }
     .daybook-filter .btn { height: 34px; padding-top: 4px; }
-    .daybook-table-wrap { background: var(--surface); }
+    .daybook-table-wrap { background: var(--surface); max-width: 100%; overflow: auto; max-height: calc(100vh - 300px); }
+    .daybook-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
     .daybook-table { font-size: 13px; white-space: nowrap; }
     .daybook-table th, .daybook-table td { padding: 8px 10px; vertical-align: middle; }
 </style>

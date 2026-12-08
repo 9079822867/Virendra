@@ -798,7 +798,7 @@ namespace VIRENDRA.Controllers
                 res.OpeningBalance = stats.OpeningBalance.ToString("0.00", CultureInfo.InvariantCulture);
                 res.ClosingBalance = stats.ClosingBalance.ToString("0.00", CultureInfo.InvariantCulture);
                 res.TopUpAmount    = stats.CreditBalance.ToString("0.00", CultureInfo.InvariantCulture);
-                res.Notification   = string.Empty;
+                FillNotices(res, user.Id, user.RoleId ?? RoleConstants.Retailer);
                 res.TodayData      = new AppDashboardToday
                 {
                     SuccessAmount = stats.SuccessAmount,
@@ -816,6 +816,39 @@ namespace VIRENDRA.Controllers
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
+        }
+
+        /// <summary>
+        /// Web portal notifications for the app dashboard (client #4): Notification = ticker / pop-up text,
+        /// Popups = pop-ups and pamphlets (shown on every login), Banners = dashboard photo slides.
+        /// </summary>
+        private void FillNotices(AppDashboardResponse res, int userId, byte roleId)
+        {
+            res.Notification = string.Empty;
+            try
+            {
+                var live = new NotificationRepository().GetForUser(userId, roleId);
+                string root = Request.RequestUri.GetLeftPart(UriPartial.Authority);
+                Func<PortalNotification, AppNotice> map = n => new AppNotice
+                {
+                    Id       = n.Id,
+                    Title    = n.Title,
+                    Message  = n.Message ?? string.Empty,
+                    Type     = n.NotifyType,
+                    ImageUrl = n.ImageUrl == null ? string.Empty : root + n.ImageUrl
+                };
+
+                res.Popups  = live.Where(n => n.IsPopup).Take(5).Select(map).ToList();
+                res.Banners = live.Where(n => n.IsBanner && n.ImageUrl != null).Select(map).ToList();
+                res.Notification = string.Join("  |  ", live
+                    .Where(n => (n.IsMarquee || n.IsPopup) && !string.IsNullOrWhiteSpace(n.Message))
+                    .Select(n => n.Title + ": " + n.Message.Replace("\r", " ").Replace("\n", " ")));
+            }
+            catch (Exception ex)
+            {
+                // Notifications are extra: never fail the dashboard because of them.
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/DashboardHome notices");
+            }
         }
 
         #endregion

@@ -13,7 +13,7 @@ namespace VIRENDRA.Models
         [StringLength(150)]
         public string Title { get; set; }
 
-        [Required(ErrorMessage = "Message is required")]
+        /// <summary>Optional when a photo is attached (pamphlet / banner); checked in the controller.</summary>
         [StringLength(2000)]
         public string Message { get; set; }
 
@@ -35,8 +35,13 @@ namespace VIRENDRA.Models
         [Display(Name = "Scrolling ticker (marquee)")]
         public bool IsMarquee { get; set; }
 
+        /// <summary>On by default: the client wants pop-ups shown again on every login.</summary>
         [Display(Name = "Show the pop-up on every login")]
-        public bool ShowEveryLogin { get; set; }
+        public bool ShowEveryLogin { get; set; } = true;
+
+        /// <summary>Photo shown as a banner slide at the top of the dashboard (and in the mobile app).</summary>
+        [Display(Name = "Dashboard banner")]
+        public bool IsBanner { get; set; }
 
         /// <summary>Banner / photo file name under ~/Uploads/Notifications (null = none).</summary>
         public string ImagePath { get; set; }

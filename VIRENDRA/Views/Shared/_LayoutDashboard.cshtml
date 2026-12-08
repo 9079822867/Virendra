@@ -140,6 +140,7 @@
         {
             reports.Items.Add(header("Daybook"));
             reports.Items.Add(item("Balance Sheet", "fa-scale-balanced", "Index", "BalanceSheet", on("BalanceSheet", null)));
+            reports.Items.Add(item("Commission Report", "fa-percent", "CommissionReport", "Reports", on("Reports", "CommissionReport")));
             reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
             reports.Items.Add(item("User Operator Package", "fa-user-tag", "UserPackageReport", "Reports", on("Reports", "UserPackageReport")));
             reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));

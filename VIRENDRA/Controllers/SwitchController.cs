@@ -94,7 +94,7 @@ namespace VIRENDRA.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
-        public ActionResult SaveBlockRoute(int id, int[] opIds, int[] circleIds, int[] userIds, string amounts)
+        public ActionResult SaveBlockRoute(int id, int[] opIds, int[] circleIds, int[] userIds, string amounts, string blockMessage)
         {
             SplitAmounts(amounts, out string list, out string ranges, out string error);
             if (error != null)
@@ -102,15 +102,15 @@ namespace VIRENDRA.Controllers
                 TempData["ErrorMessage"] = error;
                 return RedirectToAction("BlockRoute", new { editId = id > 0 ? id : (int?)null });
             }
-            if (list == null && ranges == null)
-            {
-                TempData["ErrorMessage"] = "Enter the amounts to block, e.g. 10,20 or 1-5000.";
-                return RedirectToAction("BlockRoute", new { editId = id > 0 ? id : (int?)null });
-            }
+            blockMessage = (blockMessage ?? "").Trim();
+            if (blockMessage.Length > 200) blockMessage = blockMessage.Substring(0, 200);
+            // No amounts = every amount is blocked (RechargeService checks the block in code).
 
             // SettingTypeId 1 = block: SP_RechargeRequestValidation returns 103 "Service Down" and the
             // recharge fails before any debit. (STC's type 2 "callback thread" isn't handled by VIRENDRA's
             // recharge flow, so it isn't offered.)
+            try
+            {
             _repo.SaveBlockRoute(new BlockRouteRow
             {
                 Id            = id,
@@ -119,9 +119,17 @@ namespace VIRENDRA.Controllers
                 UserFilter    = JoinIds(userIds),
                 Amounts       = list,
                 AmountRanges  = ranges,
+                BlockMessage  = blockMessage.Length > 0 ? blockMessage : null,
                 SettingTypeId = 1,
                 SendStatusId  = RechargeStatusCodes.FAILED
             }, CurrentUserId);
+            }
+            catch (System.Data.SqlClient.SqlException ex)
+            {
+                ErrorLogger.Log(ex, ErrorLogger.Code, "Switch/SaveBlockRoute");
+                TempData["ErrorMessage"] = "Block route not saved: " + ex.Message;
+                return RedirectToAction("BlockRoute", new { editId = id > 0 ? id : (int?)null });
+            }
 
             TempData["SuccessMessage"] = id > 0 ? "Block route updated." : "Block route added.";
             return RedirectToAction("BlockRoute");

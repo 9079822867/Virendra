@@ -41,6 +41,7 @@ namespace VIRENDRA.Models
         public string FullName     { get; set; }
         public string ORGName      { get; set; }
         public string MobileNumber { get; set; }
+        public string GSTNumber    { get; set; }
 
         /// <summary>UserProfile.UserBalLock (block limit): wallet amount kept aside, not usable for recharges.</summary>
         [System.ComponentModel.DataAnnotations.Range(0, 10000000, ErrorMessage = "Block limit must be 0 or more.")]

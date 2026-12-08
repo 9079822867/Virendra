@@ -95,9 +95,17 @@ namespace VIRENDRA.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult Support(SupportSetting model)
+        public ActionResult Support(SupportSetting model, string[] mobileNumbers, string[] whatsAppNumbers)
         {
             var repo = new SupportRepository();
+
+            // The form sends one box per number; store them comma separated.
+            model.Mobile   = SupportSetting.Join(mobileNumbers);
+            model.WhatsApp = SupportSetting.Join(whatsAppNumbers);
+            ModelState.Remove(nameof(SupportSetting.Mobile));
+            ModelState.Remove(nameof(SupportSetting.WhatsApp));
+            TryValidateModel(model);
+
             if (ModelState.IsValid)
             {
                 try

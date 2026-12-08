@@ -23,6 +23,10 @@ namespace VIRENDRA.Data
         void UpdateRechargeProcess(long recId, string apiTxnId, string statusMsg);
         void UpdateRechargeFailed(long recId, string statusMsg);
 
+        /// <summary>Records a recharge refused before any debit (operator off / blocked route) as Failed.</summary>
+        long InsertFailedRecharge(int userId, int opId, int circleId, string customerNo, decimal amount,
+            string userTxnId, string ourTxnId, string ipAddress, int mediumId, int apiId, string statusMsg);
+
         void InsertRefundLedger(long recId, int userId, string refTxnId,
             decimal opBal, decimal amount, int addedById);
         void InsertCommissionLedger(long recId, int userId, string refTxnId,

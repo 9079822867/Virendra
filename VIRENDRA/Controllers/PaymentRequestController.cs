@@ -69,6 +69,16 @@ namespace VIRENDRA.Controllers
                     ModelState.AddModelError("PaymentDate", "Payments older than 30 days need admin help.");
             }
 
+            // Credit clear: pays back the user's outstanding, so it can't be more than what is due
+            if (model.IsCreditClear)
+            {
+                decimal due = _repo.GetOutstanding(CurrentUserId);
+                if (due <= 0)
+                    ModelState.AddModelError("IsCreditClear", "You have no outstanding (credit) to clear.");
+                else if (model.Amount > due)
+                    ModelState.AddModelError("Amount", "Amount is more than your outstanding of ₹" + due.ToString("N2") + ".");
+            }
+
             // The approve step rejects a reused reference, so stop it here
             if (!string.IsNullOrWhiteSpace(model.Chequeno) && _repo.ReferenceExists(model.Chequeno))
                 ModelState.AddModelError("Chequeno", "This UTR / reference number was already used in a request.");
@@ -83,7 +93,9 @@ namespace VIRENDRA.Controllers
             {
                 long id = _repo.Create(CurrentUserId, model);
                 TempData["SuccessMessage"] = "Request #" + id + " for ₹" + model.Amount.Value.ToString("N2") +
-                                             " sent. Your wallet is credited once an admin approves it.";
+                    (model.IsCreditClear
+                        ? " sent. Your outstanding (credit) is reduced once an admin approves it."
+                        : " sent. Your wallet is credited once an admin approves it.");
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
@@ -99,6 +111,7 @@ namespace VIRENDRA.Controllers
         {
             ViewBag.Accounts      = _repo.GetDepositAccounts();
             ViewBag.TransferTypes = _repo.GetTransferTypes();
+            ViewBag.Outstanding   = _repo.GetOutstanding(CurrentUserId);
         }
     }
 }

@@ -1,4 +1,4 @@
-@model List<VIRENDRA.Models.RechargeHistoryItem>
+﻿@model List<VIRENDRA.Models.RechargeHistoryItem>
 @{
     ViewBag.Title = "Processing Recharges";
     Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
@@ -73,8 +73,8 @@
                     <th>Operator</th>
                     <th class="text-end">Amount</th>
                     <th>Vendor</th>
-                    <th>Our Ref / Vendor Txn</th>
                     <th>Status</th>
+                    <th>Our Ref / Vendor Txn</th>
                     <th>Message</th>
                     <th></th>
                 </tr>
@@ -107,11 +107,11 @@
                         <td>@r.Operator</td>
                         <td class="text-end">@r.Amount.ToString("0.00")</td>
                         <td>@r.VendorName</td>
+                        <td class="js-status"><span class="status-badge status-pending">Pending</span></td>
                         <td>
                             <div>@(string.IsNullOrEmpty(r.OurRefTxnId) ? "-" : r.OurRefTxnId)</div>
                             <small class="text-muted">@(string.IsNullOrEmpty(r.ApiTxnId) ? "-" : r.ApiTxnId)</small>
                         </td>
-                        <td class="js-status"><span class="status-badge status-pending">Pending</span></td>
                         <td class="js-msg" style="max-width:260px;"><small>@r.StatusMsg</small></td>
                         <td>
                             <div class="d-flex gap-1">

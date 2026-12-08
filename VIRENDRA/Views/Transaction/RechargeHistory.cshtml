@@ -7,7 +7,7 @@
     bool showVendor = ViewBag.ShowVendor == true;
     bool showUser = ViewBag.ShowUser == true;
     int extra = (showVendor ? 1 : 0) + (showUser ? 1 : 0);
-    int colCount = 11 + extra;
+    int colCount = 10 + extra + (canChangeStatus ? 1 : 0);   // Action column only for admins (complaint button moved next to Txn ID)
     int leadCols = 6 + extra;   // columns before Amount
 }
 @helper IdLine(string label, string value, string css = "")
@@ -119,23 +119,33 @@
                 <tr>
                     <th>Sr.No</th>
                     <th>Txn ID</th>
+                    <th>Date</th>
+                    @* Status is the 6th column for admins (with User) and for users (with Operator before it). *@
                     @if (showUser)
                     {
                         <th>User</th>
+                        <th>Number</th>
+                        <th>Status</th>
+                        <th>Operator</th>
                     }
-                    <th>Number</th>
-                    <th>Operator</th>
-                    <th>Circle</th>
-                    <th>Operator ID</th>
+                    else
+                    {
+                        <th>Number</th>
+                        <th>Operator</th>
+                        <th>Status</th>
+                    }
                     @if (showVendor)
                     {
                         <th>Vendor</th>
                     }
                     <th class="text-end">Amount</th>
                     <th class="text-end">Commission</th>
-                    <th>Status</th>
-                    <th>Date</th>
-                    <th class="text-center">Action</th>
+                    <th>Circle</th>
+                    <th>Operator ID</th>
+                    @if (canChangeStatus)
+                    {
+                        <th class="text-center">Action</th>
+                    }
                 </tr>
             </thead>
             <tbody>
@@ -154,48 +164,55 @@
                             {
                                 <span class="text-muted">#@item.RecId</span>
                             }
-                        </td>
-                        @if (showUser)
-                        {
-                            <td>
-                                <div class="fw-semibold">@item.UserName</div>
-                                @if (!string.IsNullOrEmpty(item.UserMobile) && item.UserMobile != item.UserName)
-                                {
-                                    <small class="text-muted">@item.UserMobile</small>
-                                }
-                            </td>
-                        }
-                        <td>@item.Number</td>
-                        <td>@item.Operator</td>
-                        <td>@(string.IsNullOrWhiteSpace(item.CircleName) ? "-" : item.CircleName)</td>
-                        <td class="text-break">@(string.IsNullOrWhiteSpace(item.OptTxnId) ? "-" : item.OptTxnId)</td>
-                        @if (showVendor)
-                        {
-                            <td>@item.VendorName</td>
-                        }
-                        <td class="text-end">@item.Amount.ToString("0.00")</td>
-                        <td class="text-end">@item.Commission.ToString("0.00")</td>
-                        <td><span class="status-badge status-@item.Status.ToLower()">@item.Status</span></td>
-                        <td>@item.Date.ToString("dd MMM yyyy hh:mm tt")</td>
-                        <td class="text-center text-nowrap">
+                            @* Complaint button sits with the Txn ID (client item #2). *@
                             @if (item.HasComplaint)
                             {
-                                <a class="btn btn-sm btn-outline-secondary"
+                                <a class="btn btn-sm btn-outline-secondary rh-complain"
                                    href="@Url.Action("ComplaintReport", "Transaction", new { searchText = item.RecId, fromDate = item.Date.AddDays(-1).ToString("yyyy-MM-dd") })">
                                     Complained
                                 </a>
                             }
                             else if (item.StatusId == RechargeStatusCodes.SUCCESS)
                             {
-                                <button type="button" class="btn btn-sm btn-outline-warning js-complain"
+                                <button type="button" class="btn btn-sm btn-outline-warning js-complain rh-complain"
                                         data-recid="@item.RecId" data-number="@item.Number"
                                         data-amount="@item.Amount.ToString("0.00")" data-txn="@item.TxnId">
                                     Complain
                                 </button>
                             }
-                            @if (canChangeStatus)
-                            {
-                                if (item.StatusId != RechargeStatusCodes.FAILED)
+                        </td>
+                        <td class="text-nowrap">@item.Date.ToString("dd MMM yyyy")<br /><small class="text-muted">@item.Date.ToString("hh:mm:ss tt")</small></td>
+                        @if (showUser)
+                        {
+                            <td class="rh-user">
+                                <div class="fw-semibold">@item.UserName</div>
+                                @if (!string.IsNullOrEmpty(item.UserMobile) && item.UserMobile != item.UserName)
+                                {
+                                    <small class="text-muted">@item.UserMobile</small>
+                                }
+                            </td>
+                            <td>@item.Number</td>
+                            <td><span class="status-badge status-@item.Status.ToLower()">@item.Status</span></td>
+                            <td>@item.Operator</td>
+                        }
+                        else
+                        {
+                            <td>@item.Number</td>
+                            <td>@item.Operator</td>
+                            <td><span class="status-badge status-@item.Status.ToLower()">@item.Status</span></td>
+                        }
+                        @if (showVendor)
+                        {
+                            <td>@item.VendorName</td>
+                        }
+                        <td class="text-end">@item.Amount.ToString("0.00")</td>
+                        <td class="text-end">@item.Commission.ToString("0.00")</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.CircleName) ? "-" : item.CircleName)</td>
+                        <td class="text-break">@(string.IsNullOrWhiteSpace(item.OptTxnId) ? "-" : item.OptTxnId)</td>
+                        @if (canChangeStatus)
+                        {
+                            <td class="text-center text-nowrap">
+                                @if (item.StatusId != RechargeStatusCodes.FAILED)
                                 {
                                     <button type="button" class="btn btn-sm btn-outline-primary js-change-status"
                                             data-recid="@item.RecId" data-status="@item.StatusId"
@@ -213,8 +230,8 @@
                                         data-amount="@item.Amount.ToString("0.00")">
                                     Logs
                                 </button>
-                            }
-                        </td>
+                            </td>
+                        }
                     </tr>
                 }
             </tbody>

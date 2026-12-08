@@ -1,0 +1,167 @@
+@model VIRENDRA.Models.CommissionReportViewModel
+@{
+    ViewBag.Title = "Commission Report";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+
+    var total = Model.Total;
+    Func<decimal, string> money = v => v.ToString("N2");
+    Func<decimal, string> signCls = v => v < 0 ? "text-danger" : (v > 0 ? "text-success" : "");
+    var groups = new[]
+    {
+        new { Key = "operator", Text = "Operator" },
+        new { Key = "vendor",   Text = "Vendor" },
+        new { Key = "user",     Text = "User" },
+        new { Key = "date",     Text = "Date" }
+    };
+}
+
+<div class="page-content comm-page">
+    <div class="container-fluid">
+        <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+            <h4 class="mb-sm-0 font-size-18">Commission Report</h4>
+            <div class="page-title-right">
+                <ol class="breadcrumb m-0">
+                    <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                    <li class="breadcrumb-item active">Commission Report</li>
+                </ol>
+            </div>
+        </div>
+
+        <form class="comm-filter" method="get" action="@Url.Action("CommissionReport", "Reports")">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">From</label>
+                    <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">To</label>
+                    <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">User</label>
+                    @Html.Partial("_UserFilter", new ViewDataDictionary { { "UserOptions", Model.Users }, { "UserSelected", Model.UserId }, { "UserFilterBare", true } })
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Vendor</label>
+                    <select name="apiId" class="form-select">
+                        <option value="">All vendors</option>
+                        @foreach (var v in Model.Vendors)
+                        {
+                            <option value="@v.Id" selected="@(Model.ApiId == v.Id)">@v.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Operator</label>
+                    <select name="opId" class="form-select">
+                        <option value="">All operators</option>
+                        @foreach (var o in Model.Operators)
+                        {
+                            <option value="@o.Id" selected="@(Model.OpId == o.Id)">@o.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Group by</label>
+                    <select name="groupBy" class="form-select">
+                        @foreach (var g in groups)
+                        {
+                            <option value="@g.Key" selected="@(Model.GroupBy == g.Key)">@g.Text</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-6 col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+                <div class="col-6 col-md-1">
+                    <a href="@Url.Action("CommissionReport", "Reports")" class="btn btn-outline-danger w-100">Reset</a>
+                </div>
+            </div>
+        </form>
+
+        <div class="row g-2 my-3">
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Success recharges</div>
+                <div class="fw-semibold">@total.SuccessCount &middot; &#8377; @money(total.SuccessAmount)</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">Vendor commission (earned)</div>
+                <div class="fw-semibold @signCls(total.VendorComm)">&#8377; @money(total.VendorComm)</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0"><div class="card-body py-2">
+                <div class="text-muted small">User commission (given)</div>
+                <div class="fw-semibold @signCls(total.UserComm)">&#8377; @money(total.UserComm)</div>
+            </div></div></div>
+            <div class="col-6 col-lg"><div class="card mb-0 border-primary"><div class="card-body py-2">
+                <div class="text-muted small">Company profit</div>
+                <div class="fw-bold fs-5 @signCls(total.Profit)">&#8377; @money(total.Profit)</div>
+            </div></div></div>
+        </div>
+
+        <div class="table-responsive comm-table-wrap">
+            <table class="table table-bordered table-hover comm-table mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>@Model.GroupLabel</th>
+                        <th class="text-end">Success</th>
+                        <th class="text-end">Amount</th>
+                        <th class="text-end">Vendor Debit</th>
+                        <th class="text-end">Vendor Comm</th>
+                        <th class="text-end">User Debit</th>
+                        <th class="text-end">User Comm</th>
+                        <th class="text-end">Company Profit</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="9" class="text-center text-muted py-4">No successful recharges in this period.</td></tr>
+                    }
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr>
+                            <td>@r.SrNo</td>
+                            <td>@r.GroupName</td>
+                            <td class="text-end">@r.SuccessCount</td>
+                            <td class="text-end">@money(r.SuccessAmount)</td>
+                            <td class="text-end">@money(r.VendorDebit)</td>
+                            <td class="text-end @signCls(r.VendorComm)">@money(r.VendorComm)</td>
+                            <td class="text-end">@money(r.UserDebit)</td>
+                            <td class="text-end @signCls(r.UserComm)">@money(r.UserComm)</td>
+                            <td class="text-end fw-semibold @signCls(r.Profit)">@money(r.Profit)</td>
+                        </tr>
+                    }
+                </tbody>
+                @if (Model.Items.Any())
+                {
+                    <tfoot class="table-light fw-semibold">
+                        <tr>
+                            <td colspan="2">Total (@Model.Items.Count rows)</td>
+                            <td class="text-end">@total.SuccessCount</td>
+                            <td class="text-end">@money(total.SuccessAmount)</td>
+                            <td class="text-end">@money(total.VendorDebit)</td>
+                            <td class="text-end @signCls(total.VendorComm)">@money(total.VendorComm)</td>
+                            <td class="text-end">@money(total.UserDebit)</td>
+                            <td class="text-end @signCls(total.UserComm)">@money(total.UserComm)</td>
+                            <td class="text-end @signCls(total.Profit)">@money(total.Profit)</td>
+                        </tr>
+                    </tfoot>
+                }
+            </table>
+        </div>
+        <p class="text-muted small mt-2 mb-0">
+            Successful recharges only. Vendor Comm = amount &minus; vendor debit (after incentive);
+            User Comm = amount &minus; user debit (negative = surcharge taken); Company Profit = user debit &minus; vendor debit.
+        </p>
+    </div>
+</div>
+
+<style>
+    .comm-filter .form-control, .comm-filter .form-select { height: 34px; font-size: 14px; }
+    .comm-filter .btn { height: 34px; padding-top: 4px; }
+    .comm-table-wrap { background: var(--surface); max-width: 100%; overflow: auto; max-height: calc(100vh - 300px); }
+    .comm-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); }
+    .comm-table { font-size: 13px; white-space: nowrap; }
+    .comm-table th, .comm-table td { padding: 8px 10px; vertical-align: middle; }
+</style>

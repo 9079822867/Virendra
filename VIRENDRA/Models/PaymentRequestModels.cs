@@ -38,6 +38,18 @@ namespace VIRENDRA.Models
         [StringLength(200)]
         [Display(Name = "Note for admin")]
         public string PaymentRemark { get; set; }
+
+        /// <summary>true = this payment pays back the user's credit (outstanding) instead of adding balance.</summary>
+        public bool IsCreditClear { get; set; }
+
+        /// <summary>
+        /// Marks a credit-clear request in WalletRequest.PaymentRemark (no extra column needed), so the admin
+        /// list shows it and offers "credit clear" instead of a normal approve.
+        /// </summary>
+        public const string CreditClearTag = "[Credit Clear]";
+
+        public static bool IsCreditClearRemark(string remark) =>
+            (remark ?? "").TrimStart().StartsWith(CreditClearTag, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Company account a user can pay into (BankAccount with BlockUser set = active).</summary>

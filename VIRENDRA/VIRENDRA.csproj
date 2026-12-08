@@ -448,6 +448,7 @@
     <Content Include="Views\Sms\Index.cshtml" />
     <Content Include="Views\Shared\_ProfileProgress.cshtml" />
     <Content Include="Views\Notification\Form.cshtml" />
+    <Content Include="Views\Notification\_Banners.cshtml" />
     <Content Include="Views\Notification\Mine.cshtml" />
     <Content Include="Views\Notification\_Bell.cshtml" />
     <Content Include="Views\Notification\_Marquee.cshtml" />
@@ -467,6 +468,7 @@
     <Content Include="Database\AddBatchC.sql" />
     <Content Include="Database\AddBalanceSheet.sql" />
     <Content Include="Database\AddRolePermission.sql" />
+    <Content Include="Database\AddBatchD.sql" />
     <Content Include="Database\AlterRecharge_RangeMargin_CircleCode.sql" />
     <Content Include="Database\Backup_usp_RechargeCreate_20261208.sql" />
     <Content Include="Database\Backup_SP_RechargeRequestValidation_20261208.sql" />
@@ -482,6 +484,7 @@
     <Content Include="Views\Reports\OperatorwiseReport.cshtml" />
     <Content Include="Views\Reports\UserPackageReport.cshtml" />
     <Content Include="Views\Reports\Daybook.cshtml" />
+    <Content Include="Views\Reports\CommissionReport.cshtml" />
     <Content Include="Views\BalanceSheet\Index.cshtml" />
     <Content Include="Views\RolePermission\Index.cshtml" />
     <Content Include="Views\ActivityLog\Index.cshtml" />

@@ -54,6 +54,8 @@ namespace VIRENDRA.Models
         public string   UserFilter    { get; set; }
         public string   Amounts       { get; set; }
         public string   AmountRanges  { get; set; }
+        /// <summary>Reply sent to the user when a recharge is failed by this block (empty = default text).</summary>
+        public string   BlockMessage  { get; set; }
         public int?     SettingTypeId { get; set; }
         public int?     SendStatusId  { get; set; }
         public DateTime? AddedDate    { get; set; }

@@ -57,6 +57,23 @@ namespace VIRENDRA.Data
                     "SELECT COUNT(1) FROM WalletRequest WHERE Chequeno = @No", new { No = chequeNo.Trim() }) > 0;
         }
 
+        /// <summary>The user's note; a credit-clear request starts with PaymentRequestModel.CreditClearTag.</summary>
+        private static string RemarkFor(PaymentRequestModel m)
+        {
+            string note = string.IsNullOrWhiteSpace(m.PaymentRemark) ? "" : m.PaymentRemark.Trim();
+            if (m.IsCreditClear) note = (PaymentRequestModel.CreditClearTag + " " + note).Trim();
+            if (note.Length > 200) note = note.Substring(0, 200);
+            return note.Length == 0 ? null : note;
+        }
+
+        /// <summary>The user's credit (udhaar) still due.</summary>
+        public decimal GetOutstanding(int userId)
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.ExecuteScalar<decimal?>(
+                    "SELECT ISNULL(UserOutStandingBal, 0) FROM [User] WHERE Id = @Id", new { Id = userId }) ?? 0m;
+        }
+
         public long Create(int userId, PaymentRequestModel m)
         {
             using (var c = new SqlConnection(_conn))
@@ -78,7 +95,7 @@ namespace VIRENDRA.Data
                         Status        = StatusPending,
                         BankAccountId = m.BankAccountId,
                         Chequeno      = m.Chequeno.Trim(),
-                        Remark        = string.IsNullOrWhiteSpace(m.PaymentRemark) ? null : m.PaymentRemark.Trim(),
+                        Remark        = RemarkFor(m),
                         TrTypeId      = m.TrTypeId,
                         PaymentDate   = m.PaymentDate?.Date
                     });

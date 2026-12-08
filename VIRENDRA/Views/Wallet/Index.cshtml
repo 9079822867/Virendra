@@ -218,6 +218,10 @@
                                 </td>
                                 <td class="fw-semibold text-success">
                                     <i class="fa fa-rupee-sign"></i> @w.Amount.ToString("N2")
+                                    @if (VIRENDRA.Models.PaymentRequestModel.IsCreditClearRemark(w.PaymentRemark))
+                                    {
+                                        <div><span class="badge bg-primary-subtle text-primary" title="The user asked to clear their outstanding (credit) with this payment">Credit clear</span></div>
+                                    }
                                 </td>
                                 <td>
                                     <span class="badge bg-light text-dark border" style="font-size:.75rem;">
@@ -250,21 +254,23 @@
                                 </td>
                                 <td class="text-center">
                                     <div class="d-flex gap-1 justify-content-center flex-wrap">
-                                        @if (w.StatusId != 6)
-                                        {
-                                        <a href="@Url.Action("Edit", new { id = w.Id })"
-                                           class="btn btn-sm btn-outline-info" title="Edit">
-                                            <i class="fas fa-pencil-alt"></i>
-                                        </a>
-                                        }
+                                        @* Only pending requests can be edited, approved or rejected (client #5). *@
                                         @if (w.StatusId == null || w.StatusId == 3 || w.StatusId == 5)
                                         {
-                                            <button type="button"
-                                                    class="btn btn-sm btn-outline-success btn-approve"
-                                                    data-id="@w.Id" title="Approve">
-                                                <i class="fas fa-check"></i>
-                                            </button>
-                                            if ((w.UserOutstanding ?? 0) > 0)
+                                            bool wantsClear = VIRENDRA.Models.PaymentRequestModel.IsCreditClearRemark(w.PaymentRemark);
+                                            <a href="@Url.Action("Edit", new { id = w.Id })"
+                                               class="btn btn-sm btn-outline-info" title="Edit">
+                                                <i class="fas fa-pencil-alt"></i>
+                                            </a>
+                                            if (!wantsClear)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-success btn-approve"
+                                                        data-id="@w.Id" title="Approve (add to wallet)">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            }
+                                            if ((w.UserOutstanding ?? 0) > 0 || wantsClear)
                                             {
                                                 <button type="button"
                                                         class="btn btn-sm btn-outline-primary btn-clearcredit"

@@ -101,6 +101,24 @@
                     @Html.ValidationSummary(true, "", new { @class = "alert alert-danger py-2" })
 
                     <div class="row g-3">
+                        @{ decimal due = ViewBag.Outstanding is decimal dd ? dd : 0m; }
+                        @if (due > 0 || Model.IsCreditClear)
+                        {
+                            <div class="col-12">
+                                <label class="form-label">This payment is for</label>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="IsCreditClear" id="prTopup" value="false" @(Model.IsCreditClear ? "" : "checked") />
+                                        <label class="form-check-label" for="prTopup">Add balance to my wallet</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="IsCreditClear" id="prClear" value="true" @(Model.IsCreditClear ? "checked" : "") />
+                                        <label class="form-check-label" for="prClear">Clear my outstanding (credit) &mdash; due &#8377; @due.ToString("N2")</label>
+                                    </div>
+                                </div>
+                                @Html.ValidationMessage("IsCreditClear", "", new { @class = "text-danger small" })
+                            </div>
+                        }
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.Amount, new { @class = "form-label" })
                             <div class="input-group">

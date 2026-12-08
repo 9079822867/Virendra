@@ -46,7 +46,8 @@
                                 @Html.ValidationMessageFor(m => m.NotifyType, "", new { @class = "text-danger" })
                             </div>
                             <div class="col-12">
-                                @Html.LabelFor(m => m.Message, "Message *", new { @class = "form-label" })
+                                @Html.LabelFor(m => m.Message, "Message", new { @class = "form-label" })
+                                <span class="text-muted small">(required unless you upload a pamphlet / banner photo)</span>
                                 @Html.TextAreaFor(m => m.Message, 5, 0, new { @class = "form-control", maxlength = "2000", id = "nMsg" })
                                 @Html.ValidationMessageFor(m => m.Message, "", new { @class = "text-danger" })
                             </div>
@@ -85,7 +86,7 @@
                                 @Html.ValidationMessageFor(m => m.EndDate, "", new { @class = "text-danger" })
                             </div>
                             <div class="col-12">
-                                <label class="form-label" for="nImage">Banner / photo <span class="text-muted small">(optional: JPG, PNG, WEBP or GIF, max 2 MB)</span></label>
+                                <label class="form-label" for="nImage">Pamphlet / banner photo <span class="text-muted small">(JPG, PNG, WEBP or GIF, max 2 MB)</span></label>
                                 @if (!string.IsNullOrEmpty(Model.ImageUrl))
                                 {
                                     <div class="d-flex align-items-center gap-3 mb-2">
@@ -98,7 +99,11 @@
                                 }
                                 <input type="file" name="image" id="nImage" class="form-control" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" />
                                 @Html.ValidationMessage("ImagePath", "", new { @class = "text-danger" })
-                                <div class="form-text">Shown at the top of the pop-up and on the notifications page. Choosing a new file replaces the current one.</div>
+                                <div class="form-text">
+                                    <b>Pamphlet:</b> turn on "pop-up" and upload the photo; it opens full size after login (message optional).
+                                    <b>Banner:</b> turn on "Dashboard banner"; the photo slides at the top of the dashboard and in the app.
+                                    Choosing a new file replaces the current one.
+                                </div>
                             </div>
                             <div class="col-12 d-flex flex-wrap gap-4">
                                 <div class="form-check form-switch">
@@ -107,11 +112,15 @@
                                 </div>
                                 <div class="form-check form-switch">
                                     @Html.CheckBoxFor(m => m.IsPopup, new { @class = "form-check-input" })
-                                    @Html.LabelFor(m => m.IsPopup, "Show as pop-up after login (until closed)", new { @class = "form-check-label" })
+                                    @Html.LabelFor(m => m.IsPopup, "Show as pop-up / pamphlet after login", new { @class = "form-check-label" })
                                 </div>
                                 <div class="form-check form-switch">
                                     @Html.CheckBoxFor(m => m.ShowEveryLogin, new { @class = "form-check-input" })
                                     @Html.LabelFor(m => m.ShowEveryLogin, "Pop-up on every login (even after closed)", new { @class = "form-check-label" })
+                                </div>
+                                <div class="form-check form-switch">
+                                    @Html.CheckBoxFor(m => m.IsBanner, new { @class = "form-check-input" })
+                                    @Html.LabelFor(m => m.IsBanner, "Dashboard banner (photo slider)", new { @class = "form-check-label" })
                                 </div>
                                 <div class="form-check form-switch">
                                     @Html.CheckBoxFor(m => m.IsMarquee, new { @class = "form-check-input" })
