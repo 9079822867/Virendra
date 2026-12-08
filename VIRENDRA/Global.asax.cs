@@ -30,6 +30,12 @@ namespace VIRENDRA
             DependencyInjectionConfig.RegisterDependencies();
         }
 
+        protected void Application_BeginRequest(object sender, EventArgs e)
+        {
+            // /robots.txt and /sitemap.xml come from Setup > SEO Settings
+            VIRENDRA.Infrastructure.SeoFiles.Handle(this);
+        }
+
         /// <summary>Anything not caught by MVC or Web API (modules, handlers, static pipeline).</summary>
         protected void Application_Error(object sender, EventArgs e)
         {

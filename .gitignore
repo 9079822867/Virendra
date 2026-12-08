@@ -25,3 +25,7 @@ VIRENDRA/Web.config
 # Windows
 Thumbs.db
 Desktop.ini
+
+# Generated from Setup > SEO Settings at run time (Infrastructure/SeoFiles.cs)
+VIRENDRA/robots.txt
+VIRENDRA/sitemap.xml

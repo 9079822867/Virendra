@@ -32,7 +32,11 @@ namespace VIRENDRA.Infrastructure
         public static SeoPage Page(string key) =>
             key != null && Load().Pages.TryGetValue(key, out SeoPage p) ? p : null;
 
-        public static void Invalidate() => MemoryCache.Default.Remove(CacheKey);
+        public static void Invalidate()
+        {
+            MemoryCache.Default.Remove(CacheKey);
+            SeoFiles.MarkDirty();
+        }
 
         private static Snapshot Load()
         {

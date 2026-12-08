@@ -196,7 +196,7 @@
     <Compile Include="Models\ExceptionLogModels.cs" />
     <Compile Include="Controllers\ExceptionLogController.cs" />
     <Compile Include="Infrastructure\Seo.cs" />
-    <Compile Include="Infrastructure\SeoFilesModule.cs" />
+    <Compile Include="Infrastructure\SeoFiles.cs" />
     <Compile Include="Data\SeoRepository.cs" />
     <Compile Include="Models\SeoModels.cs" />
     <Compile Include="Controllers\SeoController.cs" />

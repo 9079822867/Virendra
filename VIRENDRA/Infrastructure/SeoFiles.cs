@@ -1,55 +1,62 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Web;
+using System.Web.Hosting;
 using System.Xml;
-using Microsoft.Web.Infrastructure.DynamicModuleHelper;
 using VIRENDRA.Models;
-
-[assembly: PreApplicationStartMethod(typeof(VIRENDRA.Infrastructure.SeoFilesModule), "Register")]
 
 namespace VIRENDRA.Infrastructure
 {
     /// <summary>
-    /// Serves /robots.txt and /sitemap.xml from Setup > SEO Settings. Registered from code (no
-    /// Web.config change), and it runs for every request, so IIS doesn't look for real files.
+    /// Keeps /robots.txt and /sitemap.xml (real files in the site root, which IIS serves as static
+    /// files) in step with Setup > SEO Settings. Written on the first page request after start-up and
+    /// again after every SEO save; a file is only rewritten when its content changed.
+    /// Both files are generated: they are in .gitignore and must not be edited by hand.
     /// </summary>
-    public class SeoFilesModule : IHttpModule
+    public static class SeoFiles
     {
-        public static void Register() => DynamicModuleUtility.RegisterModule(typeof(SeoFilesModule));
-
         // Portal and machine endpoints that have no business in search results
         private static readonly string[] Disallow =
         {
             "/Auth/", "/Home/", "/api/", "/App/", "/Service/", "/transaction/", "/user/api/", "/report/api/"
         };
 
-        public void Init(HttpApplication app) => app.BeginRequest += OnBeginRequest;
+        private static readonly object Gate = new object();
+        private static volatile bool _dirty = true;
 
-        public void Dispose() { }
+        /// <summary>Settings changed: write the files again on the next page request.</summary>
+        public static void MarkDirty() => _dirty = true;
 
-        private static void OnBeginRequest(object sender, EventArgs e)
+        /// <summary>Called from Global.asax for every page request; does work only when needed.</summary>
+        public static void EnsureWritten(HttpRequest request)
         {
-            var app  = (HttpApplication)sender;
-            string path = app.Request.Path;
-
-            if (string.Equals(path, "/robots.txt", StringComparison.OrdinalIgnoreCase))
-                Write(app, "text/plain", Robots(new HttpRequestWrapper(app.Request)));
-            else if (string.Equals(path, "/sitemap.xml", StringComparison.OrdinalIgnoreCase))
-                Write(app, "application/xml", Sitemap(new HttpRequestWrapper(app.Request)));
+            if (!_dirty || request == null) return;
+            lock (Gate)
+            {
+                if (!_dirty) return;
+                _dirty = false;
+                try
+                {
+                    var req = new HttpRequestWrapper(request);
+                    WriteIfChanged(HostingEnvironment.MapPath("~/robots.txt"), Robots(req));
+                    WriteIfChanged(HostingEnvironment.MapPath("~/sitemap.xml"), Sitemap(req));
+                }
+                catch (Exception ex)
+                {
+                    // e.g. the app pool may not write to the site folder: log once, try again after the next save
+                    ErrorLogger.Log(ex, "SeoFiles/Write robots.txt + sitemap.xml");
+                }
+            }
         }
 
-        private static void Write(HttpApplication app, string type, string body)
+        private static void WriteIfChanged(string path, string content)
         {
-            HttpResponse res = app.Response;
-            res.Clear();
-            res.ContentType     = type;
-            res.ContentEncoding = Encoding.UTF8;
-            res.Cache.SetCacheability(HttpCacheability.Public);
-            res.Cache.SetMaxAge(TimeSpan.FromHours(1));
-            res.Write(body);
-            app.CompleteRequest();
+            if (path == null) return;
+            if (File.Exists(path) && File.ReadAllText(path) == content) return;
+            File.WriteAllText(path, content, new UTF8Encoding(false));
         }
 
         public static string Robots(HttpRequestBase request)
