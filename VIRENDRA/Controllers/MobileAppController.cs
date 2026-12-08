@@ -285,11 +285,17 @@ namespace VIRENDRA.Controllers
         }
 
         /// <summary>
-        /// TODO: plug in the SMS gateway here. Until then the OTP is only stored in User.OTP
-        /// (admin can read it from the database) and is never returned in the API response.
+        /// Texts the OTP through Setup > SMS Settings (see SmsLog for each attempt). When SMS is off
+        /// the OTP is only stored in User.OTP; it is never returned in the API response either way.
+        /// The app gets the same reply whether or not the SMS went out, so usernames can't be probed.
         /// </summary>
-        private static void SendOtpSms(User user, string otp)
+        private void SendOtpSms(User user, string otp)
         {
+            string mobile = null;
+            try { mobile = new SmsRepository().GetUserMobile(user.Id); }
+            catch (Exception ex) { ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/SendOtpSms mobile"); }
+
+            SmsService.SendOtp(user.Id, mobile ?? user.Username, otp, OTP_VALID_MINUTES, "ForgotPassword");
         }
 
         private static string NewOtp()

@@ -1,0 +1,225 @@
+@model VIRENDRA.Models.SmsSettingsViewModel
+@{
+    ViewBag.Title = "SMS Settings";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var s = Model.Setting;
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">SMS Settings</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Setup</a></li>
+                <li class="breadcrumb-item active">SMS Settings</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+    @if (Model.TablesMissing)
+    {
+        <div class="alert alert-warning"><i class="fas fa-triangle-exclamation me-1"></i>SMS tables are not in the database yet. Run <code>Database/AddSmsGateway.sql</code>, then save here.</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-xl-8">
+            @using (Html.BeginForm("Index", "Sms", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center">
+                        <span class="fw-semibold"><i class="fas fa-message me-1"></i>SMS provider</span>
+                        <div class="form-check form-switch ms-auto mb-0">
+                            @Html.CheckBoxFor(m => m.Setting.IsEnabled, new { @class = "form-check-input", id = "smsOn" })
+                            <label class="form-check-label fw-semibold" for="smsOn">Send OTP by SMS</label>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Used for the mobile app's <strong>Forgot password</strong> OTP. Pick your provider to fill the fields,
+                            then enter your own API key, sender ID and DLT template ID from the provider's dashboard.
+                            Always confirm the URL with your provider's API documentation.
+                        </p>
+
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="smsPreset">Provider</label>
+                                <select id="smsPreset" name="Setting.Provider" class="form-select">
+                                    @foreach (var p in new[] { "MSG91", "Fast2SMS", "2Factor", "Custom" })
+                                    {
+                                        <option value="@p" @(string.Equals(s.Provider, p, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@p</option>
+                                    }
+                                </select>
+                                <div class="form-text">Changing this fills in that provider's URL format.</div>
+                            </div>
+                            <div class="col-md-2">
+                                @Html.LabelFor(m => m.Setting.HttpMethod, new { @class = "form-label" })
+                                @Html.DropDownListFor(m => m.Setting.HttpMethod, new SelectList(new[] { "GET", "POST" }, s.HttpMethod), new { @class = "form-select", id = "smsMethod" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.Setting.ApiKey, new { @class = "form-label" })
+                                <input type="password" name="Setting.ApiKey" class="form-control" autocomplete="new-password"
+                                       placeholder="@(Model.HasApiKey ? "Saved — leave empty to keep it" : "Paste the key from your provider")" />
+                                @if (Model.HasApiKey)
+                                {
+                                    <div class="form-check mt-1">
+                                        <input type="checkbox" class="form-check-input" name="clearApiKey" value="true" id="smsClearKey" />
+                                        <label class="form-check-label small" for="smsClearKey">Remove the saved key</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-12">
+                                @Html.LabelFor(m => m.Setting.Url, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.Url, new { @class = "form-control font-monospace small", id = "smsUrl", maxlength = "1000" })
+                                @Html.ValidationMessageFor(m => m.Setting.Url, "", new { @class = "text-danger small" })
+                            </div>
+                            <div class="col-md-6 sms-post">
+                                @Html.LabelFor(m => m.Setting.PostBody, new { @class = "form-label" })
+                                @Html.TextAreaFor(m => m.Setting.PostBody, 3, 0, new { @class = "form-control font-monospace small", id = "smsBody", maxlength = "2000" })
+                            </div>
+                            <div class="col-md-6 sms-post">
+                                @Html.LabelFor(m => m.Setting.ContentType, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.ContentType, new { @class = "form-control font-monospace small", id = "smsType", placeholder = "application/json", maxlength = "100" })
+                            </div>
+                            <div class="col-12">
+                                @Html.LabelFor(m => m.Setting.Headers, new { @class = "form-label" })
+                                @Html.TextAreaFor(m => m.Setting.Headers, 2, 0, new { @class = "form-control font-monospace small", id = "smsHeaders", placeholder = "authkey: {apikey}", maxlength = "1000" })
+                                <div class="form-text">One <code>Name: value</code> per line.</div>
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.Setting.SenderId, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.SenderId, new { @class = "form-control text-uppercase", placeholder = "6 letters, e.g. SKYLRP", maxlength = "20" })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.Setting.TemplateId, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.TemplateId, new { @class = "form-control font-monospace", maxlength = "100" })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.Setting.SuccessText, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.SuccessText, new { @class = "form-control font-monospace", id = "smsSuccess", placeholder = "Empty = any 2xx reply", maxlength = "200" })
+                            </div>
+                            <div class="col-12">
+                                @Html.LabelFor(m => m.Setting.OtpMessage, new { @class = "form-label" })
+                                @Html.TextAreaFor(m => m.Setting.OtpMessage, 2, 0, new { @class = "form-control", maxlength = "500" })
+                                <div class="form-text">Must match your DLT-approved template word for word (only <code>{otp}</code> / <code>{minutes}</code> change). Used where the URL or body has <code>{message}</code>.</div>
+                                @Html.ValidationMessageFor(m => m.Setting.OtpMessage, "", new { @class = "text-danger small" })
+                            </div>
+                        </div>
+
+                        <div class="alert alert-light border small mt-3 mb-0">
+                            <strong>Placeholders:</strong>
+                            <code>{mobile}</code> 10 digits · <code>{mobile91}</code> with 91 · <code>{otp}</code> · <code>{message}</code> ·
+                            <code>{minutes}</code> · <code>{apikey}</code> · <code>{sender}</code> · <code>{template}</code>.
+                            Values are URL-encoded in the URL and JSON-escaped in a JSON body.
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save SMS settings</button>
+                if (s.UpdatedDate.HasValue)
+                {
+                    <span class="small text-muted ms-2">Last saved @s.UpdatedDate.Value.ToString("dd-MMM-yy HH:mm")</span>
+                }
+            }
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card">
+                <div class="card-header fw-semibold"><i class="fas fa-paper-plane me-1"></i>Send a test SMS</div>
+                <div class="card-body">
+                    <p class="small text-muted">Sends a random OTP to this number with the <strong>saved</strong> settings — works even while SMS is switched off. Save first if you changed anything.</p>
+                    @using (Html.BeginForm("Test", "Sms", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="input-group">
+                            <input type="tel" name="testMobile" class="form-control" placeholder="10-digit mobile" maxlength="13" value="@Model.TestMobile" required />
+                            <button type="submit" class="btn btn-outline-primary">Send test</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-header fw-semibold"><i class="fas fa-list me-1"></i>Recent SMS <span class="text-muted fw-normal small">(last @Model.Log.Count; OTPs and keys are hidden)</span></div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr><th>Time</th><th>Mobile</th><th>User</th><th>Purpose</th><th>Provider</th><th>Status</th><th>Reply</th><th class="text-end">ms</th></tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Log.Any())
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-3">No SMS sent yet.</td></tr>
+                    }
+                    @foreach (var l in Model.Log)
+                    {
+                        <tr>
+                            <td class="small text-nowrap">@l.AddedDate.ToString("dd-MMM-yy HH:mm:ss")</td>
+                            <td class="small font-monospace">@(l.Mobile.Length >= 10 ? l.Mobile.Substring(0, 2) + "******" + l.Mobile.Substring(l.Mobile.Length - 2) : l.Mobile)</td>
+                            <td class="small">@(l.Username ?? "-")</td>
+                            <td class="small">@l.Purpose</td>
+                            <td class="small">@l.Provider</td>
+                            <td>@if (l.IsSent) { <span class="badge text-bg-success">Sent</span> } else { <span class="badge text-bg-danger">Failed</span> } <span class="small text-muted">@l.HttpStatus</span></td>
+                            <td class="small text-muted text-truncate" style="max-width:360px;" title="@l.Response">@l.Response</td>
+                            <td class="small text-end">@l.DurationMs</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // URL formats of common Indian providers — confirm with the provider's current API docs
+        var presets = {
+            'MSG91': {
+                method: 'POST',
+                url: 'https://control.msg91.com/api/v5/otp?template_id={template}&mobile={mobile91}&otp={otp}&otp_expiry={minutes}',
+                body: '{}', type: 'application/json', headers: 'authkey: {apikey}', success: 'success'
+            },
+            'Fast2SMS': {
+                method: 'GET',
+                url: 'https://www.fast2sms.com/dev/bulkV2?authorization={apikey}&route=otp&variables_values={otp}&flash=0&numbers={mobile}',
+                body: '', type: '', headers: '', success: '"return":true'
+            },
+            '2Factor': {
+                method: 'GET',
+                url: 'https://2factor.in/API/V1/{apikey}/SMS/{mobile}/{otp}/{template}',
+                body: '', type: '', headers: '', success: 'Success'
+            },
+            'Custom': {
+                method: 'GET',
+                url: 'https://your-sms-provider.com/api/send?apikey={apikey}&sender={sender}&mobile={mobile}&templateid={template}&message={message}',
+                body: '', type: '', headers: '', success: ''
+            }
+        };
+        var $ = function (id) { return document.getElementById(id); };
+        function togglePost() {
+            var post = $('smsMethod').value === 'POST';
+            document.querySelectorAll('.sms-post').forEach(function (el) { el.style.display = post ? '' : 'none'; });
+        }
+        $('smsPreset').addEventListener('change', function () {
+            var p = presets[this.value]; if (!p) return;
+            if ($('smsUrl').value && !confirm('Replace the current URL, body and headers with the ' + this.value + ' format?')) return;
+            $('smsMethod').value = p.method; $('smsUrl').value = p.url; $('smsBody').value = p.body;
+            $('smsType').value = p.type; $('smsHeaders').value = p.headers; $('smsSuccess').value = p.success;
+            togglePost();
+        });
+        $('smsMethod').addEventListener('change', togglePost);
+        togglePost();
+    })();
+</script>
