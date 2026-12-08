@@ -32,8 +32,8 @@ namespace VIRENDRA
 
         protected void Application_BeginRequest(object sender, EventArgs e)
         {
-            // /robots.txt and /sitemap.xml come from Setup > SEO Settings
-            VIRENDRA.Infrastructure.SeoFiles.Handle(this);
+            // /robots.txt and /sitemap.xml are written from Setup > SEO Settings (only when they changed)
+            VIRENDRA.Infrastructure.SeoFiles.EnsureWritten(Request);
         }
 
         /// <summary>Anything not caught by MVC or Web API (modules, handlers, static pipeline).</summary>
