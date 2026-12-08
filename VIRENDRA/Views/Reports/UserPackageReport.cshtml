@@ -1,0 +1,117 @@
+@model VIRENDRA.Models.UserPackageReportViewModel
+@{
+    ViewBag.Title = "User Operator Package";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    int users = Model.Rows.Select(r => r.UserId).Distinct().Count();
+    int noPackage = Model.Rows.Where(r => r.PackageId == null).Select(r => r.UserId).Distinct().Count();
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">User Operator Package</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                <li class="breadcrumb-item active">User Operator Package</li>
+            </ol>
+        </div>
+    </div>
+
+    <form method="get" action="@Url.Action("UserPackageReport", "Reports")" class="mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small mb-1">User</label>
+                @Html.Partial("_UserFilter", new ViewDataDictionary { { "UserOptions", Model.Users }, { "UserSelected", Model.UserId }, { "UserFilterBare", true } })
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Operator</label>
+                <select name="opId" class="form-select">
+                    <option value="">All operators</option>
+                    @foreach (var o in Model.Operators) { <option value="@o.Id" selected="@(Model.OpId == o.Id)">@o.Name</option> }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Package</label>
+                <select name="packageId" class="form-select">
+                    <option value="">All packages</option>
+                    @foreach (var p in Model.Packages) { <option value="@p.Id" selected="@(Model.PackageId == p.Id)">@p.Name</option> }
+                </select>
+            </div>
+            <div class="col-3 col-md-1">
+                <button type="submit" class="btn btn-primary w-100">Search</button>
+            </div>
+            <div class="col-3 col-md-1">
+                <a href="@Url.Action("UserPackageReport", "Reports")" class="btn btn-outline-danger w-100">Reset</a>
+            </div>
+            <div class="col-md-2">
+                <input type="text" class="form-control js-table-search" data-table="upTable" placeholder="Quick search..." />
+            </div>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge bg-secondary-subtle text-body fs-6 fw-normal">Users <b>@users</b></span>
+        <span class="badge bg-secondary-subtle text-body fs-6 fw-normal">Rows <b>@Model.Rows.Count</b></span>
+        @if (noPackage > 0)
+        {
+            <span class="badge bg-warning-subtle text-warning fs-6 fw-normal">No package <b>@noPackage</b></span>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0" id="upTable">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Package</th>
+                            <th>Operator</th>
+                            <th>Margin</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Rows.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">Nothing matches these filters.</td></tr>
+                        }
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@r.UserName</td>
+                                <td class="small">@r.RoleName</td>
+                                <td>
+                                    @if (r.PackageId == null)
+                                    {
+                                        <span class="badge text-bg-warning">No package</span>
+                                    }
+                                    else
+                                    {
+                                        <a href="@Url.Action("Index", "PackageComm", new { packageId = r.PackageId })">@r.PackageName</a>
+                                    }
+                                </td>
+                                <td>@(r.Operator ?? "-")</td>
+                                <td>
+                                    @if (r.CommAmt != null)
+                                    {
+                                        <span class="badge @(r.AmtTypeId == 4 ? "text-bg-danger" : "text-bg-success")">@r.MarginText</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td class="small text-muted">
+                                    @if (r.IsCirclePack) { <span class="me-2" title="Margin is set per circle for this operator"><i class="fas fa-map-marker-alt"></i> circle-wise</span> }
+                                    @if (r.RangeCount > 0) { <a href="@Url.Action("Range", "PackageComm", new { packageId = r.PackageId })" title="Amount ranges override this margin"><i class="fas fa-layer-group"></i> @r.RangeCount range(s)</a> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -180,6 +180,10 @@
     <Compile Include="Infrastructure\KycGateAttribute.cs" />
     <Compile Include="Data\ProfileRepository.cs" />
     <Compile Include="Data\UserDisplay.cs" />
+    <Compile Include="Data\VendorExtraRepository.cs" />
+    <Compile Include="Data\PackageRangeRepository.cs" />
+    <Compile Include="Models\VendorExtraModels.cs" />
+    <Compile Include="Infrastructure\FileStore.cs" />
     <Compile Include="Data\NotificationRepository.cs" />
     <Compile Include="Controllers\NotificationController.cs" />
     <Compile Include="Models\NotificationModels.cs" />
@@ -454,6 +458,10 @@
     <Content Include="Database\AddSeoSettings.sql" />
     <Content Include="Database\AddSmsGateway.sql" />
     <Content Include="Database\AddSupportSetting.sql" />
+    <Content Include="Database\AddBatchC.sql" />
+    <Content Include="Database\AlterRecharge_RangeMargin_CircleCode.sql" />
+    <Content Include="Database\Backup_usp_RechargeCreate_20261208.sql" />
+    <Content Include="Database\Backup_SP_RechargeRequestValidation_20261208.sql" />
     <Content Include="Database\SetupDefaultVendors.sql" />
     <Content Include="Views\Home\Dashboard.cshtml" />
     <Content Include="Views\Services\Index.cshtml" />
@@ -464,6 +472,7 @@
     <Content Include="Views\Recharge\Index.cshtml" />
     <Content Include="Views\Recharge\Receipt.cshtml" />
     <Content Include="Views\Reports\OperatorwiseReport.cshtml" />
+    <Content Include="Views\Reports\UserPackageReport.cshtml" />
     <Content Include="Views\Reports\Daybook.cshtml" />
     <Content Include="Views\ActivityLog\Index.cshtml" />
     <Content Include="Views\ActivityLog\Report.cshtml" />
@@ -494,6 +503,8 @@
     <Content Include="Views\KycAdmin\Review.cshtml" />
     <Content Include="Views\Transaction\TransactionHistory.cshtml" />
     <Content Include="Views\Transaction\RequestResponseReport.cshtml" />
+    <Content Include="Views\Transaction\CallbackReport.cshtml" />
+    <Content Include="Views\Transaction\ManualStatusReport.cshtml" />
     <Content Include="Views\Transaction\ProcessingReport.cshtml" />
     <Content Include="Views\Transaction\_HistoryStyles.cshtml" />
     <Content Include="Views\User\Index.cshtml" />
@@ -507,6 +518,7 @@
     <Content Include="Views\Operator\Index.cshtml" />
     <Content Include="Views\PackageComm\Index.cshtml" />
     <Content Include="Views\PackageComm\MyCommission.cshtml" />
+    <Content Include="Views\PackageComm\Range.cshtml" />
     <Content Include="Views\Package\Create.cshtml" />
     <Content Include="Views\Package\Edit.cshtml" />
     <Content Include="Views\Package\Index.cshtml" />
@@ -515,6 +527,8 @@
     <Content Include="Views\BankAccount\Index.cshtml" />
     <Content Include="Views\BankAccount\_BankAccountForm.cshtml" />
     <Content Include="Views\Vendor\ApiOpcode.cshtml" />
+    <Content Include="Views\Vendor\CircleCode.cshtml" />
+    <Content Include="Views\Vendor\Documents.cshtml" />
     <Content Include="Views\Vendor\Create.cshtml" />
     <Content Include="Views\Vendor\Edit.cshtml" />
     <Content Include="Views\Vendor\Index.cshtml" />

@@ -42,6 +42,10 @@ namespace VIRENDRA.Models
         public string ORGName      { get; set; }
         public string MobileNumber { get; set; }
 
+        /// <summary>UserProfile.UserBalLock (block limit): wallet amount kept aside, not usable for recharges.</summary>
+        [System.ComponentModel.DataAnnotations.Range(0, 10000000, ErrorMessage = "Block limit must be 0 or more.")]
+        public decimal BalanceLock { get; set; }
+
         /// <summary>Full name, else the login ID.</summary>
         public string NameOrLogin => string.IsNullOrWhiteSpace(FullName) ? Username : FullName.Trim();
 

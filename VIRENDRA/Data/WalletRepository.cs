@@ -145,7 +145,8 @@ namespace VIRENDRA.Data
                        w.BankAccountId, w.PaymentDate, w.AddedDate, w.AddedById,
                        w.UpdatedDate, w.UpdatedById,
                        CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
-                       b.HolderName AS BankAccountName
+                       b.HolderName AS BankAccountName,
+                       ISNULL(u.UserOutStandingBal, 0) AS UserOutstanding
                 FROM WalletRequest w
                 LEFT JOIN [User] u ON u.Id = w.UserId
                 OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
@@ -272,6 +273,81 @@ namespace VIRENDRA.Data
                 default:  return (false, "Approve failed (" + error + ").");
             }
         }
+
+        /// <summary>
+        /// "Credit clear": the user's payment request pays back their credit (udhaar) instead of adding
+        /// wallet balance. Claims the request (status → 6 Approved), then debits TxnLedgerCredit through
+        /// sp_AddUserWallet (IsDebit = 'Yes', error 6 = done, 5 = outstanding too low). On failure the
+        /// request goes back to its old status.
+        /// </summary>
+        public (bool Success, string Error) ClearCredit(int id, int approvedById)
+        {
+            var req = GetWalletRequestById(id);
+            if (req == null) return (false, "Request not found.");
+            if (req.StatusId == 6) return (false, "Request is already approved.");
+            if (req.StatusId == 7) return (false, "Request is rejected.");
+
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                decimal outstanding = conn.ExecuteScalar<decimal?>(
+                    "SELECT ISNULL(UserOutStandingBal, 0) FROM [User] WHERE Id = @Id", new { Id = req.UserId }) ?? 0m;
+                if (outstanding <= 0)
+                    return (false, "This user has no credit (outstanding) to clear.");
+                if (req.Amount > outstanding)
+                    return (false, "Request amount " + req.Amount.ToString("0.00") + " is more than the user's outstanding "
+                                   + outstanding.ToString("0.00") + ". Approve it normally, or edit the amount.");
+
+                string note = "Credit clear: WR" + id + (string.IsNullOrWhiteSpace(req.Comment) ? "" : " - " + req.Comment.Trim());
+                if (note.Length > 200) note = note.Substring(0, 200);
+
+                int claimed = conn.Execute(@"
+                    UPDATE WalletRequest
+                    SET StatusId = 6, Comment = @Note, UpdatedById = @By, UpdatedDate = GETDATE()
+                    WHERE Id = @Id AND ISNULL(StatusId, 3) IN (3, 5)",
+                    new { Id = id, Note = note, By = approvedById });
+                if (claimed == 0) return (false, "Request is no longer pending.");
+
+                var p = new DynamicParameters();
+                p.Add("@IsPullOut",     "CreditClear");   // not Yes/No/Approve → the IsDebit branch runs
+                p.Add("@IsDebit",       "Yes");
+                p.Add("@IsCredit",      "No");
+                p.Add("@UserId",        req.UserId);
+                p.Add("@Amount",        req.Amount);
+                p.Add("@Remark",        note);
+                p.Add("@AddedById",     approvedById);
+                p.Add("@WRID",          id.ToString());
+                p.Add("@IsCreditClear", "1");
+                p.Add("@TrTypeId",      req.TrTypeId ?? 1);
+                p.Add("@BankAccountId", req.BankAccountId ?? 0);
+                p.Add("@gateWay",       1);
+                p.Add("@ChequeNo",      req.Chequeno);
+                p.Add("@PaymentDate",   req.PaymentDate);
+                p.Add("@error", dbType: DbType.String, direction: ParameterDirection.Output, size: 100);
+                p.Add("@Log",   dbType: DbType.String, direction: ParameterDirection.Output, size: 250);
+
+                string error;
+                try
+                {
+                    conn.Execute("sp_AddUserWallet", p, commandType: CommandType.StoredProcedure);
+                    error = p.Get<string>("@error") ?? "";
+                }
+                catch
+                {
+                    RestoreStatus(conn, id, req.StatusId);
+                    throw;
+                }
+
+                if (error == "6") return (true, null);
+
+                RestoreStatus(conn, id, req.StatusId);
+                return (false, error == "5"
+                    ? "User's outstanding is lower than the amount; nothing was changed."
+                    : "Credit clear failed (" + error + "); nothing was changed.");
+            }
+        }
+
+        private static void RestoreStatus(SqlConnection conn, int id, int? oldStatus)
+            => conn.Execute("UPDATE WalletRequest SET StatusId = @S WHERE Id = @Id", new { Id = id, S = oldStatus });
 
         public void UpdateRequestStatus(int id, int statusId, int updatedById)
         {

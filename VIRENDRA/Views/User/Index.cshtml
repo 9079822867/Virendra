@@ -101,7 +101,13 @@
                                 <td>
                                     <span class="badge bg-primary">@(item.RoleName ?? "-")</span>
                                 </td>
-                                <td>@((item.UserBal ?? 0).ToString("0.0000"))</td>
+                                <td>
+                                    @((item.UserBal ?? 0).ToString("0.0000"))
+                                    @if (item.BalanceLock > 0)
+                                    {
+                                        <div class="small text-warning" title="Block limit: this much balance cannot be used"><i class="fas fa-lock me-1"></i>@item.BalanceLock.ToString("0.##") blocked</div>
+                                    }
+                                </td>
                                 <td>
                                     @{ var outBal = item.UserOutStandingBal ?? 0; }
                                     <span class="@(outBal > 0 ? "text-danger fw-semibold" : "text-muted")">@outBal.ToString("0.00")</span>

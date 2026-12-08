@@ -21,5 +21,6 @@ namespace VIRENDRA.Data
         void DeleteWalletRequest(int id);
         void UpdateRequestStatus(int id, int statusId, int updatedById);
         (bool Success, string Error) ApproveRequest(int id, int approvedById);
+        (bool Success, string Error) ClearCredit(int id, int approvedById);
     }
 }

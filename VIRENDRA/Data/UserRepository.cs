@@ -65,10 +65,12 @@ namespace VIRENDRA.Data
                            u.PackageId, u.HKey, u.HPass, u.UserBal, u.ParentID,
                            u.UserPin, u.AppToken, u.Firebasetoken, u.ComplainCallbackURL,
                            u.UserOutStandingBal, u.IsComm, u.IsOtpCheck, u.IsJioActiveHigh,
-                           up.FullName, up.ORGName, up.MobileNumber
+                           up.FullName, up.ORGName, up.MobileNumber,
+                           ISNULL(bl.UserBalLock, 0) AS BalanceLock
                     FROM [User] u
                     LEFT JOIN [Role] r ON r.Id = u.RoleId
                     " + UserDisplay.ProfileApply() + @"
+                    OUTER APPLY (SELECT TOP 1 p.UserBalLock FROM UserProfile p WHERE p.UserId = u.Id) bl
                     WHERE u.IsDeleted = 0
                     ORDER BY u.Id DESC";
                 return db.Query<User>(query).ToList();

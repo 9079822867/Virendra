@@ -1,0 +1,164 @@
+@model VIRENDRA.Models.CallbackReportViewModel
+@{
+    ViewBag.Title = "Callback Report";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var vendorList = ViewBag.VendorList as List<SelectListItem> ?? new List<SelectListItem>();
+    int applied = Model.Items.Count(x => x.Applied);
+    int ignored = Model.Items.Count - applied;
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Callback Report</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                <li class="breadcrumb-item active">Callback Report</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <form class="history-filter" method="get" action="@Url.Action("CallbackReport", "Transaction")">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-2 col-md-4">
+                <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                @Html.DropDownList("vendorId", vendorList, "All Vendors", new { @class = "form-select" })
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <select name="result" class="form-select">
+                    <option value="">Applied + Ignored</option>
+                    <option value="applied" selected="@(Model.Result == "applied")">Applied only</option>
+                    <option value="ignored" selected="@(Model.Result == "ignored")">Ignored only</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <select name="statusId" class="form-select">
+                    <option value="">Any recharge status</option>
+                    <option value="1" selected="@(Model.StatusId == 1)">Success</option>
+                    <option value="2" selected="@(Model.StatusId == 2)">Failed / Refund</option>
+                    <option value="3" selected="@(Model.StatusId == 3)">Processing</option>
+                    <option value="5" selected="@(Model.StatusId == 5)">Hold</option>
+                </select>
+            </div>
+            @Html.Partial("_UserFilter")
+            <div class="col-lg-2 col-md-4">
+                <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="Rec ID, txn ID, number, text" />
+            </div>
+            <div class="col-lg-1 col-md-2">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-1 col-md-2">
+                <a href="@Url.Action("CallbackReport", "Transaction")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap gap-2 my-3">
+        <span class="badge bg-secondary-subtle text-body fs-6 fw-normal">Total <b>@Model.Items.Count</b></span>
+        <span class="badge bg-success-subtle text-success fs-6 fw-normal">Applied <b>@applied</b></span>
+        <span class="badge bg-warning-subtle text-warning fs-6 fw-normal">Ignored <b>@ignored</b></span>
+    </div>
+
+    <div class="table-responsive history-table-wrap">
+        <table class="table history-table rr-table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Received</th>
+                    <th>Result</th>
+                    <th>Rec ID / Status</th>
+                    <th>User / Number</th>
+                    <th>Vendor / Operator</th>
+                    <th class="text-end">Amount</th>
+                    <th>Callback received</th>
+                    <th>What we did</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted">No callbacks in this range.</td></tr>
+                }
+                @{ int i = 0; }
+                @foreach (var r in Model.Items)
+                {
+                    i++;
+                    <tr>
+                        <td>@i</td>
+                        <td class="text-nowrap">@(r.AddedDate?.ToString("dd MMM yyyy hh:mm:ss tt"))</td>
+                        <td>
+                            @if (r.Applied)
+                            {
+                                <span class="badge bg-success">Applied</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Ignored</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@(r.RecId?.ToString() ?? "-")</div>
+                            @if (r.StatusId.HasValue)
+                            {
+                                <small class="text-muted">now @VIRENDRA.Controllers.TransactionController.AnyStatusName(r.StatusId.Value)</small>
+                            }
+                            @if (!string.IsNullOrEmpty(r.RefId))
+                            {
+                                <div><small class="text-muted">Ref @r.RefId</small></div>
+                            }
+                        </td>
+                        <td>
+                            <div class="fw-semibold">@(string.IsNullOrEmpty(r.UserName) || r.UserName == " - " ? "-" : r.UserName)</div>
+                            @if (!string.IsNullOrEmpty(r.CustomerNo))
+                            {
+                                <small class="text-muted">@r.CustomerNo</small>
+                            }
+                        </td>
+                        <td>
+                            @r.VendorName
+                            @if (!string.IsNullOrEmpty(r.Operator))
+                            {
+                                <div><small class="text-muted">@r.Operator</small></div>
+                            }
+                        </td>
+                        <td class="text-end">@(r.Amount?.ToString("0.00") ?? "-")</td>
+                        <td><pre class="rr-text">@(string.IsNullOrEmpty(r.RawText) ? "-" : r.RawText)</pre></td>
+                        <td><pre class="rr-text">@(string.IsNullOrEmpty(r.DecisionLog) ? "-" : r.DecisionLog)</pre></td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="9" class="text-success fw-semibold">
+                        Row Count @Model.Items.Count
+                        @if (Model.Items.Count >= Model.MaxRows)
+                        {
+                            <span class="text-warning ms-2">Showing the newest @Model.MaxRows only. Narrow the dates or filters to see older rows.</span>
+                        }
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<style>
+    .rr-table td { vertical-align: top; }
+    .rr-table .rr-text {
+        margin: 0; min-width: 240px; max-width: 380px; max-height: 140px; overflow: auto;
+        white-space: pre-wrap; word-break: break-all; font-size: .75rem;
+        background: var(--surface-2, #f8f9fa); border: 1px solid var(--line, #e9ecef); border-radius: 4px; padding: 6px;
+    }
+</style>
+
+@Html.Partial("_HistoryStyles")

@@ -138,6 +138,7 @@
         {
             reports.Items.Add(header("Daybook"));
             reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
+            reports.Items.Add(item("User Operator Package", "fa-user-tag", "UserPackageReport", "Reports", on("Reports", "UserPackageReport")));
             reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));
             reports.Items.Add(item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")));
             reports.Items.Add(item("User + Operator", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")));
@@ -145,6 +146,8 @@
 
             reports.Items.Add(header("Logs"));
             reports.Items.Add(item("Request/Response Log", "fa-right-left", "RequestResponseReport", "Transaction", on("Transaction", "RequestResponseReport")));
+            reports.Items.Add(item("Callback Report", "fa-reply-all", "CallbackReport", "Transaction", on("Transaction", "CallbackReport")));
+            reports.Items.Add(item("Manual Recharge Report", "fa-hand-pointer", "ManualStatusReport", "Transaction", on("Transaction", "ManualStatusReport")));
             reports.Items.Add(item("Activity Report", "fa-chart-pie", "Report", "ActivityLog", on("ActivityLog", "Report")));
             reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", "Index")));
         }
@@ -232,7 +235,7 @@
     <!-- ═══════════ Sidebar (side mode; the mobile drawer in both modes) ═══════════ -->
     <aside class="app-side" aria-label="Main menu">
         <a class="app-brand" href="@Url.Action("Dashboard","Home")" title="@VIRENDRA.Infrastructure.SiteInfo.Name">
-            <img src="~/Content/logo/svg/skylerpe-logo-white.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-brand-logo">
+            <img src="~/Content/logo/svg/skylerpe-logo-white.svg?v=2" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-brand-logo">
         </a>
 
         <nav class="app-nav">
@@ -290,8 +293,8 @@
             <button type="button" class="app-burger" id="appBurger" aria-label="Open menu"><i class="fas fa-bars"></i></button>
 
             <a class="app-top-brand" href="@Url.Action("Dashboard","Home")">
-                <img src="~/Content/logo/svg/skylerpe-logo.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-light">
-                <img src="~/Content/logo/svg/skylerpe-logo-white.svg" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-dark">
+                <img src="~/Content/logo/svg/skylerpe-logo.svg?v=2" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-light">
+                <img src="~/Content/logo/svg/skylerpe-logo-white.svg?v=2" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-dark">
             </a>
 
             <h1 class="app-top-title">@(ViewBag.Title ?? "Dashboard")</h1>

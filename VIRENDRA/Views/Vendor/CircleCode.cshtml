@@ -1,0 +1,63 @@
+@model VIRENDRA.Models.VendorCircleCodeViewModel
+@{
+    ViewBag.Title = "Circle Codes - " + Model.ApiName;
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    int set = Model.Rows.Count(r => !string.IsNullOrWhiteSpace(r.Code));
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18"><i class="fas fa-map-marker-alt me-2 text-primary"></i>Circle Codes &middot; @Model.ApiName</h4>
+        <a href="@Url.Action("Index", "Vendor")" class="btn btn-light btn-sm"><i class="fas fa-arrow-left me-1"></i>Back to vendors</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+    <div class="alert alert-info small">
+        The code this vendor expects for each circle. It is sent in the recharge URL wherever the vendor's URL uses the circle code.
+        Leave a row blank if the vendor does not need it. <b>@set</b> of @Model.Rows.Count circles set.
+    </div>
+
+    @using (Html.BeginForm("CircleCode", "Vendor", new { id = Model.ApiId }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <div class="card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th style="width:50px">#</th>
+                                <th>Circle</th>
+                                <th>Vendor circle code</th>
+                                <th>Extra URL <span class="text-muted small">(optional)</span></th>
+                                <th>Extra URL data <span class="text-muted small">(optional)</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for (int i = 0; i < Model.Rows.Count; i++)
+                            {
+                                var r = Model.Rows[i];
+                                <tr>
+                                    <td class="text-muted">@(i + 1)</td>
+                                    <td>
+                                        @r.CircleName
+                                        <input type="hidden" name="rows[@i].CircleId" value="@r.CircleId" />
+                                    </td>
+                                    <td><input type="text" name="rows[@i].Code" value="@r.Code" class="form-control form-control-sm" maxlength="100" /></td>
+                                    <td><input type="text" name="rows[@i].ExtraUrl" value="@r.ExtraUrl" class="form-control form-control-sm" maxlength="100" /></td>
+                                    <td><input type="text" name="rows[@i].ExtraUrlData" value="@r.ExtraUrlData" class="form-control form-control-sm" maxlength="100" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save circle codes</button>
+                <a href="@Url.Action("Index", "Vendor")" class="btn btn-light">Cancel</a>
+            </div>
+        </div>
+    }
+</div>

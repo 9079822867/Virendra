@@ -123,6 +123,8 @@ namespace VIRENDRA.Controllers
             try
             {
                 _profileRepo.SaveProfile(newId, user.Profile ?? new UserProfileViewModel(), CurrentUserId());
+                if (user.BalanceLock > 0)
+                    _profileRepo.SetBalanceLock(newId, user.BalanceLock, CurrentUserId() ?? newId);
             }
             catch (SqlException ex)
             {
@@ -152,6 +154,7 @@ namespace VIRENDRA.Controllers
             if (!CanManage(user)) return Forbidden();
 
             user.Profile = _profileRepo.GetProfile(user.Id) ?? new UserProfileViewModel();
+            user.BalanceLock = _profileRepo.GetBalanceLock(user.Id);
             PopulateLists(user.RoleId, user.PackageId, user.ParentID, user.Id);
             return View(user);
         }
@@ -227,6 +230,7 @@ namespace VIRENDRA.Controllers
             {
                 _userRepository.UpdateUser(user);
                 _profileRepo.SaveProfile(id, model.Profile ?? new UserProfileViewModel(), CurrentUserId());
+                _profileRepo.SetBalanceLock(id, model.BalanceLock, CurrentUserId() ?? id);
             }
             catch (SqlException ex)
             {

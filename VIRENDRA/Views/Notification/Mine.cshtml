@@ -35,6 +35,10 @@
                             <span class="fw-semibold">@n.Title @if (!n.IsRead) { <span class="badge text-bg-primary ms-1 js-new">New</span> }</span>
                             <span class="small text-muted">@((n.StartDate ?? n.AddedDate).ToString("dd MMM yyyy, hh:mm tt"))</span>
                         </div>
+                        @if (n.ImageUrl != null)
+                        {
+                            <a href="@n.ImageUrl" target="_blank" rel="noopener"><img src="@n.ImageUrl" alt="@n.Title" class="d-block mt-2" style="max-width:100%;max-height:320px;border-radius:6px;" /></a>
+                        }
                         <div class="mt-1" style="white-space:pre-line;">@n.Message</div>
                     </div>
                 </div>

@@ -280,6 +280,125 @@ namespace VIRENDRA.Data
                 }, commandTimeout: 120).ToList();
         }
 
+        // Recharge owner shown as "Name - Company - Id" (same as the other reports)
+        private const string UserNameSql =
+            "CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), us.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', us.Id)";
+
+        public List<CallbackReportItem> GetCallbackReport(DateTime fromDate, DateTime toDate, int? vendorId,
+            string result, int? statusId, string searchText, int maxRows, int? userId = null)
+        {
+            // Callback rows may have no UrlId (unknown vendor) → fall back to the recharge's vendor.
+            string sql = @"
+                SELECT TOP (@MaxRows)
+                    rr.Id, rr.RecId, rr.AddedDate, rr.Remark, rr.RefId,
+                    " + UserNameSql + @" AS UserName,
+                    COALESCE(rr.CustomerNo, r.CustomerNo) AS CustomerNo,
+                    COALESCE(rr.UserTxnId, r.UserTxnId)   AS UserTxnId,
+                    ISNULL(a.ApiName, '-') AS VendorName,
+                    o.Name   AS Operator,
+                    r.Amount,
+                    r.StatusId,
+                    rr.RequestTxt   AS RawText,
+                    rr.ResponseText AS DecisionLog
+                FROM RequestResponse rr WITH (NOLOCK)
+                LEFT JOIN ApiUrl     u  ON u.Id  = rr.UrlId
+                LEFT JOIN Recharge   r  ON r.Id  = rr.RecId
+                LEFT JOIN ApiSource  a  ON a.Id  = COALESCE(u.ApiId, r.ApiId)
+                LEFT JOIN [Operator] o  ON o.Id  = r.OpId
+                LEFT JOIN [User]     us ON us.Id = COALESCE(rr.UserId, r.UserId)
+                OUTER APPLY (SELECT TOP 1 FullName, ORGName FROM UserProfile WHERE UserId = us.Id) up
+                WHERE rr.Remark IN ('CallBack', 'CallBack-Ignored')
+                  AND rr.AddedDate >= @FromDate
+                  AND rr.AddedDate <  DATEADD(DAY, 1, @ToDate)
+                  AND (@VendorId IS NULL OR COALESCE(u.ApiId, r.ApiId) = @VendorId)
+                  AND (@UserId   IS NULL OR COALESCE(rr.UserId, r.UserId) = @UserId)
+                  AND (@Remark   IS NULL OR rr.Remark = @Remark)
+                  AND (@StatusId IS NULL OR r.StatusId = @StatusId OR (@StatusId = 2 AND r.StatusId = 4))
+                  AND (@Search IS NULL OR
+                       CAST(rr.RecId AS VARCHAR(30)) = @Search OR
+                       rr.RefId        LIKE '%' + @Search + '%' OR
+                       rr.UserTxnId    LIKE '%' + @Search + '%' OR
+                       rr.CustomerNo   LIKE '%' + @Search + '%' OR
+                       r.ApiTxnId      LIKE '%' + @Search + '%' OR
+                       r.OptTxnId      LIKE '%' + @Search + '%' OR
+                       rr.RequestTxt   LIKE '%' + @Search + '%')
+                ORDER BY rr.AddedDate DESC, rr.Id DESC";
+
+            string remark = string.Equals(result, "applied", StringComparison.OrdinalIgnoreCase) ? "CallBack"
+                          : string.Equals(result, "ignored", StringComparison.OrdinalIgnoreCase) ? "CallBack-Ignored"
+                          : null;
+
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<CallbackReportItem>(sql, new
+                {
+                    MaxRows  = maxRows,
+                    FromDate = fromDate.Date,
+                    ToDate   = toDate.Date,
+                    VendorId = vendorId,
+                    UserId   = userId,
+                    Remark   = remark,
+                    StatusId = statusId,
+                    Search   = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim()
+                }, commandTimeout: 120).ToList();
+        }
+
+        public List<ManualStatusReportItem> GetManualStatusReport(DateTime fromDate, DateTime toDate, int? vendorId,
+            int? statusId, string searchText, int? userId = null)
+        {
+            // New changes are logged in RequestResponse (Remark 'Manual': RefId = who, RequestTxt = "Old -> New",
+            // ResponseText = message). Older ones exist only as "Manual status change by X" / "(by X)" in StatusMsg.
+            string sql = @"
+                WITH M AS (
+                    SELECT 'Log' AS Source, m.AddedDate AS ChangedAt, m.RecId,
+                           m.RequestTxt AS Change, m.RefId AS ChangedBy, m.ResponseText AS Note
+                    FROM RequestResponse m WITH (NOLOCK)
+                    WHERE m.Remark = 'Manual'
+                      AND m.AddedDate >= @FromDate AND m.AddedDate < DATEADD(DAY, 1, @ToDate)
+                    UNION ALL
+                    SELECT 'Status msg', r.UpdatedDate, r.Id,
+                           NULL, NULL, r.StatusMsg
+                    FROM Recharge r WITH (NOLOCK)
+                    WHERE (r.StatusMsg LIKE '%Manual status change by%' OR r.StatusMsg LIKE '%(by %)%')
+                      AND r.UpdatedDate >= @FromDate AND r.UpdatedDate < DATEADD(DAY, 1, @ToDate)
+                      AND NOT EXISTS (SELECT 1 FROM RequestResponse x WHERE x.RecId = r.Id AND x.Remark = 'Manual')
+                )
+                SELECT
+                    M.Source, M.ChangedAt, M.RecId,
+                    " + UserNameSql + @" AS UserName,
+                    r.CustomerNo,
+                    o.Name AS Operator,
+                    ISNULL(a.ApiName, '-') AS VendorName,
+                    r.Amount, r.StatusId,
+                    M.Change, M.ChangedBy, M.Note
+                FROM M
+                INNER JOIN Recharge  r  WITH (NOLOCK) ON r.Id = M.RecId
+                LEFT JOIN ApiSource  a  ON a.Id  = r.ApiId
+                LEFT JOIN [Operator] o  ON o.Id  = r.OpId
+                LEFT JOIN [User]     us ON us.Id = r.UserId
+                OUTER APPLY (SELECT TOP 1 FullName, ORGName FROM UserProfile WHERE UserId = r.UserId) up
+                WHERE (@VendorId IS NULL OR r.ApiId  = @VendorId)
+                  AND (@UserId   IS NULL OR r.UserId = @UserId)
+                  AND (@StatusId IS NULL OR r.StatusId = @StatusId OR (@StatusId = 2 AND r.StatusId = 4))
+                  AND (@Search IS NULL OR
+                       CAST(r.Id AS VARCHAR(30)) = @Search OR
+                       r.CustomerNo LIKE '%' + @Search + '%' OR
+                       r.UserTxnId  LIKE '%' + @Search + '%' OR
+                       M.ChangedBy  LIKE '%' + @Search + '%' OR
+                       M.Note       LIKE '%' + @Search + '%')
+                ORDER BY M.ChangedAt DESC, M.RecId DESC";
+
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<ManualStatusReportItem>(sql, new
+                {
+                    FromDate = fromDate.Date,
+                    ToDate   = toDate.Date,
+                    VendorId = vendorId,
+                    UserId   = userId,
+                    StatusId = statusId,
+                    Search   = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim()
+                }, commandTimeout: 120).ToList();
+        }
+
         public List<RechargeHistoryItem> GetProcessingRecharges(int? vendorId, string searchText, int? userId = null)
         {
             const string sql = @"

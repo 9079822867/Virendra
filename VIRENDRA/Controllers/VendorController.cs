@@ -214,6 +214,106 @@ namespace VIRENDRA.Controllers
             }
         }
 
+        // ── Circle codes (vendor-wise; read by usp_RechargeCreate as @CircleCode) ──
+
+        [HttpGet]
+        public ActionResult CircleCode(int id)
+        {
+            var repo = new VendorExtraRepository();
+            string name = repo.GetVendorName(id);
+            if (name == null) return HttpNotFound();
+            return View(new VendorCircleCodeViewModel { ApiId = id, ApiName = name, Rows = repo.GetCircleCodes(id) });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult CircleCode(int id, List<VendorCircleCodeRow> rows)
+        {
+            var repo = new VendorExtraRepository();
+            if (repo.GetVendorName(id) == null) return HttpNotFound();
+            try
+            {
+                repo.SaveCircleCodes(id, rows ?? new List<VendorCircleCodeRow>(), Session["UserId"] is int u ? u : 0);
+                TempData["SuccessMessage"] = "Circle codes saved.";
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Save failed: " + ex.GetBaseException().Message;
+            }
+            return RedirectToAction("CircleCode", new { id });
+        }
+
+        // ── Vendor KYC documents (files under App_Data, served only through DocumentFile) ──
+
+        [HttpGet]
+        public ActionResult Documents(int id)
+        {
+            var repo = new VendorExtraRepository();
+            string name = repo.GetVendorName(id);
+            if (name == null) return HttpNotFound();
+            return View(new VendorDocumentsViewModel { ApiId = id, ApiName = name, Items = repo.GetDocuments(id) });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult UploadDocument(int id, string docType, string remark, System.Web.HttpPostedFileBase file)
+        {
+            var repo = new VendorExtraRepository();
+            if (repo.GetVendorName(id) == null) return HttpNotFound();
+
+            if (!VendorDocument.Types.Contains(docType ?? ""))
+            {
+                TempData["ErrorMessage"] = "Pick a document type.";
+                return RedirectToAction("Documents", new { id });
+            }
+
+            string folder = VendorDocument.Folder + "/" + id;
+            string saved = FileStore.Save(file, folder, FileStore.DocumentExtensions, out string error);
+            if (saved == null)
+            {
+                TempData["ErrorMessage"] = error;
+                return RedirectToAction("Documents", new { id });
+            }
+
+            string original = System.IO.Path.GetFileName(file.FileName ?? "");
+            repo.AddDocument(new VendorDocument
+            {
+                ApiId = id,
+                DocType = docType,
+                FilePath = saved,
+                FileName = original.Length > 200 ? original.Substring(0, 200) : original,
+                Remark = string.IsNullOrWhiteSpace(remark) ? null : remark.Trim(),
+                AddedById = Session["UserId"] is int u ? u : (int?)null
+            });
+            TempData["SuccessMessage"] = docType + " uploaded.";
+            return RedirectToAction("Documents", new { id });
+        }
+
+        [HttpGet]
+        public ActionResult DocumentFile(int docId)
+        {
+            var d = new VendorExtraRepository().GetDocument(docId);
+            string path = d == null ? null : FileStore.PathOf(VendorDocument.Folder + "/" + d.ApiId, d.FilePath);
+            if (path == null) return HttpNotFound();
+            return File(path, FileStore.MimeType(d.FilePath));
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult DeleteDocument(int docId)
+        {
+            var repo = new VendorExtraRepository();
+            var d = repo.GetDocument(docId);
+            if (d == null) return HttpNotFound();
+            repo.DeleteDocument(docId);
+            FileStore.TryDelete(VendorDocument.Folder + "/" + d.ApiId, d.FilePath);
+            TempData["SuccessMessage"] = d.DocType + " deleted.";
+            return RedirectToAction("Documents", new { id = d.ApiId });
+        }
+
         // Commission-relevant amount types (see AmtType table: 5=Discount, 4=Surcharge)
         private static List<SelectListItem> AmtTypeOptions() => new List<SelectListItem>
         {

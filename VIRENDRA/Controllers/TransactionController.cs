@@ -245,6 +245,17 @@ namespace VIRENDRA.Controllers
                     apiTxnId?.Trim(), optTxnId?.Trim(), msg, "Manual-" + by,
                     out bool isDownline, out bool isRefund, out string spLog);
 
+                // Audit row for the Manual Status report (who, old → new, message). Best-effort.
+                try
+                {
+                    var rc0 = _rechargeRepo.GetStatusCheckTarget(recId);
+                    _rechargeRepo.InsertReqRes(rc0?.UserId ?? 0, 0, recId, by, "Manual",
+                        AnyStatusName(current.Value) + " -> " + AnyStatusName(statusId),
+                        msg + (isRefund ? " | refunded" : "") + (string.IsNullOrEmpty(spLog) ? "" : " | SP: " + spLog),
+                        rc0?.CustomerNo, rc0?.UserTxnId);
+                }
+                catch (Exception logEx) { ErrorLogger.Log(logEx, ErrorLogger.Web, "Transaction/ApplyManualStatus-log"); }
+
                 if (statusId != RechargeStatusCodes.PENDING)
                 {
                     try
@@ -335,6 +346,91 @@ namespace VIRENDRA.Controllers
             }
 
             return View(model);
+        }
+
+        // Vendor callback report: every callback a vendor sent us (applied or ignored) — SuperAdmin / Admin only.
+        [HttpGet]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult CallbackReport(DateTime? fromDate, DateTime? toDate, int? vendorId,
+            string result, int? statusId, string searchText, int? userId)
+        {
+            const int maxRows = 500;
+
+            DateTime from = (fromDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate   ?? DateTime.Today).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            int? vId = vendorId > 0 ? vendorId : null;
+            int? sId = statusId > 0 ? statusId : null;
+
+            ViewBag.VendorList = _txnRepo.GetVendorLookup()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == vId }).ToList();
+
+            var model = new CallbackReportViewModel
+            {
+                FromDate = from, ToDate = to, VendorId = vId, Result = result,
+                StatusId = sId, SearchText = searchText, MaxRows = maxRows
+            };
+
+            try
+            {
+                model.Items = _txnRepo.GetCallbackReport(from, to, vId, result, sId, searchText, maxRows, UserFilter(userId));
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/CallbackReport");
+                TempData["ErrorMessage"] = "Failed to load callbacks: " + ex.GetBaseException().Message;
+            }
+
+            return View(model);
+        }
+
+        // Manual status report: every recharge whose status an admin changed by hand — SuperAdmin / Admin only.
+        [HttpGet]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult ManualStatusReport(DateTime? fromDate, DateTime? toDate, int? vendorId,
+            int? statusId, string searchText, int? userId)
+        {
+            DateTime from = (fromDate ?? DateTime.Today.AddDays(-6)).Date;
+            DateTime to   = (toDate   ?? DateTime.Today).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            int? vId = vendorId > 0 ? vendorId : null;
+            int? sId = statusId > 0 ? statusId : null;
+
+            ViewBag.VendorList = _txnRepo.GetVendorLookup()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == vId }).ToList();
+
+            var model = new ManualStatusReportViewModel
+            {
+                FromDate = from, ToDate = to, VendorId = vId, StatusId = sId, SearchText = searchText
+            };
+
+            try
+            {
+                model.Items = _txnRepo.GetManualStatusReport(from, to, vId, sId, searchText, UserFilter(userId));
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/ManualStatusReport");
+                TempData["ErrorMessage"] = "Failed to load report: " + ex.GetBaseException().Message;
+            }
+
+            return View(model);
+        }
+
+        [NonAction]
+        public static string AnyStatusName(int statusId)
+        {
+            switch (statusId)
+            {
+                case 1: return "Success";
+                case 2: return "Failed";
+                case 3: return "Processing";
+                case 4: return "Refund";
+                case 5: return "Hold";
+                default: return "Status " + statusId;
+            }
         }
 
         private static string StatusName(int statusId)

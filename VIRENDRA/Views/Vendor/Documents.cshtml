@@ -1,0 +1,91 @@
+@model VIRENDRA.Models.VendorDocumentsViewModel
+@using VIRENDRA.Models
+@{
+    ViewBag.Title = "KYC Documents - " + Model.ApiName;
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18"><i class="fas fa-folder-open me-2 text-primary"></i>KYC Documents &middot; @Model.ApiName</h4>
+        <a href="@Url.Action("Index", "Vendor")" class="btn btn-light btn-sm"><i class="fas fa-arrow-left me-1"></i>Back to vendors</a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="mb-3">Upload a document</h6>
+                    @using (Html.BeginForm("UploadDocument", "Vendor", new { id = Model.ApiId }, FormMethod.Post, new { enctype = "multipart/form-data" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label class="form-label" for="docType">Type</label>
+                            <select name="docType" id="docType" class="form-select" required>
+                                <option value="">Choose...</option>
+                                @foreach (var t in VendorDocument.Types)
+                                {
+                                    <option value="@t">@t</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="docFile">File</label>
+                            <input type="file" name="file" id="docFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
+                            <div class="form-text">PDF, JPG, PNG or WEBP, max 2 MB. Files are private: only admins can open them.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="docRemark">Remark <span class="text-muted small">(optional)</span></label>
+                            <input type="text" name="remark" id="docRemark" class="form-control" maxlength="300" />
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-upload me-1"></i>Upload</button>
+                    }
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>File</th>
+                                    <th>Remark</th>
+                                    <th>Uploaded</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.Items.Any())
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted py-4">No documents uploaded yet.</td></tr>
+                                }
+                                @foreach (var d in Model.Items)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@d.DocType</td>
+                                        <td><a href="@Url.Action("DocumentFile", new { docId = d.Id })" target="_blank" rel="noopener"><i class="fas @(d.FilePath.EndsWith(".pdf") ? "fa-file-pdf" : "fa-file-image") me-1"></i>@(string.IsNullOrEmpty(d.FileName) ? "Open" : d.FileName)</a></td>
+                                        <td class="small">@d.Remark</td>
+                                        <td class="small text-nowrap">@d.AddedDate.ToString("dd MMM yyyy, hh:mm tt")<div class="text-muted">@d.AddedBy</div></td>
+                                        <td>
+                                            @using (Html.BeginForm("DeleteDocument", "Vendor", new { docId = d.Id }, FormMethod.Post, new { onsubmit = "return confirm('Delete this document?');" }))
+                                            {
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete"><i class="fas fa-trash"></i></button>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

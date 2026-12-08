@@ -106,7 +106,7 @@
                             &rarr;
                             @(n.EndDate.HasValue ? n.EndDate.Value.ToString("dd-MMM-yy HH:mm") : "No end")
                         </td>
-                        <td>@(n.IsPopup ? Html.Raw("<i class=\"fas fa-check text-success\"></i>") : Html.Raw("<span class=\"text-muted\">-</span>"))</td>
+                        <td>@(n.IsPopup ? Html.Raw("<i class=\"fas fa-check text-success\"></i>" + (n.ShowEveryLogin ? " <span class=\"badge text-bg-info\" title=\"Pop-up on every login\">every login</span>" : "")) : Html.Raw("<span class=\"text-muted\">-</span>"))@if (n.ImageUrl != null) { <i class="fas fa-image text-muted ms-1" title="Has a photo"></i> }</td>
                         <td>@(n.IsMarquee ? Html.Raw("<i class=\"fas fa-check text-success\"></i>") : Html.Raw("<span class=\"text-muted\">-</span>"))</td>
                         <td><span class="badge text-bg-@stateCls">@state</span></td>
                         <td class="text-end">@n.ReadCount</td>

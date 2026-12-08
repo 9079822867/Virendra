@@ -15,20 +15,95 @@ namespace VIRENDRA.Controllers
     public class ReportsController : Controller
     {
         [HttpGet]
-        public ActionResult OperatorwiseReport(DateTime? reportDate)
+        public ActionResult OperatorwiseReport(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, DateTime? reportDate)
         {
-            DateTime selectedDate = reportDate ?? DateTime.Today;
-            List<OperatorwiseReportItem> rows = GetOperatorwiseReport(selectedDate);
+            // reportDate kept so old single-day links still work.
+            DateTime from = (fromDate ?? reportDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate ?? reportDate ?? from).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            List<OperatorwiseReportItem> rows = GetOperatorwiseReport(from, to, userId, apiId);
+            var repo = new DaybookRepository();
 
             var model = new OperatorwiseReportViewModel
             {
-                ReportDate = selectedDate,
+                FromDate = from,
+                ToDate = to,
+                UserId = userId,
+                ApiId = apiId,
+                Users = repo.GetUsers(),
+                Vendors = repo.GetVendors(),
                 Items = rows,
-                TotalCount = rows.Sum(item => item.Count),
-                TotalAmount = rows.Sum(item => item.Amount),
-                TotalCommission = rows.Sum(item => item.Commission),
-                TotalSurcharge = rows.Sum(item => item.Surcharge)
+                Total = new OperatorwiseReportItem
+                {
+                    Operator = "Total",
+                    Count = rows.Sum(i => i.Count),
+                    Amount = rows.Sum(i => i.Amount),
+                    SuccessCount = rows.Sum(i => i.SuccessCount),
+                    SuccessAmount = rows.Sum(i => i.SuccessAmount),
+                    FailedCount = rows.Sum(i => i.FailedCount),
+                    FailedAmount = rows.Sum(i => i.FailedAmount),
+                    ProcessingCount = rows.Sum(i => i.ProcessingCount),
+                    ProcessingAmount = rows.Sum(i => i.ProcessingAmount),
+                    HoldCount = rows.Sum(i => i.HoldCount),
+                    HoldAmount = rows.Sum(i => i.HoldAmount),
+                    Commission = rows.Sum(i => i.Commission),
+                    Surcharge = rows.Sum(i => i.Surcharge)
+                }
             };
+
+            return View(model);
+        }
+
+        // ── User-wise operator package (client item #7) ──────────────────────
+
+        [HttpGet]
+        public ActionResult UserPackageReport(int? userId, int? opId, int? packageId)
+        {
+            int? uId = userId > 0 ? userId : null, oId = opId > 0 ? opId : null, pId = packageId > 0 ? packageId : null;
+            var repo = new DaybookRepository();
+            var model = new UserPackageReportViewModel
+            {
+                UserId = uId, OpId = oId, PackageId = pId,
+                Users = repo.GetUsers(),
+                Operators = repo.GetOperators()
+            };
+
+            string cs = ConfigurationManager.ConnectionStrings["sqlconn"]?.ConnectionString
+                ?? throw new ConfigurationErrorsException("sqlconn connection string is missing in Web.config");
+            using (var c = new SqlConnection(cs))
+            {
+                model.Packages = c.Query<LookupOption>("SELECT Id, PackageName AS Name FROM Package ORDER BY PackageName").ToList();
+
+                // Retailer / API users only (the roles that recharge); one row per user x operator margin.
+                // A user without a package (or a package without any margin) still shows one "-" row.
+                model.Rows = c.Query<UserPackageRow>(@"
+                    SELECT u.Id AS UserId,
+                           " + UserDisplay.Sql("u", "up") + @" AS UserName,
+                           r.RoleName,
+                           p.Id AS PackageId, p.PackageName,
+                           pc.OpId, o.Name AS Operator,
+                           pc.CommAmt, pc.AmtTypeId, pc.CommTypeId, ISNULL(pc.IsCirclePack, 0) AS IsCirclePack,
+                           (SELECT COUNT(*) FROM PackageCommRange pr
+                             WHERE pr.PackId = p.Id
+                               AND (ISNULL(pr.OpFilter, '') IN ('', 'All') OR pr.OpFilter = CAST(pc.OpId AS VARCHAR(20)))) AS RangeCount
+                    FROM [User] u
+                    " + UserDisplay.ProfileApply("u", "up") + @"
+                    LEFT JOIN [Role] r       ON r.Id = u.RoleId
+                    LEFT JOIN Package p      ON p.Id = u.PackageId
+                    LEFT JOIN PackageComm pc ON pc.PackId = p.Id AND (@OpId IS NULL OR pc.OpId = @OpId)
+                    LEFT JOIN [Operator] o   ON o.Id = pc.OpId
+                    WHERE u.RoleId IN (@Api, @Retailer)
+                      AND (@UserId    IS NULL OR u.Id = @UserId)
+                      AND (@PackageId IS NULL OR u.PackageId = @PackageId)
+                      AND (@OpId IS NULL OR pc.OpId IS NOT NULL)
+                    ORDER BY UserName, o.Name",
+                    new
+                    {
+                        UserId = uId, OpId = oId, PackageId = pId,
+                        Api = (int)RoleConstants.ApiUser, Retailer = (int)RoleConstants.Retailer
+                    }).ToList();
+            }
 
             return View(model);
         }
@@ -73,22 +148,32 @@ namespace VIRENDRA.Controllers
             return View("Daybook", model);
         }
 
-        // Successful recharges of the day grouped by operator (was hard-coded sample rows).
-        // A negative Recharge_Commision is a surcharge.
-        private static List<OperatorwiseReportItem> GetOperatorwiseReport(DateTime reportDate)
+        // All recharges in the range grouped by operator, split by status
+        // (1 Success, 2 Failed + 4 Refund, 3 Processing, 5 Hold).
+        // Commission/surcharge only from successful rows; a negative Recharge_Commision is a surcharge.
+        private static List<OperatorwiseReportItem> GetOperatorwiseReport(DateTime from, DateTime to, int? userId, int? apiId)
         {
             const string sql = @"
                 SELECT
                     ROW_NUMBER() OVER (ORDER BY SUM(r.Amount) DESC) AS SrNo,
                     ISNULL(o.Name, '-') AS Operator,
-                    COUNT(*)            AS Count,
-                    SUM(r.Amount)       AS Amount,
-                    SUM(CASE WHEN ISNULL(r.Recharge_Commision, 0) > 0 THEN r.Recharge_Commision ELSE 0 END)  AS Commission,
-                    SUM(CASE WHEN ISNULL(r.Recharge_Commision, 0) < 0 THEN -r.Recharge_Commision ELSE 0 END) AS Surcharge
-                FROM Recharge r
+                    COUNT(*)                                                         AS Count,
+                    ISNULL(SUM(r.Amount), 0)                                         AS Amount,
+                    SUM(CASE WHEN r.StatusId = 1 THEN 1 ELSE 0 END)                  AS SuccessCount,
+                    SUM(CASE WHEN r.StatusId = 1 THEN r.Amount ELSE 0 END)           AS SuccessAmount,
+                    SUM(CASE WHEN r.StatusId IN (2, 4) THEN 1 ELSE 0 END)            AS FailedCount,
+                    SUM(CASE WHEN r.StatusId IN (2, 4) THEN r.Amount ELSE 0 END)     AS FailedAmount,
+                    SUM(CASE WHEN r.StatusId = 3 THEN 1 ELSE 0 END)                  AS ProcessingCount,
+                    SUM(CASE WHEN r.StatusId = 3 THEN r.Amount ELSE 0 END)           AS ProcessingAmount,
+                    SUM(CASE WHEN r.StatusId = 5 THEN 1 ELSE 0 END)                  AS HoldCount,
+                    SUM(CASE WHEN r.StatusId = 5 THEN r.Amount ELSE 0 END)           AS HoldAmount,
+                    SUM(CASE WHEN r.StatusId = 1 AND ISNULL(r.Recharge_Commision, 0) > 0 THEN r.Recharge_Commision ELSE 0 END)  AS Commission,
+                    SUM(CASE WHEN r.StatusId = 1 AND ISNULL(r.Recharge_Commision, 0) < 0 THEN -r.Recharge_Commision ELSE 0 END) AS Surcharge
+                FROM Recharge r WITH (NOLOCK)
                 LEFT JOIN [Operator] o ON o.Id = r.OpId
-                WHERE r.StatusId = 1
-                  AND r.RequestTime >= @Day AND r.RequestTime < DATEADD(DAY, 1, @Day)
+                WHERE r.RequestTime >= @From AND r.RequestTime < DATEADD(DAY, 1, @To)
+                  AND (@UserId IS NULL OR r.UserId = @UserId)
+                  AND (@ApiId  IS NULL OR r.ApiId  = @ApiId)
                 GROUP BY o.Name
                 ORDER BY SUM(r.Amount) DESC";
 
@@ -96,7 +181,7 @@ namespace VIRENDRA.Controllers
                 ?? throw new ConfigurationErrorsException("sqlconn connection string is missing in Web.config");
 
             using (var c = new SqlConnection(cs))
-                return c.Query<OperatorwiseReportItem>(sql, new { Day = reportDate.Date }).ToList();
+                return c.Query<OperatorwiseReportItem>(sql, new { From = from, To = to, UserId = userId, ApiId = apiId }).ToList();
         }
     }
 }

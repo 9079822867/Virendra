@@ -73,6 +73,25 @@ namespace VIRENDRA.Data
                     });
         }
 
+        /// <summary>UserProfile.UserBalLock: wallet amount the user cannot spend (block limit).
+        /// SP_RechargeRequestValidation refuses a recharge when balance - lock &lt; debit.</summary>
+        public decimal GetBalanceLock(int userId)
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.ExecuteScalar<decimal?>(
+                    "SELECT TOP 1 UserBalLock FROM UserProfile WHERE UserId = @UserId", new { UserId = userId }) ?? 0m;
+        }
+
+        /// <summary>Admin-only (Add / Edit Member): never called from the user's own profile page.</summary>
+        public void SetBalanceLock(int userId, decimal amount, int byUserId)
+        {
+            using (var c = new SqlConnection(_conn))
+                c.Execute(@"
+                    UPDATE UserProfile SET UserBalLock = @Amount, UpdatedDate = GETDATE(), UpdatedById = @ById
+                    WHERE UserId = @UserId AND ISNULL(UserBalLock, 0) <> @Amount",
+                    new { UserId = userId, Amount = amount < 0 ? 0m : amount, ById = byUserId });
+        }
+
         public string GetPassword(int userId)
         {
             using (var c = new SqlConnection(_conn))

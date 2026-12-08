@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Web;
 using System.Web.Mvc;
 using VIRENDRA.Data;
 using VIRENDRA.Infrastructure;
@@ -46,15 +48,19 @@ namespace VIRENDRA.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult Create(PortalNotification model)
+        public ActionResult Create(PortalNotification model, HttpPostedFileBase image)
         {
+            model.ImagePath = null;
             Validate(model);
+            string saved = SaveImage(image);
             if (!ModelState.IsValid)
             {
+                FileStore.TryDelete(PortalNotification.ImageFolder, saved);
                 PopulateLists();
                 return View("Form", model);
             }
 
+            model.ImagePath = saved;
             _repo.Create(Clean(model), CurrentUserId);
             TempData["SuccessMessage"] = "Notification \"" + model.Title + "\" published.";
             return RedirectToAction("Index");
@@ -73,18 +79,28 @@ namespace VIRENDRA.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult Edit(int id, PortalNotification model, bool resetReads = false)
+        public ActionResult Edit(int id, PortalNotification model, HttpPostedFileBase image,
+            bool resetReads = false, bool removeImage = false)
         {
-            if (_repo.GetById(id) == null) return HttpNotFound();
+            var existing = _repo.GetById(id);
+            if (existing == null) return HttpNotFound();
             model.Id = id;
+            model.ImagePath = existing.ImagePath;   // never taken from the form
 
             Validate(model);
+            string saved = SaveImage(image);
             if (!ModelState.IsValid)
             {
+                FileStore.TryDelete(PortalNotification.ImageFolder, saved);
                 PopulateLists();
                 return View("Form", model);
             }
 
+            if (saved != null || removeImage)
+            {
+                FileStore.TryDelete(PortalNotification.ImageFolder, existing.ImagePath);
+                model.ImagePath = saved;
+            }
             _repo.Update(Clean(model), CurrentUserId, resetReads);
             TempData["SuccessMessage"] = "Notification \"" + model.Title + "\" updated.";
             return RedirectToAction("Index");
@@ -110,6 +126,7 @@ namespace VIRENDRA.Controllers
             var n = _repo.GetById(id);
             if (n == null) return HttpNotFound();
             _repo.Delete(id);
+            FileStore.TryDelete(PortalNotification.ImageFolder, n.ImagePath);
             TempData["SuccessMessage"] = "\"" + n.Title + "\" deleted.";
             return RedirectToAction("Index");
         }
@@ -126,7 +143,12 @@ namespace VIRENDRA.Controllers
                 var all   = _repo.GetForUser(CurrentUserId, CurrentRoleId);
                 vm.Unread = all.Count(n => !n.IsRead);
                 vm.Items  = all.Take(6).ToList();
-                vm.Popups = all.Where(n => n.IsPopup && !n.IsRead).Take(3).ToList();
+                // Unread pop-ups show until closed; "every login" ones also show once per login session.
+                var shown = Session["NotifPopupsShown"] as HashSet<int> ?? new HashSet<int>();
+                vm.Popups = all.Where(n => n.IsPopup && (!n.IsRead || (n.ShowEveryLogin && !shown.Contains(n.Id))))
+                               .Take(3).ToList();
+                foreach (var n in vm.Popups.Where(p => p.ShowEveryLogin)) shown.Add(n.Id);
+                Session["NotifPopupsShown"] = shown;
             }
             catch
             {
@@ -178,6 +200,15 @@ namespace VIRENDRA.Controllers
                 ModelState.AddModelError("NotifyType", "Pick a type.");
             if (m.StartDate.HasValue && m.EndDate.HasValue && m.EndDate < m.StartDate)
                 ModelState.AddModelError("EndDate", "\"Show until\" must be after \"Show from\".");
+        }
+
+        // Optional banner/photo; a bad file adds a model error and returns null.
+        private string SaveImage(HttpPostedFileBase image)
+        {
+            if (image == null || image.ContentLength == 0) return null;
+            string name = FileStore.Save(image, PortalNotification.ImageFolder, FileStore.ImageExtensions, out string error);
+            if (name == null) ModelState.AddModelError("ImagePath", "Photo: " + error);
+            return name;
         }
 
         private static PortalNotification Clean(PortalNotification m)

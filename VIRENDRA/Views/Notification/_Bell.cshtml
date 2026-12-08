@@ -39,7 +39,7 @@
 @if (Model.Popups.Any())
 {
     <div class="modal fade" id="notifPopup" tabindex="-1" aria-labelledby="notifPopupTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered @(Model.Popups.Any(p => p.ImageUrl != null) ? "modal-lg" : "")">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="notifPopupTitle"><i class="fas fa-bullhorn me-2 text-accent"></i>Notice</h5>
@@ -48,12 +48,23 @@
                 <div class="modal-body d-flex flex-column gap-3">
                     @foreach (var n in Model.Popups)
                     {
-                        <div class="alert alert-@n.NotifyType mb-0 d-flex gap-2" data-id="@n.Id">
-                            <i class="fas @PortalNotification.TypeIcon(n.NotifyType) mt-1"></i>
-                            <div>
-                                <div class="fw-semibold">@n.Title</div>
-                                <div style="white-space:pre-line;">@n.Message</div>
-                            </div>
+                        <div class="alert alert-@n.NotifyType mb-0 @(n.ImageUrl == null ? "d-flex gap-2" : "p-2")" data-id="@n.Id">
+                            @if (n.ImageUrl != null)
+                            {
+                                <img src="@n.ImageUrl" alt="@n.Title" class="d-block w-100 mb-2" style="max-height:60vh;object-fit:contain;border-radius:6px;" />
+                                <div class="px-1">
+                                    <div class="fw-semibold"><i class="fas @PortalNotification.TypeIcon(n.NotifyType) me-1"></i>@n.Title</div>
+                                    <div style="white-space:pre-line;">@n.Message</div>
+                                </div>
+                            }
+                            else
+                            {
+                                <i class="fas @PortalNotification.TypeIcon(n.NotifyType) mt-1"></i>
+                                <div>
+                                    <div class="fw-semibold">@n.Title</div>
+                                    <div style="white-space:pre-line;">@n.Message</div>
+                                </div>
+                            }
                         </div>
                     }
                 </div>

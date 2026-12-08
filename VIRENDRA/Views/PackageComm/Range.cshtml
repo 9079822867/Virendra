@@ -1,0 +1,121 @@
+@model VIRENDRA.Models.PackageRangeViewModel
+@{
+    ViewBag.Title = "Range Margin - " + Model.Package.PackageName;
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18"><i class="fas fa-layer-group me-2 text-primary"></i>Range-wise Margin &middot; @Model.Package.PackageName</h4>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("Index", "PackageComm", new { packageId = Model.Package.Id })" class="btn btn-outline-info btn-sm"><i class="fas fa-percent me-1"></i>Operator commission</a>
+            <a href="@Url.Action("Index", "Package")" class="btn btn-light btn-sm"><i class="fas fa-arrow-left me-1"></i>Packages</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+    @if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+    <div class="alert alert-info small mb-3">
+        When a recharge amount falls inside a range below, that margin is used <b>instead of</b> the operator commission of this package.
+        A row for a specific operator wins over an "All operators" row; if two match, the narrower range wins.
+        Example: Jio, &#8377;1 &ndash; &#8377;199 &rarr; Commission 1% (while Jio's normal commission is 3%).
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <h6 class="mb-3">Add a range</h6>
+            @using (Html.BeginForm("AddRange", "PackageComm", new { packageId = Model.Package.Id }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-2 align-items-end">
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small mb-1" for="opId">Operator</label>
+                        <select name="opId" id="opId" class="form-select">
+                            <option value="">All operators</option>
+                            @foreach (var o in Model.Operators) { <option value="@o.Id">@o.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small mb-1" for="circleId">Circle</label>
+                        <select name="circleId" id="circleId" class="form-select">
+                            <option value="">All circles</option>
+                            @foreach (var c in Model.Circles) { <option value="@c.Id">@c.Name</option> }
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-1">
+                        <label class="form-label small mb-1" for="minVal">From &#8377;</label>
+                        <input type="number" name="minVal" id="minVal" class="form-control" min="1" step="1" required />
+                    </div>
+                    <div class="col-6 col-md-1">
+                        <label class="form-label small mb-1" for="maxVal">To &#8377;</label>
+                        <input type="number" name="maxVal" id="maxVal" class="form-control" min="1" step="1" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <label class="form-label small mb-1" for="amtTypeId">Type</label>
+                        <select name="amtTypeId" id="amtTypeId" class="form-select">
+                            <option value="5">Commission</option>
+                            <option value="4">Surcharge</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-1">
+                        <label class="form-label small mb-1" for="commTypeId">In</label>
+                        <select name="commTypeId" id="commTypeId" class="form-select">
+                            <option value="2">%</option>
+                            <option value="1">Flat &#8377;</option>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-1">
+                        <label class="form-label small mb-1" for="commAmt">Value</label>
+                        <input type="number" name="commAmt" id="commAmt" class="form-control" min="0" step="0.0001" required />
+                    </div>
+                    <div class="col-6 col-md-2">
+                        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-plus me-1"></i>Add range</button>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Operator</th>
+                            <th>Circle</th>
+                            <th class="text-end">From &#8377;</th>
+                            <th class="text-end">To &#8377;</th>
+                            <th>Margin</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Rows.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">No ranges yet: the operator commission applies to every amount.</td></tr>
+                        }
+                        @foreach (var r in Model.Rows)
+                        {
+                            <tr>
+                                <td>@(r.OperatorName ?? "All operators")</td>
+                                <td>@(r.CircleName ?? "All circles")</td>
+                                <td class="text-end">@r.MinVal</td>
+                                <td class="text-end">@r.MaxVal</td>
+                                <td><span class="badge @(r.AmtTypeId == 4 ? "text-bg-danger" : "text-bg-success")">@r.MarginText</span></td>
+                                <td class="text-end">
+                                    @using (Html.BeginForm("DeleteRange", "PackageComm", new { packageId = Model.Package.Id, id = r.Id }, FormMethod.Post, new { onsubmit = "return confirm('Remove this range?');" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Remove"><i class="fas fa-trash"></i></button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

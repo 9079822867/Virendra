@@ -264,6 +264,15 @@
                                                     data-id="@w.Id" title="Approve">
                                                 <i class="fas fa-check"></i>
                                             </button>
+                                            if ((w.UserOutstanding ?? 0) > 0)
+                                            {
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-primary btn-clearcredit"
+                                                        data-id="@w.Id" data-due="@((w.UserOutstanding ?? 0).ToString("0.00"))"
+                                                        title="Credit clear: reduce the user's outstanding (@((w.UserOutstanding ?? 0).ToString("0.00"))) instead of adding balance">
+                                                    <i class="fas fa-hand-holding-usd"></i>
+                                                </button>
+                                            }
                                             <button type="button"
                                                     class="btn btn-sm btn-outline-warning btn-reject"
                                                     data-id="@w.Id" title="Reject">
@@ -350,6 +359,28 @@
                            .css('background','#4CAF50')
                            .html('<i class="fas fa-check me-1"></i>Approved');
                         row.find('.btn-approve, .btn-reject').remove();
+                        showAlert('success', res.message);
+                    } else {
+                        showAlert('danger', res.message);
+                    }
+                });
+            });
+
+            // Credit clear: approve the request against the user's outstanding (no wallet credit)
+            $(document).on('click', '.btn-clearcredit', function () {
+                var id  = $(this).data('id');
+                var due = $(this).data('due');
+                var row = $(this).closest('tr');
+                if (!confirm('Use this payment to clear the user\'s credit?\n\nOutstanding now: ' + due +
+                             '\nThe outstanding goes down by the request amount. Wallet balance is NOT increased.')) return;
+
+                $.post('@Url.Action("ClearCredit","Wallet")', { id: id }, function (res) {
+                    if (res.success) {
+                        row.find('.badge').removeClass()
+                           .addClass('badge')
+                           .css('background','#4CAF50')
+                           .html('<i class="fas fa-check me-1"></i>Approved (credit clear)');
+                        row.find('.btn-approve, .btn-reject, .btn-clearcredit').remove();
                         showAlert('success', res.message);
                     } else {
                         showAlert('danger', res.message);

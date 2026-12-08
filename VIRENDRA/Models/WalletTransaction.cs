@@ -35,6 +35,7 @@ namespace VIRENDRA.Models
         public string    BankAccountName { get; set; }  // JOIN-populated
         public DateTime? PaymentDate  { get; set; }
         public int?      ParentUserID { get; set; }
+        public decimal?  UserOutstanding { get; set; }   // JOIN-populated: user's credit (udhaar) still due
         public string    WalletSID    { get; set; }
         public string    GoogleResponse { get; set; }
 

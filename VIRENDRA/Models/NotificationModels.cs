@@ -35,6 +35,17 @@ namespace VIRENDRA.Models
         [Display(Name = "Scrolling ticker (marquee)")]
         public bool IsMarquee { get; set; }
 
+        [Display(Name = "Show the pop-up on every login")]
+        public bool ShowEveryLogin { get; set; }
+
+        /// <summary>Banner / photo file name under ~/Uploads/Notifications (null = none).</summary>
+        public string ImagePath { get; set; }
+
+        public const string ImageFolder = "~/Uploads/Notifications";
+
+        public string ImageUrl => string.IsNullOrEmpty(ImagePath) ? null
+            : System.Web.VirtualPathUtility.ToAbsolute(ImageFolder + "/" + ImagePath);
+
         [Display(Name = "Active")]
         public bool IsActive { get; set; } = true;
 

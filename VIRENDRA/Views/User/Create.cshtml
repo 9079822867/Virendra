@@ -65,6 +65,15 @@
                         @Html.ValidationMessageFor(model => model.UserOutStandingBal, "", new { @class = "text-danger" })
                     </div>
                     <div class="col-md-6">
+                        @Html.LabelFor(model => model.BalanceLock, "Block Limit (Balance Lock)", new { @class = "form-label" })
+                        <div class="input-group">
+                            <span class="input-group-text">&#8377;</span>
+                            @Html.TextBoxFor(model => model.BalanceLock, new { @class = "form-control", type = "number", step = "0.01", min = "0" })
+                        </div>
+                        <div class="form-text">This much wallet balance stays blocked: recharges can only use the balance above it. 0 = no block.</div>
+                        @Html.ValidationMessageFor(model => model.BalanceLock, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-6">
                         @Html.LabelFor(model => model.LoginIP, "API IP Address", new { @class = "form-label" })
                         @Html.TextBoxFor(model => model.LoginIP, new { @class = "form-control font-monospace", maxlength = "50", placeholder = "Comma-separated IPs, or * for any IP" })
                         @Html.ValidationMessageFor(model => model.LoginIP, "", new { @class = "text-danger" })

@@ -26,6 +26,14 @@ namespace VIRENDRA.Data
             int? vendorId, int? urlTypeId, string searchText, int maxRows, int? userId = null);
         List<LookupItem> GetVendorLookup();
 
+        /// <summary>Vendor callback hits (RequestResponse Remark CallBack / CallBack-Ignored), newest first.</summary>
+        List<CallbackReportItem> GetCallbackReport(DateTime fromDate, DateTime toDate, int? vendorId,
+            string result, int? statusId, string searchText, int maxRows, int? userId = null);
+
+        /// <summary>Manual status changes: the 'Manual' log rows plus older ones found in Recharge.StatusMsg.</summary>
+        List<ManualStatusReportItem> GetManualStatusReport(DateTime fromDate, DateTime toDate, int? vendorId,
+            int? statusId, string searchText, int? userId = null);
+
         /// <summary>Every recharge still Pending (StatusId 3), oldest first.</summary>
         List<RechargeHistoryItem> GetProcessingRecharges(int? vendorId, string searchText, int? userId = null);
         List<LookupItem> GetUrlTypeLookup();

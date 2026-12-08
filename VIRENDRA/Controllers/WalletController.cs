@@ -268,6 +268,27 @@ namespace VIRENDRA.Controllers
             }
         }
 
+        // Credit clear: the request pays back the user's credit (outstanding) instead of adding balance.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public JsonResult ClearCredit(int id)
+        {
+            try
+            {
+                int userId = (int)(Session["UserId"] ?? 0);
+                var (ok, error) = _walletRepo.ClearCredit(id, userId);
+                return Json(ok
+                    ? new { success = true,  message = "Request approved as credit clear: the user's outstanding was reduced (wallet balance unchanged)." }
+                    : new { success = false, message = error });
+            }
+            catch (Exception ex)
+            {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Wallet/ClearCredit");
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public JsonResult Reject(int id)

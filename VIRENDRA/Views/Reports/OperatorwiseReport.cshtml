@@ -21,41 +21,90 @@
         </div>
 
         <form class="report-filter" method="get" action="@Url.Action("OperatorwiseReport", "Reports")">
-            <div class="row g-3 align-items-center">
-                <div class="col-md-4">
-                    <input type="date" name="reportDate" class="form-control" value="@Model.ReportDate.ToString("yyyy-MM-dd")" />
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">From</label>
+                    <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
                 </div>
-                <div class="col-md-2">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">To</label>
+                    <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-3">
+                    <label class="form-label small mb-1">User</label>
+                    @Html.Partial("_UserFilter", new ViewDataDictionary { { "UserOptions", Model.Users }, { "UserSelected", Model.UserId }, { "UserFilterBare", true } })
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">Vendor</label>
+                    <select name="apiId" class="form-select">
+                        <option value="">All vendors</option>
+                        @foreach (var v in Model.Vendors)
+                        {
+                            <option value="@v.Id" selected="@(Model.ApiId == v.Id)">@v.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-3 col-md-1">
                     <button type="submit" class="btn btn-report-search w-100">Search</button>
                 </div>
-                <div class="col-md-2">
+                <div class="col-3 col-md-1">
                     <a href="@Url.Action("OperatorwiseReport", "Reports")" class="btn btn-report-reset w-100">Reset</a>
                 </div>
             </div>
         </form>
 
-        <hr class="report-divider" />
+        @{ var T = Model.Total; }
+        <div class="row g-2 my-3 op-summary">
+            <div class="col-6 col-md"><div class="op-tile"><span>Total</span><b>@T.Count</b><small>&#8377; @T.Amount.ToString("0.00")</small></div></div>
+            <div class="col-6 col-md"><div class="op-tile ok"><span>Success</span><b>@T.SuccessCount</b><small>&#8377; @T.SuccessAmount.ToString("0.00")</small></div></div>
+            <div class="col-6 col-md"><div class="op-tile bad"><span>Failed / Refund</span><b>@T.FailedCount</b><small>&#8377; @T.FailedAmount.ToString("0.00")</small></div></div>
+            <div class="col-6 col-md"><div class="op-tile wait"><span>Processing</span><b>@T.ProcessingCount</b><small>&#8377; @T.ProcessingAmount.ToString("0.00")</small></div></div>
+            <div class="col-6 col-md"><div class="op-tile hold"><span>Hold</span><b>@T.HoldCount</b><small>&#8377; @T.HoldAmount.ToString("0.00")</small></div></div>
+            <div class="col-6 col-md"><div class="op-tile"><span>Commission / Surcharge</span><b class="text-success">&#8377; @T.Commission.ToString("0.00")</b><small class="text-danger">&#8377; @T.Surcharge.ToString("0.00") surcharge</small></div></div>
+        </div>
 
         <div class="table-responsive report-table-wrap">
             <table class="table report-table mb-0">
                 <thead>
                     <tr>
-                        <th>Sr.No</th>
-                        <th>Operator</th>
-                        <th>Count</th>
-                        <th class="text-end">Amount</th>
-                        <th class="text-end">Commission</th>
-                        <th class="text-end">Surcharge</th>
+                        <th rowspan="2">Sr.No</th>
+                        <th rowspan="2">Operator</th>
+                        <th colspan="2" class="text-center">Total</th>
+                        <th colspan="2" class="text-center text-success">Success</th>
+                        <th colspan="2" class="text-center text-danger">Failed</th>
+                        <th colspan="2" class="text-center text-primary">Processing</th>
+                        <th colspan="2" class="text-center text-warning">Hold</th>
+                        <th rowspan="2" class="text-end">Commission</th>
+                        <th rowspan="2" class="text-end">Surcharge</th>
+                    </tr>
+                    <tr>
+                        @for (int k = 0; k < 5; k++)
+                        {
+                            <th class="text-end">Cnt</th>
+                            <th class="text-end">Amount</th>
+                        }
                     </tr>
                 </thead>
                 <tbody>
+                    @if (!Model.Items.Any())
+                    {
+                        <tr><td colspan="14" class="text-center text-muted py-4">No recharges in this range.</td></tr>
+                    }
                     @foreach (var item in Model.Items)
                     {
                         <tr>
                             <td>@item.SrNo</td>
                             <td>@item.Operator</td>
-                            <td>@item.Count</td>
+                            <td class="text-end">@item.Count</td>
                             <td class="text-end">@item.Amount.ToString("0.00")</td>
+                            <td class="text-end">@item.SuccessCount</td>
+                            <td class="text-end">@item.SuccessAmount.ToString("0.00")</td>
+                            <td class="text-end">@item.FailedCount</td>
+                            <td class="text-end">@item.FailedAmount.ToString("0.00")</td>
+                            <td class="text-end">@item.ProcessingCount</td>
+                            <td class="text-end">@item.ProcessingAmount.ToString("0.00")</td>
+                            <td class="text-end">@item.HoldCount</td>
+                            <td class="text-end">@item.HoldAmount.ToString("0.00")</td>
                             <td class="text-end">@item.Commission.ToString("0.00")</td>
                             <td class="text-end">@item.Surcharge.ToString("0.00")</td>
                         </tr>
@@ -63,15 +112,24 @@
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td colspan="2" class="text-success fw-semibold">Row Count @Model.Items.Count</td>
-                        <td>@Model.TotalCount</td>
-                        <td class="text-end">&#8377; @Model.TotalAmount.ToString("0.00")</td>
-                        <td class="text-end text-success">&#8377; @Model.TotalCommission.ToString("0.00")</td>
-                        <td class="text-end text-danger">&#8377; @Model.TotalSurcharge.ToString("0.00")</td>
+                        <td colspan="2" class="fw-semibold">Total (@Model.Items.Count operators)</td>
+                        <td class="text-end">@T.Count</td>
+                        <td class="text-end">@T.Amount.ToString("0.00")</td>
+                        <td class="text-end">@T.SuccessCount</td>
+                        <td class="text-end">@T.SuccessAmount.ToString("0.00")</td>
+                        <td class="text-end">@T.FailedCount</td>
+                        <td class="text-end">@T.FailedAmount.ToString("0.00")</td>
+                        <td class="text-end">@T.ProcessingCount</td>
+                        <td class="text-end">@T.ProcessingAmount.ToString("0.00")</td>
+                        <td class="text-end">@T.HoldCount</td>
+                        <td class="text-end">@T.HoldAmount.ToString("0.00")</td>
+                        <td class="text-end text-success">@T.Commission.ToString("0.00")</td>
+                        <td class="text-end text-danger">@T.Surcharge.ToString("0.00")</td>
                     </tr>
                 </tfoot>
             </table>
         </div>
+        <p class="small text-muted mt-2">Failed includes refunded recharges. Commission and surcharge are counted on successful recharges only.</p>
     </div>
 </div>
 
@@ -124,6 +182,25 @@
         background: var(--surface);
         font-size: 15px;
     }
+
+    .op-tile {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .op-tile span { font-size: 12px; color: var(--muted, #6b7280); }
+    .op-tile b { font-size: 20px; }
+    .op-tile small { font-size: 12px; }
+    .op-tile.ok { border-left: 4px solid #16a34a; }
+    .op-tile.bad { border-left: 4px solid #dc2626; }
+    .op-tile.wait { border-left: 4px solid #2563eb; }
+    .op-tile.hold { border-left: 4px solid #d97706; }
+
+    .report-table { font-size: 14px !important; white-space: nowrap; }
 
     .report-table th {
         padding: 16px 14px;

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace VIRENDRA.Models
 {
@@ -83,20 +84,33 @@ namespace VIRENDRA.Models
 
     public class OperatorwiseReportViewModel
     {
-        public DateTime ReportDate { get; set; }
-        public List<OperatorwiseReportItem> Items { get; set; }
-        public int TotalCount { get; set; }
-        public decimal TotalAmount { get; set; }
-        public decimal TotalCommission { get; set; }
-        public decimal TotalSurcharge { get; set; }
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        public int? UserId { get; set; }
+        public int? ApiId { get; set; }
+        public List<LookupOption> Users { get; set; } = new List<LookupOption>();
+        public List<LookupOption> Vendors { get; set; } = new List<LookupOption>();
+        public List<OperatorwiseReportItem> Items { get; set; } = new List<OperatorwiseReportItem>();
+        public OperatorwiseReportItem Total { get; set; } = new OperatorwiseReportItem();
     }
 
+    // One operator's recharges in the range, split by status.
+    // Failed includes Refund (4); Processing = Pending (3); Hold = 5.
+    // Commission / Surcharge are counted on successful recharges only.
     public class OperatorwiseReportItem
     {
         public int SrNo { get; set; }
         public string Operator { get; set; }
         public int Count { get; set; }
         public decimal Amount { get; set; }
+        public int SuccessCount { get; set; }
+        public decimal SuccessAmount { get; set; }
+        public int FailedCount { get; set; }
+        public decimal FailedAmount { get; set; }
+        public int ProcessingCount { get; set; }
+        public decimal ProcessingAmount { get; set; }
+        public int HoldCount { get; set; }
+        public decimal HoldAmount { get; set; }
         public decimal Commission { get; set; }
         public decimal Surcharge { get; set; }
     }
@@ -186,6 +200,70 @@ namespace VIRENDRA.Models
         public string SearchText { get; set; }
         public int MaxRows { get; set; }
         public List<RequestResponseReportItem> Items { get; set; } = new List<RequestResponseReportItem>();
+    }
+
+    // One vendor callback hit (RequestResponse rows with Remark 'CallBack' / 'CallBack-Ignored')
+    public class CallbackReportItem
+    {
+        public long Id { get; set; }
+        public long? RecId { get; set; }
+        public DateTime? AddedDate { get; set; }
+        public string Remark { get; set; }          // CallBack = applied, CallBack-Ignored = not applied
+        public string RefId { get; set; }
+        public string UserName { get; set; }
+        public string CustomerNo { get; set; }
+        public string UserTxnId { get; set; }
+        public string VendorName { get; set; }
+        public string Operator { get; set; }
+        public decimal? Amount { get; set; }
+        public int? StatusId { get; set; }          // recharge's status now
+        public string RawText { get; set; }         // what the vendor sent
+        public string DecisionLog { get; set; }     // what we did with it
+        public bool Applied => string.Equals(Remark, "CallBack", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public class CallbackReportViewModel
+    {
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        public int? VendorId { get; set; }
+        public string Result { get; set; }          // "", applied, ignored
+        public int? StatusId { get; set; }
+        public string SearchText { get; set; }
+        public int MaxRows { get; set; }
+        public List<CallbackReportItem> Items { get; set; } = new List<CallbackReportItem>();
+    }
+
+    // One manual status change. Source "Log" = RequestResponse row (Remark 'Manual');
+    // "Status msg" = older change found only in Recharge.StatusMsg (before the log existed).
+    public class ManualStatusReportItem
+    {
+        public string Source { get; set; }
+        public DateTime? ChangedAt { get; set; }
+        public long RecId { get; set; }
+        public string UserName { get; set; }
+        public string CustomerNo { get; set; }
+        public string Operator { get; set; }
+        public string VendorName { get; set; }
+        public decimal Amount { get; set; }
+        public int StatusId { get; set; }           // recharge's status now
+        public string Change { get; set; }          // e.g. "Hold → Success"
+        public string ChangedBy { get; set; }
+        public string Note { get; set; }
+    }
+
+    public class ManualStatusReportViewModel
+    {
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        public int? VendorId { get; set; }
+        public int? StatusId { get; set; }
+        public string SearchText { get; set; }
+        public List<ManualStatusReportItem> Items { get; set; } = new List<ManualStatusReportItem>();
+        public int SuccessCount => Items.Count(i => i.StatusId == 1);
+        public int FailedCount => Items.Count(i => i.StatusId == 2 || i.StatusId == 4);
+        public decimal SuccessAmount => Items.Where(i => i.StatusId == 1).Sum(i => i.Amount);
+        public decimal FailedAmount => Items.Where(i => i.StatusId == 2 || i.StatusId == 4).Sum(i => i.Amount);
     }
 
     public class TransactionHistoryViewModel

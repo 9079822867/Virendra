@@ -53,6 +53,9 @@
                                     <a href="@Url.Action("Index", "PackageComm", new { packageId = p.Id })" class="btn btn-sm btn-outline-info">
                                         <i class="fas fa-percent"></i> Set Commission
                                     </a>
+                                    <a href="@Url.Action("Range", "PackageComm", new { packageId = p.Id })" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-layer-group"></i> Range Margin
+                                    </a>
                                 </td>
                                 <td class="text-end">
                                     <a href="@Url.Action("Edit", new { id = p.Id })" class="btn btn-sm btn-primary">Edit</a>
