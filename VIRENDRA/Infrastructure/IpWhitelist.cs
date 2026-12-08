@@ -41,6 +41,50 @@ namespace VIRENDRA.Infrastructure
             return null;
         }
 
+        // ── Lists that may also hold CIDR ranges (vendor callback IPs) ───────
+
+        /// <summary>
+        /// Cleans "1.2.3.4, 10.0.0.0/24" into "1.2.3.4,10.0.0.0/24". Empty is allowed (= no restriction).
+        /// Returns an error message, or null when valid.
+        /// </summary>
+        public static string NormalizeRanges(string input, int maxLength, out string normalized)
+        {
+            var items = Parse(input);
+            normalized = items.Count == 0 ? null : string.Join(",", items);
+
+            var bad = items.Where(s => !IsIpOrCidr(s)).ToList();
+            if (bad.Any()) return "Not a valid IP address or range: " + string.Join(", ", bad);
+            if (normalized != null && normalized.Length > maxLength)
+                return "The list can be at most " + maxLength + " characters.";
+            return null;
+        }
+
+        /// <summary>True when the list is empty or the IP matches one of its addresses / CIDR ranges.</summary>
+        public static bool AllowsRange(string list, string clientIp)
+        {
+            var items = Parse(list);
+            if (items.Count == 0) return true;
+            if (!IPAddress.TryParse((clientIp ?? string.Empty).Trim(), out IPAddress client)) return false;
+            if (client.IsIPv4MappedToIPv6) client = client.MapToIPv4();
+
+            return items.Where(IsIpOrCidr).Any(s =>
+            {
+                if (s.Contains("/")) return ClientAddress.InRange(client, s);
+                IPAddress allowed = IPAddress.Parse(s);
+                if (allowed.IsIPv4MappedToIPv6) allowed = allowed.MapToIPv4();
+                return allowed.Equals(client);
+            });
+        }
+
+        private static bool IsIpOrCidr(string s)
+        {
+            string[] parts = s.Split('/');
+            if (parts.Length > 2 || !IPAddress.TryParse(parts[0], out IPAddress ip)) return false;
+            if (parts.Length == 1) return true;
+            int max = ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? 128 : 32;
+            return int.TryParse(parts[1], out int bits) && bits >= 0 && bits <= max;
+        }
+
         public static bool Allows(string list, string clientIp)
         {
             var ips = Parse(list);

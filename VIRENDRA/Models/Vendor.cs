@@ -29,6 +29,10 @@ namespace VIRENDRA.Models
         public int?    ApiTypeId         { get; set; }
         public string  CallbackId        { get; set; }
 
+        // Comma-separated IPs / CIDR ranges allowed to call our callback URL (empty = any)
+        [StringLength(500)]
+        public string  CallbackIPs       { get; set; }
+
         public List<ApiUrl> ApiUrls { get; set; } = new List<ApiUrl>();
     }
 

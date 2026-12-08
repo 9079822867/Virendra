@@ -127,6 +127,7 @@ namespace VIRENDRA.Data
     {
         public int    ApiId   { get; set; }
         public string ApiName { get; set; }
+        public string CallbackIPs { get; set; }   // allowed caller IPs / CIDR, empty = any
         public int?   UrlId   { get; set; }
         public string ResType { get; set; }
     }

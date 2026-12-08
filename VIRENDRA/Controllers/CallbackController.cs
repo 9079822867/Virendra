@@ -12,6 +12,7 @@ using System.Web.Http;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using VIRENDRA.Data;
+using VIRENDRA.Infrastructure;
 using VIRENDRA.Models;
 
 namespace VIRENDRA.Controllers
@@ -80,6 +81,16 @@ namespace VIRENDRA.Controllers
                     return Text("failed");
                 }
 
+                // Vendor > Edit > Callback allowed IPs: anyone else is ignored (logged as CallBack-Ignored)
+                string callerIp = ClientAddress.Current();
+                bool ipListed   = !string.IsNullOrWhiteSpace(api.CallbackIPs);
+                if (!IpWhitelist.AllowsRange(api.CallbackIPs, callerIp))
+                {
+                    log.AppendFormat("caller IP {0} not in callback whitelist", callerIp);
+                    return Text("failed");
+                }
+                log.AppendFormat("ip={0}, ", callerIp);
+
                 var fields   = ReadFields(Request.RequestUri.Query, body);
                 string opRef = First(fields, OperatorRefKeys);
                 string msg   = First(fields, MessageKeys);
@@ -112,7 +123,7 @@ namespace VIRENDRA.Controllers
                 string apiTxnId = First(fields, ApiTxnKeys);
                 log.AppendFormat("rec={0}, rcStatus={1}, cbStatus={2}", rc.RecId, rc.StatusId, status);
 
-                if (!CanApply(rc.StatusId, status, log))
+                if (!CanApply(rc.StatusId, status, ipListed, log))
                     return Text("success");   // acknowledged, nothing to change
 
                 string statusMsg = Truncate(string.IsNullOrWhiteSpace(msg) ? "CallBack" : msg, 200);
@@ -129,6 +140,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Code, "Callback/RecCallback");
                 log.Append(" | error: ").Append(ex.GetBaseException().Message);
                 return Text("failed");
             }
@@ -148,7 +160,7 @@ namespace VIRENDRA.Controllers
         // ── Status rules ─────────────────────────────────────────────────────
         // usp_UpdateRechargeStatus (StatusWithCheck) handles refund / re-debit itself;
         // here we only decide which vendor transitions we trust.
-        private static bool CanApply(int current, int incoming, StringBuilder log)
+        private static bool CanApply(int current, int incoming, bool ipListed, StringBuilder log)
         {
             if (incoming != RechargeStatusCodes.SUCCESS && incoming != RechargeStatusCodes.FAILED)
             {
@@ -169,6 +181,13 @@ namespace VIRENDRA.Controllers
             {
                 // Would debit the user again after they were refunded — leave to admin
                 log.Append(", already failed/refunded — manual review");
+                return false;
+            }
+            if (current == RechargeStatusCodes.SUCCESS && !ipListed)
+            {
+                // Success → Failed refunds the user. Without a callback IP whitelist anyone who learns
+                // the callback URL could trigger that, so leave reversals to admin.
+                log.Append(", success→failed needs a callback IP whitelist — manual review");
                 return false;
             }
             return true;   // processing → success/failed, success → failed (vendor reversal)

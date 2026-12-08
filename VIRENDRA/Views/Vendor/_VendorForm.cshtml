@@ -105,6 +105,12 @@
                         @Html.TextAreaFor(m => m.VendorNote, 2, 0, new { @class = "form-control", placeholder = "Optional note about this vendor", maxlength = "500" })
                         @Html.ValidationMessageFor(m => m.VendorNote, "", new { @class = "text-danger small" })
                     </div>
+                    <div class="col-12">
+                        <label class="form-label" for="CallbackIPs">Callback allowed IPs</label>
+                        @Html.TextBoxFor(m => m.CallbackIPs, new { @class = "form-control", placeholder = "e.g. 103.21.10.5, 45.64.12.0/24", maxlength = "500", autocomplete = "off" })
+                        <div class="vx-hint">Only these IPs may send status callbacks. Leave empty to accept any IP; then a callback can't turn a Success into Failed (no automatic refund).</div>
+                        @Html.ValidationMessageFor(m => m.CallbackIPs, "", new { @class = "text-danger small" })
+                    </div>
                 </div>
 
                 <div class="row g-3 mt-1">

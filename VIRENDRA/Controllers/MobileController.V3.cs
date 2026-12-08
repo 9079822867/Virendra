@@ -11,6 +11,7 @@ using Dapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using VIRENDRA.Data;
+using VIRENDRA.Infrastructure;
 using VIRENDRA.Models;
 using VIRENDRA.Services;
 
@@ -381,13 +382,31 @@ namespace VIRENDRA.Controllers
                 return null;
             }
 
+            // Brute-force guard: too many bad keys from this IP
+            string ip = ClientIp();
+            TimeSpan? wait = LoginRateLimiter.BlockedFor(LoginRateLimiter.ApiIp, ip);
+            if (wait != null)
+            {
+                error = V3Message(LoginRateLimiter.Message(wait.Value), (HttpStatusCode)429);
+                return null;
+            }
+
             // The key must match exactly one user
             var ids = WithDb(c => c.Query<int>(
                 "SELECT TOP 2 Id FROM [User] WHERE TokenAPI = @Key", new { Key = key.Trim() }).ToList());
             User user = ids.Count == 1 ? _userRepo.GetUserById(ids[0]) : null;
 
             string err = null;
-            if (user == null || user.IsDeleted)          err = "Invalid API key.";
+            if (user == null || user.IsDeleted)
+            {
+                TimeSpan? blocked = LoginRateLimiter.Hit(LoginRateLimiter.ApiIp, ip);
+                if (blocked != null)
+                {
+                    error = V3Message(LoginRateLimiter.Message(blocked.Value), (HttpStatusCode)429);
+                    return null;
+                }
+                err = "Invalid API key.";
+            }
             else if (!user.IsActive || user.IsLocked)    err = "Account is not active.";
             else if (!IpOk(user))                        err = "IP address not allowed.";
             else if (KycBlocked(user))                   err = "KYC approval pending.";

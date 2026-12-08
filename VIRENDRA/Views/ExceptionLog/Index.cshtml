@@ -1,0 +1,178 @@
+@model VIRENDRA.Models.ExceptionLogPageViewModel
+@using VIRENDRA.Models
+@{
+    ViewBag.Title = "Exception Log";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var f = Model.Filter;
+    string backUrl = Request.RawUrl;
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Exception Log</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Setup</a></li>
+                <li class="breadcrumb-item active">Exception Log</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="badge rounded-pill text-bg-danger px-3 py-2">Open <strong>@Model.OpenCount</strong></span>
+        <span class="badge rounded-pill text-bg-warning px-3 py-2">Seen today <strong>@Model.TodayCount</strong></span>
+        <span class="badge rounded-pill text-bg-light border px-3 py-2">Showing <strong>@Model.Rows.Count</strong>@(Model.Rows.Count >= Model.MaxRows ? " (latest " + Model.MaxRows + ")" : "")</span>
+        @using (Html.BeginForm("Purge", "ExceptionLog", FormMethod.Post, new { @class = "ms-auto d-flex align-items-center gap-2", onsubmit = "return confirm('Permanently delete resolved errors not seen in the last ' + this.days.value + ' days? This cannot be undone.');" }))
+        {
+            @Html.AntiForgeryToken()
+            <span class="small text-muted">Delete resolved older than</span>
+            <select name="days" class="form-select form-select-sm" style="width:auto;">
+                <option value="7">7 days</option>
+                <option value="30" selected>30 days</option>
+                <option value="90">90 days</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash me-1"></i>Clean up</button>
+        }
+    </div>
+
+    <form class="history-filter" method="get" action="@Url.Action("Index")">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Status</label>
+                <select name="status" class="form-select">
+                    <option value="open" @(f.Status == "open" ? "selected" : "")>Open</option>
+                    <option value="resolved" @(f.Status == "resolved" ? "selected" : "")>Resolved</option>
+                    <option value="all" @(f.Status == "all" ? "selected" : "")>All</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">Source</label>
+                <select name="source" class="form-select">
+                    <option value="">All</option>
+                    @foreach (var s in ExceptionLogPageViewModel.Sources)
+                    {
+                        <option value="@s" @(f.Source == s ? "selected" : "")>@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">From</label>
+                <input type="date" name="fromDate" class="form-control" value="@(f.FromDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label class="form-label small mb-1">To</label>
+                <input type="date" name="toDate" class="form-control" value="@(f.ToDate?.ToString("yyyy-MM-dd"))" />
+            </div>
+            <div class="col-12 col-md-4">
+                <label class="form-label small mb-1">User</label>
+                @Html.Partial("_UserFilter", new ViewDataDictionary { { "UserOptions", Model.Users }, { "UserSelected", f.UserId }, { "UserFilterBare", true } })
+            </div>
+            <div class="col-12 col-md-6">
+                <input type="text" name="searchText" class="form-control" value="@f.Search" placeholder="Message, error type, URL, page or #Id" />
+            </div>
+            <div class="col-6 col-md-3">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-6 col-md-3">
+                <a href="@Url.Action("Index")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    @using (Html.BeginForm("Resolve", "ExceptionLog", FormMethod.Post, new { id = "exBulk" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@backUrl" />
+        <input type="hidden" name="resolved" value="@(f.Status == "resolved" ? "false" : "true")" />
+
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <button type="submit" class="btn btn-sm @(f.Status == "resolved" ? "btn-outline-secondary" : "btn-success")" id="exBulkBtn" disabled>
+                <i class="fas @(f.Status == "resolved" ? "fa-rotate-left" : "fa-check") me-1"></i>
+                @(f.Status == "resolved" ? "Reopen selected" : "Mark selected resolved")
+            </button>
+            <span class="small text-muted" id="exBulkCount"></span>
+        </div>
+
+        <div class="table-responsive history-table-wrap">
+            <table class="table history-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th style="width:32px;"><input type="checkbox" class="form-check-input" id="exAll" title="Select all" /></th>
+                        <th>#</th>
+                        <th style="min-width:320px;">Error</th>
+                        <th>Source</th>
+                        <th>Page / URL</th>
+                        <th>User</th>
+                        <th class="text-end">Times</th>
+                        <th>Last seen</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Rows.Any())
+                    {
+                        <tr><td colspan="10" class="text-center text-muted py-4"><i class="fas fa-circle-check text-success me-1"></i>No errors found for this filter.</td></tr>
+                    }
+                    @foreach (var r in Model.Rows)
+                    {
+                        string srcCls = r.Source == "Web" ? "primary" : r.Source == "Api" ? "info" : r.Source == "App" ? "warning" : "secondary";
+                        <tr>
+                            <td><input type="checkbox" class="form-check-input ex-pick" name="ids" value="@r.Id" /></td>
+                            <td>@r.Id</td>
+                            <td>
+                                <a href="@Url.Action("Details", new { id = r.Id })" class="fw-semibold text-decoration-none" title="@r.ExceptionType">@r.ShortType</a>
+                                <div class="text-muted small text-truncate" style="max-width:420px;" title="@r.Message">@r.Message</div>
+                            </td>
+                            <td><span class="badge text-bg-@srcCls">@r.Source</span></td>
+                            <td class="small">
+                                @if (!string.IsNullOrEmpty(r.Context)) { <div class="fw-semibold">@r.Context</div> }
+                                <div class="text-muted text-truncate" style="max-width:240px;" title="@r.Url">@(r.HttpMethod) @r.Url</div>
+                            </td>
+                            <td class="small">@(r.Username ?? "-")<br /><span class="text-muted">@r.IpAddress</span></td>
+                            <td class="text-end"><span class="badge rounded-pill @(r.Occurrences > 1 ? "text-bg-danger" : "text-bg-light border")">@r.Occurrences</span></td>
+                            <td class="small text-nowrap">@r.LastSeen.ToString("dd-MMM-yy HH:mm:ss")
+                                @if (r.Occurrences > 1) { <br /><span class="text-muted">first @r.FirstSeen.ToString("dd-MMM HH:mm")</span> }
+                            </td>
+                            <td>
+                                @if (r.IsResolved)
+                                {
+                                    <span class="badge text-bg-success" title="@(r.ResolvedBy) @(r.ResolvedDate?.ToString("dd-MMM-yy HH:mm"))">Resolved</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger">Open</span>
+                                }
+                            </td>
+                            <td class="text-end"><a href="@Url.Action("Details", new { id = r.Id })" class="btn btn-sm btn-outline-primary" title="Details"><i class="fas fa-eye"></i></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<script>
+    (function () {
+        var all = document.getElementById('exAll'), btn = document.getElementById('exBulkBtn'),
+            count = document.getElementById('exBulkCount');
+        function picks() { return Array.prototype.slice.call(document.querySelectorAll('.ex-pick')); }
+        function refresh() {
+            var n = picks().filter(function (c) { return c.checked; }).length;
+            btn.disabled = n === 0;
+            count.textContent = n ? n + ' selected' : '';
+        }
+        if (all) all.addEventListener('change', function () { picks().forEach(function (c) { c.checked = all.checked; }); refresh(); });
+        picks().forEach(function (c) { c.addEventListener('change', refresh); });
+    })();
+</script>

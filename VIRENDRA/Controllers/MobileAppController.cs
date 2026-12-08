@@ -13,6 +13,7 @@ using System.Web;
 using System.Web.Http;
 using Newtonsoft.Json;
 using VIRENDRA.Data;
+using VIRENDRA.Infrastructure;
 using VIRENDRA.Models;
 using VIRENDRA.Services;
 
@@ -45,7 +46,7 @@ namespace VIRENDRA.Controllers
     [VIRENDRA.Infrastructure.ApiActivityLog]
     public class MobileAppController : ApiController
     {
-        private const int  MAX_RETRY_COUNT    = 5;      // same as AuthController
+
         private const int  OTP_VALID_MINUTES  = 10;
         private const string KYC_ERROR   = "13";
         private const string KYC_MESSAGE = "KYC not approved. Please upload your KYC documents and wait for admin approval.";
@@ -81,25 +82,34 @@ namespace VIRENDRA.Controllers
 
             try
             {
-                User user = _userRepo.GetUserByUsername(ld.Name.Trim());
+                string ip       = ClientIp();
+                string username = ld.Name.Trim();
 
-                if (user == null || user.IsDeleted)
-                    return Reply(LoginFail("2", "Record Does not Exists"));
+                // Brute-force guard (shared with the web sign-in)
+                TimeSpan? wait = LoginRateLimiter.LoginBlocked(ip, username);
+                if (wait != null)
+                    return Reply(LoginFail("6", LoginRateLimiter.Message(wait.Value)));
+
+                User user = _userRepo.GetUserByUsername(username);
+
+                // Unknown user and wrong password get the same answer, so usernames can't be probed
+                if (user == null || user.IsDeleted || user.Password != ld.Pass)
+                {
+                    if (user != null && !user.IsDeleted) _userRepo.UpdateRetryCount(user.Id, user.RetryCount + 1);
+                    TimeSpan? blocked = LoginRateLimiter.LoginFailed(ip, username);
+                    return Reply(blocked != null
+                        ? LoginFail("6", LoginRateLimiter.Message(blocked.Value))
+                        : LoginFail("4", "Invalid username or password"));
+                }
+
+                // Account state is only revealed to someone who knows the password
                 if (user.IsLocked)
                     return Reply(LoginFail("3", "USER LOCKED. Please contact administrator."));
                 if (!user.IsActive)
                     return Reply(LoginFail("2", "USER INACTIVE. Please contact administrator."));
 
-                if (user.Password != ld.Pass)
-                {
-                    int retry = user.RetryCount + 1;
-                    _userRepo.UpdateRetryCount(user.Id, retry);
-
-                    string msg = retry >= MAX_RETRY_COUNT
-                        ? "Your account has been locked due to multiple failed login attempts."
-                        : "Invalid password. " + (MAX_RETRY_COUNT - retry) + " attempts remaining.";
-                    return Reply(LoginFail("4", msg));
-                }
+                LoginRateLimiter.LoginSucceeded(username);
+                if (user.RetryCount > 0) _userRepo.UpdateRetryCount(user.Id, 0);
 
                 string token = Guid.NewGuid().ToString("N");
                 // One session per device: other devices stay signed in (Web.config AppMaxDevices caps it)
@@ -129,8 +139,9 @@ namespace VIRENDRA.Controllers
                     KYCSTATUS    = kycOk ? "Approved" : kyc.OverallStatus
                 });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/Login");
                 return Reply(LoginFail("5", "Unexpected error"));
             }
         }
@@ -165,8 +176,9 @@ namespace VIRENDRA.Controllers
                 _appRepo.UpdatePassword(user.Id, req.Password);
                 return Reply(Signup("0", "1", "Password Change has been successfully"));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/ChangePass");
                 return Reply(Signup("5", "3", "Unexpected error"));
             }
         }
@@ -202,13 +214,23 @@ namespace VIRENDRA.Controllers
 
             try
             {
+                // Guessing OTPs counts against the same per-IP sign-in limit
+                string ip = ClientIp();
+                TimeSpan? wait = LoginRateLimiter.BlockedFor(LoginRateLimiter.LoginIp, ip);
+                if (wait != null)
+                    return Reply(Signup("6", "3", LoginRateLimiter.Message(wait.Value)));
+
                 User user = _userRepo.GetUserByUsername(req.Mobileno.Trim());
                 if (user == null || user.IsDeleted || !user.IsActive)
-                    return Reply(Signup("4", "3", "Try Again !!"));
+                {
+                    LoginRateLimiter.Hit(LoginRateLimiter.LoginIp, ip);
+                    return Reply(Signup("3", "3", "Sorry OTP is InValid !!"));
+                }
 
                 if (string.IsNullOrEmpty(user.OTP) || !OtpMatches(user.OTP, req.OTP.Trim()))
                 {
                     if (!string.IsNullOrEmpty(user.OTP)) _appRepo.RecordOtpFailure(user.Id);
+                    LoginRateLimiter.Hit(LoginRateLimiter.LoginIp, ip);
                     return Reply(Signup("3", "3", "Sorry OTP is InValid !!"));
                 }
 
@@ -220,8 +242,9 @@ namespace VIRENDRA.Controllers
                 _appRepo.UpdatePassword(user.Id, req.Password);
                 return Reply(Signup("0", "1", "Password has been successfully changed"));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/ForgetPass");
                 return Reply(Signup("5", "3", "Unexpected error"));
             }
         }
@@ -230,6 +253,15 @@ namespace VIRENDRA.Controllers
         {
             try
             {
+                // Limit OTP sends (SMS cost / flooding a number): per username and per IP
+                string ip = ClientIp();
+                TimeSpan? wait = LoginRateLimiter.BlockedFor(LoginRateLimiter.OtpIp, ip)
+                              ?? LoginRateLimiter.BlockedFor(LoginRateLimiter.OtpUser, username);
+                if (wait != null)
+                    return Signup("6", "3", LoginRateLimiter.Message(wait.Value));
+                LoginRateLimiter.Hit(LoginRateLimiter.OtpIp, ip);
+                LoginRateLimiter.Hit(LoginRateLimiter.OtpUser, username);
+
                 User user = _userRepo.GetUserByUsername(username);
 
                 // Same reply whether or not the user exists, so usernames can't be probed
@@ -245,8 +277,9 @@ namespace VIRENDRA.Controllers
 
                 return reply;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/SendForgotOtp");
                 return Signup("5", "3", "Unexpected error");
             }
         }
@@ -317,8 +350,9 @@ namespace VIRENDRA.Controllers
                 res.MESSAGE    = rows.Count > 0 ? "SUCCESS" : "No Record Availble";
                 res.Commissionlist = rows;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/Commission");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -373,8 +407,9 @@ namespace VIRENDRA.Controllers
                 res.TOTAL      = rows.Count;
                 res.REPORT     = rows;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/RechargeReport");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -430,8 +465,9 @@ namespace VIRENDRA.Controllers
                 res.TOTAL      = all.Count;
                 res.REPORT     = rows;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/TransactionReport");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -461,8 +497,9 @@ namespace VIRENDRA.Controllers
                     ? Signup("0", "1", result.Message)
                     : Signup("0", "3", result.Message));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/BookComplain");
                 return Reply(Signup("5", "2", "Unexpected error"));
             }
         }
@@ -552,8 +589,9 @@ namespace VIRENDRA.Controllers
                 else if (result.IsPending) { res.STATUS = "Recharge Under Processing"; res.STATUSCODE = "2"; }
                 else                       { res.STATUS = "Recharge FAILED";           res.STATUSCODE = "3"; }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/RechargeCall");
                 // Debit may already exist — tell the app to check the report, not to retry blindly
                 res.ERROR      = "5";
                 res.STATUS     = "Status Not Availble, Please Check Recharge Report";
@@ -599,8 +637,9 @@ namespace VIRENDRA.Controllers
                 res.MESSAGE    = rows.Count > 0 ? "SUCCESS" : "No Data Found";
                 res.Operator   = rows;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/OperatorList");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -648,8 +687,9 @@ namespace VIRENDRA.Controllers
                 res.MESSAGE    = rows.Count > 0 ? "SUCCESS" : "No Record Availble";
                 res.Commissionlist = rows;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/OperatorSlabCommission");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -688,8 +728,9 @@ namespace VIRENDRA.Controllers
                 res.WBalance           = bal.ToString("0.00", CultureInfo.InvariantCulture);
                 res.OutStandingBalance = outBal.ToString("0.00", CultureInfo.InvariantCulture);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/BalanceCheck");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -763,8 +804,9 @@ namespace VIRENDRA.Controllers
                 };
                 res.LastRecharge = last;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/DashboardHome");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -790,8 +832,9 @@ namespace VIRENDRA.Controllers
                 }
                 return Reply(BuildKycStatus(user, "KYC status"));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycStatus");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
                 return Reply(res);
             }
@@ -857,8 +900,9 @@ namespace VIRENDRA.Controllers
                     }
                 }
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycUpload");
                 res.MESSAGE = "Invalid Request Parameters";
                 return Reply(res);
             }
@@ -882,8 +926,9 @@ namespace VIRENDRA.Controllers
                 return Reply(BuildKycStatus(user,
                     KycConstants.CategoryTitle(category.Trim()) + " uploaded. It will be reviewed by the admin."));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycUpload");
                 res.ERROR = "5"; res.MESSAGE = "Unexpected error";
                 return Reply(res);
             }
@@ -912,8 +957,9 @@ namespace VIRENDRA.Controllers
                 msg.Headers.CacheControl = new CacheControlHeaderValue { NoStore = true, Private = true };
                 return ResponseMessage(msg);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycDocument");
                 return Reply(Signup("5", "2", "Unexpected error"));
             }
         }
@@ -993,8 +1039,9 @@ namespace VIRENDRA.Controllers
                 }
                 return Reply(BuildKycStatus(user, r.Message));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycAadhaar");
                 res.ERROR = "5"; res.MESSAGE = "Unexpected error";
                 return Reply(res);
             }
@@ -1029,8 +1076,9 @@ namespace VIRENDRA.Controllers
                 status.RETURNURL     = returnUrl;
                 return Reply(status);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycAadhaarDigilocker");
                 res.ERROR = "5"; res.MESSAGE = "Unexpected error";
                 return Reply(res);
             }
@@ -1059,8 +1107,9 @@ namespace VIRENDRA.Controllers
                 if (!r.Ok) { status.ERROR = r.Waiting ? "14" : "11"; status.STATUSCODE = "2"; }
                 return Reply(status);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycAadhaarDigilockerStatus");
                 res.ERROR = "5"; res.MESSAGE = "Unexpected error";
                 return Reply(res);
             }
@@ -1089,8 +1138,9 @@ namespace VIRENDRA.Controllers
                 if (!r.Ok) { status.ERROR = "11"; status.STATUSCODE = "2"; }
                 return Reply(status);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/KycPan");
                 res.ERROR = "5"; res.MESSAGE = "Unexpected error";
                 return Reply(res);
             }
@@ -1121,8 +1171,9 @@ namespace VIRENDRA.Controllers
                 res.DEVICES    = done ? 1 : 0;
                 res.MESSAGE    = "Logout successfully";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/Logout");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1154,8 +1205,9 @@ namespace VIRENDRA.Controllers
                     ? "Logged out from " + count + " other device(s)"
                     : "Logged out from all devices";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/LogoutAll");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1185,8 +1237,9 @@ namespace VIRENDRA.Controllers
                 res.TOTAL      = rows.Count;
                 res.REPORT     = rows;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/DeviceList");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1218,8 +1271,9 @@ namespace VIRENDRA.Controllers
                 res.DEVICES    = done ? 1 : 0;
                 res.MESSAGE    = done ? "Device logged out" : "Device not found or already logged out";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/LogoutDevice");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1260,8 +1314,9 @@ namespace VIRENDRA.Controllers
 
                 res.ERROR = "0"; res.STATUSCODE = "1"; res.MESSAGE = "SUCCESS";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/PaymentRequestMaster");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1336,8 +1391,9 @@ namespace VIRENDRA.Controllers
                 res.MESSAGE    = "Request #" + id + " for Rs " + amount.ToString("0.00", CultureInfo.InvariantCulture) +
                                  " sent. Your wallet is credited once an admin approves it.";
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/PaymentRequest");
                 return fail("5", "Unexpected error");
             }
             return Reply(res);
@@ -1400,8 +1456,9 @@ namespace VIRENDRA.Controllers
                 res.APPROVEDAMOUNT = all.Where(r => r.Status == "Approved").Sum(r => r.Amount);
                 res.REJECTEDCOUNT  = all.Count(r => r.Status == "Rejected");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/PaymentRequestList");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1468,8 +1525,9 @@ namespace VIRENDRA.Controllers
                 res.TOTALDEBIT         = all.Sum(t => t.Debit);
                 res.OutStandingBalance = outBal.ToString("0.00", CultureInfo.InvariantCulture);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/OutstandingReport");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1493,8 +1551,9 @@ namespace VIRENDRA.Controllers
 
                 return Reply(BuildProfile(user, "SUCCESS"));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/UserProfile");
                 return Reply(new AppProfileResponse { ERROR = "5", STATUSCODE = "2", MESSAGE = "Unexpected error" });
             }
         }
@@ -1542,8 +1601,9 @@ namespace VIRENDRA.Controllers
                 _profileRepo.SaveProfile(user.Id, model);
                 return Reply(BuildProfile(user, "Profile updated successfully"));
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/UpdateProfile");
                 return Reply(new AppProfileResponse { ERROR = "5", STATUSCODE = "2", MESSAGE = "Unexpected error" });
             }
         }
@@ -1634,8 +1694,9 @@ namespace VIRENDRA.Controllers
                 res.CIRCLE     = r.LocalCircle?.Name ?? r.CircleName;
                 res.CIRCLECODE = r.CircleCode ?? string.Empty;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/RechargeLookup");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1684,8 +1745,9 @@ namespace VIRENDRA.Controllers
                 res.MESSAGE    = r.Message;
                 res.PLANS      = r.Categories;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.App, "MobileApp/BrowsePlan");
                 res.ERROR = "5"; res.STATUSCODE = "2"; res.MESSAGE = "Unexpected error";
             }
             return Reply(res);
@@ -1725,17 +1787,10 @@ namespace VIRENDRA.Controllers
 
         private static string Blank(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
-        private string ClientIp()
-        {
-            if (Request.Headers.TryGetValues("X-Forwarded-For", out var values))
-            {
-                string first = values.FirstOrDefault()?.Split(',')[0].Trim();
-                if (!string.IsNullOrEmpty(first)) return first;
-            }
-            if (Request.Properties.TryGetValue("MS_HttpContext", out object ctx) && ctx is HttpContextWrapper http)
-                return http.Request.UserHostAddress;
-            return HttpContext.Current?.Request?.UserHostAddress;
-        }
+        private string ClientIp() =>
+            Request.Properties.TryGetValue("MS_HttpContext", out object ctx) && ctx is HttpContextWrapper http
+                ? VIRENDRA.Infrastructure.ClientAddress.Get(http.Request)
+                : VIRENDRA.Infrastructure.ClientAddress.Current();
 
         private static bool IsAdminRole(User user) =>
             user.RoleId == RoleConstants.SuperAdmin || user.RoleId == RoleConstants.Admin;

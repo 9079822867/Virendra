@@ -218,12 +218,11 @@ namespace VIRENDRA.Data
             using (IDbConnection db = new SqlConnection(_connectionString))
             {
                 db.Open();
-                // 5 failed logins (web or app) lock the account until an admin unlocks it
-                db.Execute(@"UPDATE [User]
-                             SET RetryCount = @RetryCount,
-                                 IsLocked   = CASE WHEN @RetryCount >= @MaxRetry THEN 1 ELSE IsLocked END
-                             WHERE Id = @UserId",
-                    new { RetryCount = retryCount, UserId = userId, MaxRetry = MaxLoginRetry });
+                // Only counts failures. Wrong passwords block temporarily (LoginRateLimiter), never
+                // permanently: an auto-lock let anyone lock out any account by guessing its username.
+                // IsLocked is now set only by an admin.
+                db.Execute(@"UPDATE [User] SET RetryCount = @RetryCount WHERE Id = @UserId",
+                    new { RetryCount = retryCount, UserId = userId });
             }
         }
     }

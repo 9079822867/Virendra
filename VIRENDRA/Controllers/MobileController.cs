@@ -16,6 +16,7 @@ using Dapper;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using VIRENDRA.Data;
+using VIRENDRA.Infrastructure;
 using VIRENDRA.Models;
 using VIRENDRA.Services;
 
@@ -208,12 +209,22 @@ namespace VIRENDRA.Controllers
             if (string.IsNullOrWhiteSpace(username)) { errMsg = "username is required"; return null; }
             if (string.IsNullOrWhiteSpace(token))    { errMsg = "token is required";    return null; }
 
+            // Brute-force guard: too many bad username/token pairs from this IP
+            string ip = ClientIp();
+            TimeSpan? wait = LoginRateLimiter.BlockedFor(LoginRateLimiter.ApiIp, ip);
+            if (wait != null) { errMsg = LoginRateLimiter.Message(wait.Value); return null; }
+
             User user = _userRepo.GetUserByUsername(username.Trim());
 
-            if (user == null || user.IsDeleted)     { errMsg = "Invalid username";            return null; }
+            // Unknown username and wrong token get the same answer, so usernames can't be probed
+            if (user == null || user.IsDeleted ||
+                !string.Equals(user.TokenAPI, token.Trim(), StringComparison.Ordinal))
+            {
+                TimeSpan? blocked = LoginRateLimiter.Hit(LoginRateLimiter.ApiIp, ip);
+                errMsg = blocked != null ? LoginRateLimiter.Message(blocked.Value) : "Invalid username or token";
+                return null;
+            }
             if (!user.IsActive || user.IsLocked)    { errMsg = "Account is not active";       return null; }
-            if (!string.Equals(user.TokenAPI, token.Trim(), StringComparison.Ordinal))
-                                                    { errMsg = "Invalid token";               return null; }
             if (!IpOk(user))                        { errMsg = "IP address not allowed";      return null; }
             if (KycBlocked(user))                   { errMsg = "KYC approval pending";        return null; }
 
@@ -273,20 +284,8 @@ namespace VIRENDRA.Controllers
         }
 
         // ── IP ───────────────────────────────────────────────────────────────
-        private static string ClientIp()
-        {
-            HttpRequest req = HttpContext.Current?.Request;
-            if (req == null) return string.Empty;
-
-            // Behind Cloudflare the socket address is a Cloudflare edge; CF-Connecting-IP is the caller
-            string cf = req.Headers["CF-Connecting-IP"];
-            if (!string.IsNullOrWhiteSpace(cf)) return cf.Trim();
-
-            string fwd = req.Headers["X-Forwarded-For"];
-            return !string.IsNullOrWhiteSpace(fwd)
-                ? fwd.Split(',')[0].Trim()
-                : req.UserHostAddress ?? string.Empty;
-        }
+        // Forwarding headers are believed only from trusted proxies (see ClientAddress)
+        private static string ClientIp() => VIRENDRA.Infrastructure.ClientAddress.Current();
 
         // ── Status check DB query ────────────────────────────────────────────
         private StatusRow QueryStatus(int userId, string txnId, string number)

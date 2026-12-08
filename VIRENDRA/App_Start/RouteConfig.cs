@@ -25,6 +25,11 @@ namespace VIRENDRA
             routes.MapRoute("SiteTerms",    "terms-and-conditions",  new { controller = "Site", action = "Terms" });
             routes.MapRoute("SiteRefund",   "refund-policy",         new { controller = "Site", action = "Refund" });
 
+            // Admin Services pages: no default action, so links are always "/Services/Index" —
+            // bare "/Services" is the Services code folder and IIS answers it with 403.14.
+            routes.MapRoute("ServicesAdmin", "Services/{action}/{id}",
+                new { controller = "Services", id = UrlParameter.Optional });
+
             // "/" opens the public home page; the portal starts at /Home/Dashboard after login
             routes.MapRoute(
                 name: "Default",

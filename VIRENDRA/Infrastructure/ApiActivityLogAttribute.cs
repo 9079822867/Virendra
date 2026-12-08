@@ -131,16 +131,9 @@ namespace VIRENDRA.Infrastructure
             return p?.GetValue(obj)?.ToString();
         }
 
-        private static string ClientIp(HttpRequestMessage request)
-        {
-            if (request.Headers.TryGetValues("X-Forwarded-For", out var values))
-            {
-                string first = values.FirstOrDefault()?.Split(',')[0].Trim();
-                if (!string.IsNullOrEmpty(first)) return first;
-            }
-            if (request.Properties.TryGetValue("MS_HttpContext", out object ctx) && ctx is HttpContextWrapper http)
-                return http.Request.UserHostAddress;
-            return HttpContext.Current?.Request?.UserHostAddress;
-        }
+        private static string ClientIp(HttpRequestMessage request) =>
+            request.Properties.TryGetValue("MS_HttpContext", out object ctx) && ctx is HttpContextWrapper http
+                ? ClientAddress.Get(http.Request)
+                : ClientAddress.Current();
     }
 }

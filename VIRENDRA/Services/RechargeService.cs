@@ -9,6 +9,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Web;
 using VIRENDRA.Data;
+using VIRENDRA.Infrastructure;
 using VIRENDRA.Models;
 
 namespace VIRENDRA.Services
@@ -73,6 +74,7 @@ namespace VIRENDRA.Services
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/ProcessRecharge");
                 return Fail("Recharge validation failed: " + ex.GetBaseException().Message, 0, model.RefTxnId);
             }
 
@@ -106,6 +108,7 @@ namespace VIRENDRA.Services
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/ProcessRecharge");
                 return Fail("Routing error: " + ex.GetBaseException().Message, 0, model.RefTxnId);
             }
 
@@ -199,6 +202,7 @@ namespace VIRENDRA.Services
                 }
                 catch (Exception ex)
                 {
+                    ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/RechargeProcessCall");
                     if (helper.RecId == 0)
                         return Fail("Error creating recharge: " + ex.GetBaseException().Message, 0, model.RefTxnId);
 
@@ -751,15 +755,7 @@ namespace VIRENDRA.Services
             => "R" + DateTime.Now.ToString("yyMMddHHmmss") +
                Guid.NewGuid().ToString("N").ToUpper().Substring(10, 6);
 
-        private static string ClientIp()
-        {
-            var req = System.Web.HttpContext.Current?.Request;
-            if (req == null) return string.Empty;
-            string cf = req.Headers["CF-Connecting-IP"];
-            if (!string.IsNullOrWhiteSpace(cf)) return cf.Trim();
-            string fwd = req.ServerVariables["HTTP_X_FORWARDED_FOR"];
-            return !string.IsNullOrWhiteSpace(fwd) ? fwd.Split(',')[0].Trim() : req.UserHostAddress ?? string.Empty;
-        }
+        private static string ClientIp() => VIRENDRA.Infrastructure.ClientAddress.Current();
 
         private static RechargeResult Pending(RechargeHelperDto helper, RechargeModel model, string apiTxnId, string msg)
             => new RechargeResult

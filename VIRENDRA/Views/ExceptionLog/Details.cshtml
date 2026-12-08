@@ -1,0 +1,84 @@
+@model VIRENDRA.Models.ExceptionLogEntry
+@{
+    ViewBag.Title = "Error #" + Model.Id;
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Error #@Model.Id</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Index")">Exception Log</a></li>
+                <li class="breadcrumb-item active">#@Model.Id</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-start gap-2 mb-2">
+                <div class="me-auto">
+                    <div class="fw-semibold fs-5 text-break">@Model.ExceptionType</div>
+                    <div class="text-break">@Model.Message</div>
+                </div>
+                @using (Html.BeginForm("Resolve", "ExceptionLog", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="ids" value="@Model.Id" />
+                    <input type="hidden" name="resolved" value="@(Model.IsResolved ? "false" : "true")" />
+                    <input type="hidden" name="returnUrl" value="@Url.Action("Details", new { id = Model.Id })" />
+                    if (Model.IsResolved)
+                    {
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-rotate-left me-1"></i>Reopen</button>
+                    }
+                    else
+                    {
+                        <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i>Mark resolved</button>
+                    }
+                }
+                <a href="@Url.Action("Index")" class="btn btn-sm btn-outline-primary"><i class="fas fa-arrow-left me-1"></i>Back</a>
+            </div>
+
+            <div class="row g-3 small">
+                <div class="col-md-3"><div class="text-muted">Status</div>
+                    @if (Model.IsResolved)
+                    {
+                        <span class="badge text-bg-success">Resolved</span> <span class="text-muted">by @(Model.ResolvedBy ?? "-") on @(Model.ResolvedDate?.ToString("dd-MMM-yy HH:mm"))</span>
+                    }
+                    else
+                    {
+                        <span class="badge text-bg-danger">Open</span>
+                    }
+                </div>
+                <div class="col-md-3"><div class="text-muted">Source / where</div>@Model.Source @(string.IsNullOrEmpty(Model.Context) ? "" : "· " + Model.Context)</div>
+                <div class="col-md-3"><div class="text-muted">Times seen</div>@Model.Occurrences</div>
+                <div class="col-md-3"><div class="text-muted">First / last seen</div>@Model.FirstSeen.ToString("dd-MMM-yy HH:mm:ss") → @Model.LastSeen.ToString("dd-MMM-yy HH:mm:ss")</div>
+                <div class="col-md-6"><div class="text-muted">Last URL</div><span class="text-break">@Model.HttpMethod @Model.Url</span></div>
+                <div class="col-md-3"><div class="text-muted">Last user</div>@(Model.Username ?? "-") @(Model.UserId.HasValue ? "(#" + Model.UserId + ")" : "")</div>
+                <div class="col-md-3"><div class="text-muted">Last IP</div>@(Model.IpAddress ?? "-")</div>
+                <div class="col-12"><div class="text-muted">Browser / client</div><span class="text-break">@(Model.UserAgent ?? "-")</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center">
+            <span class="fw-semibold">Stack trace</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="exCopy"><i class="fas fa-copy me-1"></i>Copy</button>
+        </div>
+        <div class="card-body p-0">
+            <pre id="exTrace" class="m-0 p-3 small" style="white-space:pre-wrap;word-break:break-word;max-height:60vh;overflow:auto;">@Model.StackTrace</pre>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('exCopy').addEventListener('click', function () {
+        var btn = this, text = document.getElementById('exTrace').textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () {
+            btn.innerHTML = '<i class="fas fa-check me-1"></i>Copied';
+            setTimeout(function () { btn.innerHTML = '<i class="fas fa-copy me-1"></i>Copy'; }, 1500);
+        }, function () { });
+    });
+</script>

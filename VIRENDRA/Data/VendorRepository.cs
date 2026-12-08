@@ -36,7 +36,7 @@ namespace VIRENDRA.Data
             using (var conn = new SqlConnection(_connectionString))
             {
                 var src = conn.QueryFirstOrDefault<ApiSource>(
-                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, VendorNote, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ProcessingQSize, TxnQSize, ApiTypeId, CallbackId, AddedDate FROM ApiSource WHERE Id = @Id",
+                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, VendorNote, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ProcessingQSize, TxnQSize, ApiTypeId, CallbackId, CallbackIPs, AddedDate FROM ApiSource WHERE Id = @Id",
                     new { Id = id });
 
                 if (src != null)
@@ -50,10 +50,10 @@ namespace VIRENDRA.Data
         {
             const string sql = @"
                 INSERT INTO ApiSource
-                    (ApiName, ApiUserId, ApiPassword, Remark, VendorNote, IsActive,
+                    (ApiName, ApiUserId, ApiPassword, Remark, VendorNote, CallbackIPs, IsActive,
                      IsAutoStatusCheck, StatusCheckTime,ProcessingQSize,TxnQSize, ApiBal, ActualBal, AddedDate)
                 VALUES
-                    (@ApiName, @ApiUserId, @ApiPassword, @Remark, @VendorNote, @IsActive,
+                    (@ApiName, @ApiUserId, @ApiPassword, @Remark, @VendorNote, @CallbackIPs, @IsActive,
                      @IsAutoStatusCheck, @StatusCheckTime, @ProcessingQSize, @TxnQSize, 0, 0, GETDATE());
                 SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
@@ -66,7 +66,7 @@ namespace VIRENDRA.Data
             const string sql = @"
                 UPDATE ApiSource SET
                     ApiName=@ApiName, ApiUserId=@ApiUserId, ApiPassword=@ApiPassword,
-                    Remark=@Remark, VendorNote=@VendorNote, IsActive=@IsActive,
+                    Remark=@Remark, VendorNote=@VendorNote, CallbackIPs=@CallbackIPs, IsActive=@IsActive,
                     IsAutoStatusCheck=@IsAutoStatusCheck, StatusCheckTime=@StatusCheckTime, ProcessingQSize=@ProcessingQSize, TxnQSize=@TxnQSize
                 WHERE Id=@Id";
 

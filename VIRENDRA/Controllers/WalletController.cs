@@ -126,6 +126,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Wallet/AddMoney");
                 ModelState.AddModelError("", "Unexpected error: " + ex.Message);
                 PopulateDropdowns(model.UserId, model.BankAccountId,
                                   model.TransferType, model.WalletType);
@@ -199,6 +200,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Wallet/Edit");
                 ModelState.AddModelError("", "Error: " + ex.Message);
                 PopulateDropdowns(model.UserId, model.BankAccountId,
                                   model.TransferType, model.WalletType);
@@ -227,6 +229,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Wallet/Delete");
                 TempData["ErrorMessage"] = "Cannot delete: " + ex.Message;
             }
             return RedirectToAction("Index");
@@ -253,6 +256,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Wallet/Approve");
                 return Json(new { success = false, message = ex.Message });
             }
         }
@@ -275,6 +279,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Wallet/Reject");
                 return Json(new { success = false, message = ex.Message });
             }
         }

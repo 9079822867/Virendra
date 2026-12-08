@@ -222,6 +222,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Invoice/Upload");
                 TryDelete(Path.Combine(VendorFolder, fileName));
                 TempData["ErrorMessage"] = "Upload failed: " + ex.GetBaseException().Message;
                 return RedirectToAction("Vendor", new { month = back });

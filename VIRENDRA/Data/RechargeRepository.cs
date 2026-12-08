@@ -705,7 +705,7 @@ namespace VIRENDRA.Data
 
             using (var c = new SqlConnection(_conn))
                 return c.QueryFirstOrDefault<CallbackApiInfo>(@"
-                    SELECT TOP 1 s.Id AS ApiId, s.ApiName, u.Id AS UrlId, u.ResType
+                    SELECT TOP 1 s.Id AS ApiId, s.ApiName, s.CallbackIPs, u.Id AS UrlId, u.ResType
                     FROM ApiSource s
                     LEFT JOIN ApiUrl u ON u.ApiId = s.Id AND u.UrlTypeId = 4
                     WHERE s.CallbackId = @CallbackId",

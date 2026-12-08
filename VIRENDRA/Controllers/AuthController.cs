@@ -11,7 +11,6 @@ namespace VIRENDRA.Controllers
     public class AuthController : Controller
     {
         private readonly IUserRepository _userRepository;
-        private const int MAX_RETRY_COUNT = 5;
 
         public AuthController(IUserRepository userRepository)
         {
@@ -22,6 +21,12 @@ namespace VIRENDRA.Controllers
         [HttpGet]
         public ActionResult Login(string returnUrl)
         {
+            // Already signed in (e.g. a second tab): go on instead of showing a form whose
+            // anti-forgery token would no longer match the signed-in user.
+            if (Session["UserId"] != null && User.Identity.IsAuthenticated)
+                return LastPageAttribute.IsSafe(returnUrl, Url) ? (ActionResult)Redirect(returnUrl)
+                                                                : RedirectToAction("Dashboard", "Home");
+
             return View(new LoginModel { ReturnUrl = LastPageAttribute.IsSafe(returnUrl, Url) ? returnUrl : null });
         }
 
@@ -32,43 +37,49 @@ namespace VIRENDRA.Controllers
         {
             if (ModelState.IsValid)
             {
-                // Fetch user from database using Dapper
-                User user = _userRepository.GetUserByUsername(model.Username);
+                string ip       = ClientAddress.Get(Request);
+                string username = (model.Username ?? string.Empty).Trim();
 
-                if (user == null)
+                // Brute-force guard: too many wrong passwords from this IP or for this username
+                TimeSpan? wait = LoginRateLimiter.LoginBlocked(ip, username);
+                if (wait != null)
                 {
-                    ModelState.AddModelError("", "Invalid username or password");
+                    ModelState.AddModelError("", LoginRateLimiter.Message(wait.Value));
                     return View(model);
                 }
 
-                // Check if user is locked
-                if (user.IsLocked)
+                User user = _userRepository.GetUserByUsername(username);
+
+                // Unknown user and wrong password get the same answer, so usernames can't be probed
+                // (in production, use proper password hashing like BCrypt)
+                if (user == null || user.Password != model.Password)
                 {
-                    ModelState.AddModelError("", "Your account is locked. Please contact administrator.");
+                    if (user != null) _userRepository.UpdateRetryCount(user.Id, user.RetryCount + 1);
+                    TimeSpan? blocked = LoginRateLimiter.LoginFailed(ip, username);
+                    ModelState.AddModelError("", blocked != null
+                        ? LoginRateLimiter.Message(blocked.Value)
+                        : "Invalid username or password");
                     return View(model);
                 }
 
-                // Check if user is deleted
-                if (user.IsDeleted)
+                // Account state is only revealed to someone who knows the password
+                if (user.IsLocked || user.IsDeleted || !user.IsActive)
                 {
-                    ModelState.AddModelError("", "Your account has been deleted.");
+                    ModelState.AddModelError("", user.IsLocked
+                        ? "Your account is locked. Please contact administrator."
+                        : "Your account is inactive. Please contact administrator.");
                     return View(model);
                 }
 
-                // Check if user is active
-                if (!user.IsActive)
                 {
-                    ModelState.AddModelError("", "Your account is inactive. Please contact administrator.");
-                    return View(model);
-                }
-
-                // Verify password (in production, use proper hashing like BCrypt)
-                if (user.Password == model.Password)
-                {
-                    // Reset retry count on successful login
+                    LoginRateLimiter.LoginSucceeded(username);
                     _userRepository.UpdateRetryCount(user.Id, 0);
 
                     // User.LoginIP is the API IP whitelist (API Keys page) — a web sign-in must not overwrite it
+
+                    // Drop anything left in the session from before sign-in (session fixation);
+                    // RoleAuthorizeAttribute also checks the session belongs to the signed-in user.
+                    Session.Clear();
 
                     // Set authentication cookie
                     FormsAuthentication.SetAuthCookie(user.Username, model.RememberMe);
@@ -98,28 +109,26 @@ namespace VIRENDRA.Controllers
 
                     return RedirectToAction("Dashboard", "Home");
                 }
-                else
-                {
-                    // Increment retry count
-                    int newRetryCount = user.RetryCount + 1;
-
-                    if (newRetryCount >= MAX_RETRY_COUNT)
-                    {
-                        // Lock the account
-                        user.IsLocked = true;
-                        _userRepository.UpdateRetryCount(user.Id, newRetryCount);
-                        ModelState.AddModelError("", "Your account has been locked due to multiple failed login attempts. Please contact administrator.");
-                    }
-                    else
-                    {
-                        _userRepository.UpdateRetryCount(user.Id, newRetryCount);
-                        int remainingAttempts = MAX_RETRY_COUNT - newRetryCount;
-                        ModelState.AddModelError("", $"Invalid username or password. You have {remainingAttempts} attempts remaining.");
-                    }
-                }
             }
 
             return View(model);
+        }
+
+        /// <summary>
+        /// A login form opened before signing in elsewhere (another tab, back button) posts a token
+        /// made for "no user"; MVC then throws HttpAntiForgeryException (was a 500 page). Start over.
+        /// </summary>
+        protected override void OnException(ExceptionContext filterContext)
+        {
+            if (filterContext.Exception is HttpAntiForgeryException)
+            {
+                filterContext.ExceptionHandled = true;
+                filterContext.Result = Session != null && Session["UserId"] != null
+                    ? RedirectToAction("Dashboard", "Home")
+                    : RedirectToAction("Login");
+                return;
+            }
+            base.OnException(filterContext);
         }
 
         // GET: Auth/Logout

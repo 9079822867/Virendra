@@ -182,8 +182,7 @@
                 $.ajax({
                     url: '@Url.Action("ApiOpcode", "Vendor")',
                     type: 'POST',
-                    contentType: 'application/json',
-                    data: JSON.stringify(data),
+                    data: { json: JSON.stringify(data) },   // form post: the layout adds the anti-forgery token
                     success: function (res) {
                         showAlert(res.success, res.message);
                     },

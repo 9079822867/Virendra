@@ -63,6 +63,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/StatusCheck");
                 return Json(new { ok = false, changed = false, status = "Pending", message = ex.GetBaseException().Message });
             }
         }
@@ -246,6 +247,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/ApplyManualStatus");
                 return (false, "Recharge #" + recId + ": status update failed: " + ex.GetBaseException().Message);
             }
         }
@@ -272,6 +274,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/RequestResponseLog");
                 return Json(new { ok = false, message = ex.GetBaseException().Message }, JsonRequestBehavior.AllowGet);
             }
         }
@@ -312,6 +315,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/RequestResponseReport");
                 TempData["ErrorMessage"] = "Failed to load log: " + ex.GetBaseException().Message;
             }
 
@@ -352,6 +356,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/CreateComplaint");
                 TempData["ErrorMessage"] = "Complaint failed: " + ex.GetBaseException().Message;
             }
 
@@ -398,6 +403,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "Transaction/ResolveComplaint");
                 TempData["ErrorMessage"] = "Complaint update failed: " + ex.GetBaseException().Message;
             }
 

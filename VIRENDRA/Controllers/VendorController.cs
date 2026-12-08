@@ -59,6 +59,7 @@ namespace VIRENDRA.Controllers
         public ActionResult Create(ApiSource model, string[] urlType, string[] url,
             string[] method, string[] responseType, string[] postParameter)
         {
+            CleanCallbackIps(model);
             if (!ModelState.IsValid)
                 return View(model);
 
@@ -84,6 +85,7 @@ namespace VIRENDRA.Controllers
         public ActionResult Edit(ApiSource model, string[] urlType, string[] url,
             string[] method, string[] responseType, string[] postParameter)
         {
+            CleanCallbackIps(model);
             if (!ModelState.IsValid)
             {
                 model.ApiUrls = _vendorRepo.GetVendorUrls(model.Id);
@@ -97,6 +99,18 @@ namespace VIRENDRA.Controllers
 
             TempData["SuccessMessage"] = "API source updated successfully.";
             return RedirectToAction("Index");
+        }
+
+        // "1.2.3.4, 10.0.0.0/24" → "1.2.3.4,10.0.0.0/24"; a bad entry becomes a form error
+        private void CleanCallbackIps(ApiSource model)
+        {
+            string error = Infrastructure.IpWhitelist.NormalizeRanges(model.CallbackIPs, 500, out string clean);
+            if (error != null) ModelState.AddModelError(nameof(ApiSource.CallbackIPs), error);
+            else
+            {
+                model.CallbackIPs = clean;
+                ModelState.Remove(nameof(ApiSource.CallbackIPs));
+            }
         }
 
         // ── Response setting: how to read status / txn ids out of one URL's response ──
@@ -174,11 +188,16 @@ namespace VIRENDRA.Controllers
             return View(model);
         }
 
+        // Posted form-encoded ({ json: "[...]" }) so the page's anti-forgery token goes with it.
         [HttpPost]
-        public JsonResult ApiOpcode(List<OperatorMarginDto> data)
+        [ValidateAntiForgeryToken]
+        public JsonResult ApiOpcode(string json)
         {
             try
             {
+                var data = string.IsNullOrWhiteSpace(json)
+                    ? null
+                    : Newtonsoft.Json.JsonConvert.DeserializeObject<List<OperatorMarginDto>>(json);
                 if (data == null || data.Count == 0)
                     return Json(new { success = false, message = "No data received." });
 

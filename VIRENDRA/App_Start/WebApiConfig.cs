@@ -18,6 +18,10 @@ namespace VIRENDRA
                 defaults: new { id = RouteParameter.Optional }
             );
 
+            // Unhandled API / app errors go to ExceptionLog
+            config.Services.Add(typeof(System.Web.Http.ExceptionHandling.IExceptionLogger),
+                new VIRENDRA.Infrastructure.ApiExceptionLogger());
+
             // Always return JSON (remove XML formatter)
             config.Formatters.Clear();
             config.Formatters.Add(new JsonMediaTypeFormatter

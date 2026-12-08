@@ -234,13 +234,7 @@ namespace VIRENDRA.Infrastructure
             try { return Convert.ToInt32(v); } catch { return null; }
         }
 
-        public static string ClientIp(HttpRequestBase request)
-        {
-            string forwarded = request.Headers["X-Forwarded-For"];
-            if (!string.IsNullOrWhiteSpace(forwarded))
-                return forwarded.Split(',')[0].Trim();
-            return request.UserHostAddress;
-        }
+        public static string ClientIp(HttpRequestBase request) => ClientAddress.Get(request);
 
         private static bool Is(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 

@@ -88,6 +88,7 @@ namespace VIRENDRA.Controllers
             }
             catch (Exception ex)
             {
+                ErrorLogger.Log(ex, ErrorLogger.Web, "PaymentRequest/Create");
                 ModelState.AddModelError("", "Could not send the request: " + ex.GetBaseException().Message);
                 LoadLists();
                 return View(model);

@@ -171,7 +171,8 @@
                     item("Packages", "fa-layer-group", "Index", "Package", on("Package", null) || on("PackageComm", "Index")),
                     item("Operators", "fa-tower-cell", "Index", "Operator", on("Operator", null)),
                     item("Vendors", "fa-plug", "Index", "Vendor", on("Vendor", null)),
-                    item("Notifications", "fa-bullhorn", "Index", "Notification", on("Notification", "Index") || on("Notification", "Create") || on("Notification", "Edit"))
+                    item("Notifications", "fa-bullhorn", "Index", "Notification", on("Notification", "Index") || on("Notification", "Create") || on("Notification", "Edit")),
+                    item("Exception Log", "fa-bug", "Index", "ExceptionLog", on("ExceptionLog", null))
                 }
             });
             menu.Add(new NavGroup
@@ -181,7 +182,8 @@
                 {
                     item("Route Settings", "fa-route", "Index", "CommonRouting", on("CommonRouting", null)),
                     item("Switch Settings", "fa-shuffle", "OperatorSwitch", "Switch", on("Switch", null)),
-                    item("Services", "fa-mobile", "Index", "Services", on("Services", null))
+                    // "/Services" alone hits the Services code folder (IIS 403.14), so link the action explicitly
+                    new NavItem { Text = "Services", Icon = "fa-mobile", Url = Url.Content("~/Services/Index"), Active = on("Services", null) }
                 }
             });
         }
