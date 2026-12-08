@@ -1,0 +1,129 @@
+@model VIRENDRA.Models.AdminCustomerInvoiceViewModel
+@{
+    ViewBag.Title = "Customer Invoices";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    string month = Model.Month.ToString("yyyy-MM");
+    bool closed = Model.Month < new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    var pending = Model.Rows.Where(r => r.InvoiceId == null && r.Billing > 0 && r.GSTNumber != null).ToList();
+    ViewData["UserFilterCol"] = "col-lg-4 col-md-6";
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Customer GST Invoices</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Invoices</a></li>
+                <li class="breadcrumb-item active">Customers</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+    @if (!Model.SettingsComplete)
+    {
+        <div class="alert alert-warning">
+            <i class="fas fa-triangle-exclamation me-1"></i>Your company name and GSTIN are not set yet, so invoices would print without them.
+            <a href="@Url.Action("Settings")" class="alert-link">Open Invoice Settings</a>
+        </div>
+    }
+
+    <form class="history-filter" method="get" action="@Url.Action("Customers")">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-2 col-md-4">
+                <input type="month" name="month" class="form-control" value="@month" max="@DateTime.Today.ToString("yyyy-MM")" />
+            </div>
+            @Html.Partial("_UserFilter")
+            <div class="col-lg-2 col-md-3">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <a href="@Url.Action("Customers")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+        <span class="badge rounded-pill text-bg-light border px-3 py-2">GST customers <strong>@Model.Rows.Count</strong></span>
+        <span class="badge rounded-pill text-bg-success px-3 py-2">Issued <strong>@Model.Rows.Count(r => r.InvoiceId != null)</strong></span>
+        <span class="badge rounded-pill text-bg-warning px-3 py-2">To issue <strong>@pending.Count</strong></span>
+        <span class="badge rounded-pill text-bg-info px-3 py-2">Billing &#8377; <strong>@Model.Rows.Sum(r => r.Billing).ToString("N2")</strong></span>
+        @if (closed && pending.Any())
+        {
+            using (Html.BeginForm("IssueAll", "Invoice", FormMethod.Post, new { @class = "ms-auto", onsubmit = "return confirm('Issue " + pending.Count + " invoice(s) for " + Model.Month.ToString("MMM yyyy") + "? Invoice numbers are final.');" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="month" value="@month" />
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-file-invoice me-1"></i> Issue all (@pending.Count)</button>
+            }
+        }
+        else if (!closed)
+        {
+            <span class="ms-auto small text-muted">This month is still running: invoices can be issued after it ends.</span>
+        }
+    </div>
+
+    <div class="table-responsive history-table-wrap">
+        <table class="table history-table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>GSTIN</th>
+                    <th class="text-end">Loads</th>
+                    <th class="text-end">Billing (&#8377;)</th>
+                    <th>Invoice No.</th>
+                    <th class="text-end">Invoice total</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">No GST customer has wallet billing in @Model.Month.ToString("MMMM yyyy").</td></tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>@r.UserName</td>
+                        <td class="font-monospace small">@(r.GSTNumber ?? "-")</td>
+                        <td class="text-end">@r.LoadCount</td>
+                        <td class="text-end">@r.Billing.ToString("N2")</td>
+                        <td class="font-monospace small">@(r.InvoiceNo ?? "-")</td>
+                        <td class="text-end">@(r.InvoiceTotal.HasValue ? r.InvoiceTotal.Value.ToString("N2") : "-")</td>
+                        <td class="text-end text-nowrap">
+                            @if (r.InvoiceId.HasValue)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Print", new { id = r.InvoiceId })" target="_blank" title="View"><i class="fas fa-eye"></i></a>
+                                <a class="btn btn-sm btn-primary" href="@Url.Action("Print", new { id = r.InvoiceId, print = 1 })" target="_blank" title="Download"><i class="fas fa-download"></i></a>
+                                using (Html.BeginForm("Cancel", "Invoice", new { id = r.InvoiceId, month }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Cancel invoice " + r.InvoiceNo + "? It stays on record as cancelled and the month can be issued again with a new number.');" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel invoice"><i class="fas fa-ban"></i></button>
+                                }
+                            }
+                            else if (closed && r.Billing > 0 && r.GSTNumber != null)
+                            {
+                                using (Html.BeginForm("Issue", "Invoice", new { userId = r.UserId, month }, FormMethod.Post, new { @class = "d-inline" }))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-file-invoice me-1"></i>Issue</button>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted small">@(r.Billing > 0 ? "After month end" : "No billing")</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

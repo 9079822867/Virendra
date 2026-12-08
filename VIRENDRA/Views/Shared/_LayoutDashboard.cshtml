@@ -130,6 +130,10 @@
         reports.Items.Add(item("Ledger", "fa-receipt", "TransactionHistory", "Transaction", on("Transaction", "TransactionHistory")));
         reports.Items.Add(item("Outstanding", "fa-scale-unbalanced", "OutStandingReport", "Transaction", on("Transaction", "OutStandingReport")));
         reports.Items.Add(item("Complaints", "fa-flag", "ComplaintReport", "Transaction", on("Transaction", "ComplaintReport")));
+        if (!isAdminRole)
+        {
+            reports.Items.Add(item("GST Invoices", "fa-file-invoice", "Index", "Invoice", on("Invoice", "Index")));
+        }
         if (isAdminRole)
         {
             reports.Items.Add(header("Daybook"));
@@ -146,9 +150,19 @@
         }
         menu.Add(reports);
 
-        // 4. Setup + Routing (admin)
+        // 4. Invoices + Setup + Routing (admin)
         if (isAdminRole)
         {
+            menu.Add(new NavGroup
+            {
+                Title = "Invoices", Icon = "fa-file-invoice",
+                Items =
+                {
+                    item("Customer Invoices", "fa-file-invoice", "Customers", "Invoice", on("Invoice", "Customers")),
+                    item("Vendor Invoices", "fa-file-import", "Vendor", "Invoice", on("Invoice", "Vendor")),
+                    item("Invoice Settings", "fa-gear", "Settings", "Invoice", on("Invoice", "Settings"))
+                }
+            });
             menu.Add(new NavGroup
             {
                 Title = "Setup", Icon = "fa-sliders",

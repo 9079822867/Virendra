@@ -11,6 +11,7 @@ namespace VIRENDRA
             filters.Add(new VIRENDRA.Infrastructure.RefreshUserBalanceAttribute());
             filters.Add(new VIRENDRA.Infrastructure.KycGateAttribute());
             filters.Add(new VIRENDRA.Infrastructure.ActivityLogAttribute());
+            filters.Add(new VIRENDRA.Infrastructure.LastPageAttribute());
         }
     }
 }

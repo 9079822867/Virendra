@@ -20,9 +20,9 @@ namespace VIRENDRA.Controllers
 
         // GET: Auth/Login
         [HttpGet]
-        public ActionResult Login()
+        public ActionResult Login(string returnUrl)
         {
-            return View(new LoginModel());
+            return View(new LoginModel { ReturnUrl = LastPageAttribute.IsSafe(returnUrl, Url) ? returnUrl : null });
         }
 
         // POST: Auth/Login
@@ -88,6 +88,13 @@ namespace VIRENDRA.Controllers
                         Session["KycApproved"] = kycApproved;
                         if (!kycApproved) return RedirectToAction("Index", "Kyc");
                     }
+
+                    // Back to where the user was: the page that sent them to sign in, else the last page
+                    // this same user had open before Sign out / session expiry (LastPageAttribute).
+                    string back = LastPageAttribute.IsSafe(model.ReturnUrl, Url)
+                        ? model.ReturnUrl
+                        : LastPageAttribute.GetFor(Request, user.Id, Url);
+                    if (back != null) return Redirect(back);
 
                     return RedirectToAction("Dashboard", "Home");
                 }

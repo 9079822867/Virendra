@@ -1,0 +1,89 @@
+@model VIRENDRA.Models.CustomerInvoicePageViewModel
+@{
+    ViewBag.Title = "GST Invoices";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">GST Invoices</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                <li class="breadcrumb-item active">GST Invoices</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+
+    @if (Model.GSTNumber == null)
+    {
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-file-invoice fa-2x text-muted mb-3 d-block"></i>
+                <h5>Add your GST number to get invoices</h5>
+                <p class="text-muted mb-3">Monthly GST invoices are available to customers with a GST number in their profile.</p>
+                <a href="@Url.Action("UserProfile", "Setting")" class="btn btn-primary"><i class="fas fa-user-pen me-1"></i> Open my profile</a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="history-filter d-flex flex-wrap align-items-center gap-3">
+            <span><i class="fas fa-building me-1 text-accent"></i>GSTIN <strong class="font-monospace">@Model.GSTNumber</strong></span>
+            <span class="text-muted small">Invoice = your wallet billing (money loaded) of the month, GST 18% included. It is available after the month ends.</span>
+        </div>
+
+        <div class="table-responsive history-table-wrap">
+            <table class="table history-table mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th class="text-end">Wallet loads</th>
+                        <th class="text-end">Billing (&#8377;)</th>
+                        <th>Invoice No.</th>
+                        <th class="text-end">Invoice</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Months.Any())
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">No wallet billing in the last 12 months.</td></tr>
+                    }
+                    @foreach (var m in Model.Months)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@m.InvMonth.ToString("MMMM yyyy")</td>
+                            <td class="text-end">@m.LoadCount</td>
+                            <td class="text-end">@m.Billing.ToString("N2")</td>
+                            <td class="font-monospace small">@(m.InvoiceNo ?? "-")</td>
+                            <td class="text-end">
+                                @if (m.InvoiceId.HasValue)
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" href="@Url.Action("Print", new { id = m.InvoiceId })" target="_blank"><i class="fas fa-eye me-1"></i>View</a>
+                                    <a class="btn btn-sm btn-primary" href="@Url.Action("Print", new { id = m.InvoiceId, print = 1 })" target="_blank"><i class="fas fa-download me-1"></i>Download</a>
+                                }
+                                else if (!m.MonthClosed)
+                                {
+                                    <span class="badge text-bg-light border">Month running</span>
+                                }
+                                else if (m.Billing > 0)
+                                {
+                                    <a class="btn btn-sm btn-primary" href="@Url.Action("Download", new { month = m.InvMonth.ToString("yyyy-MM") })" target="_blank"><i class="fas fa-download me-1"></i>Download</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">No billing</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

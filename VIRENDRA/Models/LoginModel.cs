@@ -15,5 +15,8 @@ namespace VIRENDRA.Models
 
         [Display(Name = "Remember me?")]
         public bool RememberMe { get; set; }
+
+        /// <summary>Page to open after sign-in (?ReturnUrl= from an expired session). Local URLs only.</summary>
+        public string ReturnUrl { get; set; }
     }
 }

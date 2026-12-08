@@ -182,6 +182,11 @@
     <Compile Include="Data\NotificationRepository.cs" />
     <Compile Include="Controllers\NotificationController.cs" />
     <Compile Include="Models\NotificationModels.cs" />
+    <Compile Include="Data\InvoiceRepository.cs" />
+    <Compile Include="Controllers\InvoiceController.cs" />
+    <Compile Include="Models\InvoiceModels.cs" />
+    <Compile Include="Infrastructure\AmountInWords.cs" />
+    <Compile Include="Infrastructure\LastPageAttribute.cs" />
     <Compile Include="Models\ProfileModels.cs" />
     <Compile Include="Controllers\CommonRoutingController.cs" />
     <Compile Include="Controllers\RechargeController.cs" />
@@ -409,6 +414,13 @@
     <Content Include="Views\Notification\_Bell.cshtml" />
     <Content Include="Views\Notification\_Marquee.cshtml" />
     <Content Include="Database\AddPortalNotification.sql" />
+    <Content Include="Views\Invoice\Index.cshtml" />
+    <Content Include="Views\Invoice\Print.cshtml" />
+    <Content Include="Views\Invoice\Customers.cshtml" />
+    <Content Include="Views\Invoice\Settings.cshtml" />
+    <Content Include="Views\Invoice\Vendor.cshtml" />
+    <Content Include="Database\AddInvoiceTables.sql" />
+    <Content Include="Database\FixUserProfileUniqueKeys.sql" />
     <Content Include="Views\Home\Dashboard.cshtml" />
     <Content Include="Views\Services\Index.cshtml" />
     <Content Include="Views\Services\Create.cshtml" />

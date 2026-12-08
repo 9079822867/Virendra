@@ -1,0 +1,215 @@
+@model VIRENDRA.Models.VendorInvoicePageViewModel
+@{
+    ViewBag.Title = "Vendor Invoices";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    string month = Model.Month.ToString("yyyy-MM");
+    var activeVendors = Model.Vendors.Where(v => v.IsActive).ToList();
+    int missing = activeVendors.Count(v => v.Files == 0);
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Vendor Invoices</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Invoices</a></li>
+                <li class="breadcrumb-item active">Vendor</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+
+    <form class="history-filter" method="get" action="@Url.Action("Vendor")">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-2 col-md-4">
+                <input type="month" name="month" class="form-control" value="@month" />
+            </div>
+            <div class="col-lg-3 col-md-4">
+                <select name="apiId" class="form-select">
+                    <option value="">All vendors</option>
+                    @foreach (var v in Model.Vendors)
+                    {
+                        <option value="@v.ApiId" @(Model.ApiId == v.ApiId ? "selected" : "")>@v.VendorName</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-2">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-2 col-md-2">
+                <a href="@Url.Action("Vendor")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-3 mt-0">
+        <!-- Upload -->
+        <div class="col-xl-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h6 class="fw-semibold mb-3"><i class="fas fa-upload me-1 text-accent"></i> Upload invoice for @Model.Month.ToString("MMMM yyyy")</h6>
+                    @using (Html.BeginForm("Upload", "Invoice", FormMethod.Post, new { enctype = "multipart/form-data" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Month *</label>
+                                <input type="month" name="month" class="form-control" value="@month" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Vendor *</label>
+                                <select name="ApiId" class="form-select" required>
+                                    <option value="">Select…</option>
+                                    @foreach (var v in Model.Vendors)
+                                    {
+                                        <option value="@v.ApiId" @(Model.ApiId == v.ApiId ? "selected" : "")>@v.VendorName@(v.IsActive ? "" : " (inactive)")</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Invoice no.</label>
+                                <input type="text" name="InvoiceNo" class="form-control" maxlength="60" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small mb-1">Invoice date</label>
+                                <input type="date" name="InvoiceDate" class="form-control" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small mb-1">Taxable &#8377;</label>
+                                <input type="number" step="0.01" min="0" name="TaxableAmount" class="form-control js-taxable" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small mb-1">GST &#8377;</label>
+                                <input type="number" step="0.01" min="0" name="GstAmount" class="form-control js-gst" />
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small mb-1">Total &#8377;</label>
+                                <input type="number" step="0.01" min="0" name="TotalAmount" class="form-control js-total" />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small mb-1">File * <span class="text-muted">(PDF, JPG or PNG, max 4 MB)</span></label>
+                                <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required />
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small mb-1">Remark</label>
+                                <input type="text" name="Remark" class="form-control" maxlength="500" />
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-cloud-arrow-up me-1"></i> Upload</button>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Month checklist -->
+        <div class="col-xl-8">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <h6 class="fw-semibold mb-0"><i class="fas fa-list-check me-1 text-accent"></i> @Model.Month.ToString("MMMM yyyy") checklist</h6>
+                        <span class="badge text-bg-success ms-auto">Received @(activeVendors.Count - missing)</span>
+                        <span class="badge @(missing > 0 ? "text-bg-danger" : "text-bg-light border")">Missing @missing</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var v in Model.Vendors.Where(v => v.IsActive || v.Files > 0))
+                        {
+                            <a href="@Url.Action("Vendor", new { month, apiId = v.ApiId })"
+                               class="badge rounded-pill px-3 py-2 text-decoration-none @(v.Files > 0 ? "text-bg-success" : "text-bg-light border text-danger")">
+                                <i class="fas @(v.Files > 0 ? "fa-check" : "fa-clock") me-1"></i>@v.VendorName
+                                @if (v.Files > 0) { <span class="ms-1">(@v.Files) &#8377;@v.Total.ToString("N0")</span> }
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive history-table-wrap mt-3">
+        <table class="table history-table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>Month</th>
+                    <th>Vendor</th>
+                    <th>Invoice no.</th>
+                    <th>Date</th>
+                    <th class="text-end">Taxable</th>
+                    <th class="text-end">GST</th>
+                    <th class="text-end">Total</th>
+                    <th>File</th>
+                    <th>Uploaded</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">No vendor invoice uploaded for @Model.Month.ToString("MMMM yyyy") yet.</td></tr>
+                }
+                @foreach (var v in Model.Items)
+                {
+                    <tr>
+                        <td>@v.InvMonth.ToString("MMM yyyy")</td>
+                        <td class="fw-semibold">@v.VendorName</td>
+                        <td class="font-monospace small">@(v.InvoiceNo ?? "-")</td>
+                        <td class="small">@(v.InvoiceDate.HasValue ? v.InvoiceDate.Value.ToString("dd-MMM-yy") : "-")</td>
+                        <td class="text-end">@(v.TaxableAmount.HasValue ? v.TaxableAmount.Value.ToString("N2") : "-")</td>
+                        <td class="text-end">@(v.GstAmount.HasValue ? v.GstAmount.Value.ToString("N2") : "-")</td>
+                        <td class="text-end fw-semibold">@(v.TotalAmount.HasValue ? v.TotalAmount.Value.ToString("N2") : "-")</td>
+                        <td class="small text-truncate" style="max-width:180px;" title="@v.OriginalName">
+                            <i class="fas @(v.FileName.EndsWith(".pdf") ? "fa-file-pdf text-danger" : "fa-file-image text-info") me-1"></i>@v.OriginalName
+                            @if (!string.IsNullOrEmpty(v.Remark)) { <div class="text-muted">@v.Remark</div> }
+                        </td>
+                        <td class="small text-nowrap">@v.AddedDate.ToString("dd-MMM-yy HH:mm")<br /><span class="text-muted">@v.AddedBy</span></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" href="@Url.Action("VendorFile", new { id = v.Id })" target="_blank" title="View"><i class="fas fa-eye"></i></a>
+                            <a class="btn btn-sm btn-primary" href="@Url.Action("VendorFile", new { id = v.Id, download = 1 })" title="Download"><i class="fas fa-download"></i></a>
+                            @using (Html.BeginForm("DeleteVendor", "Invoice", new { id = v.Id, month }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Delete this vendor invoice and its file?');" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Items.Any())
+            {
+                <tfoot>
+                    <tr class="fw-semibold">
+                        <td colspan="4" class="text-end">Total</td>
+                        <td class="text-end">@Model.Items.Sum(i => i.TaxableAmount ?? 0).ToString("N2")</td>
+                        <td class="text-end">@Model.Items.Sum(i => i.GstAmount ?? 0).ToString("N2")</td>
+                        <td class="text-end">@Model.Items.Sum(i => i.TotalAmount ?? 0).ToString("N2")</td>
+                        <td colspan="3"></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Total = taxable + GST unless typed by hand
+        $(function () {
+            var touched = false;
+            $('.js-total').on('input', function () { touched = this.value !== ''; });
+            $('.js-taxable, .js-gst').on('input', function () {
+                if (touched) return;
+                var t = parseFloat($('.js-taxable').val()) || 0, g = parseFloat($('.js-gst').val()) || 0;
+                $('.js-total').val(t || g ? (t + g).toFixed(2) : '');
+            });
+        });
+    </script>
+}

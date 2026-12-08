@@ -1,0 +1,106 @@
+@model VIRENDRA.Models.InvoiceSetting
+@{
+    ViewBag.Title = "Invoice Settings";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Invoice Settings</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Customers")">Invoices</a></li>
+                <li class="breadcrumb-item active">Settings</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="card">
+        <div class="card-body">
+            <p class="text-muted small">These details print as the <strong>Supplier</strong> on every customer GST invoice. CGST + SGST is used when the customer's GSTIN state matches your state code, otherwise IGST.</p>
+            @using (Html.BeginForm("Settings", "Invoice", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.CompanyName, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.CompanyName, new { @class = "form-control", maxlength = "200" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.GSTIN, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.GSTIN, new { @class = "form-control text-uppercase font-monospace", maxlength = "15" })
+                        @Html.ValidationMessageFor(m => m.GSTIN, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.PAN, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.PAN, new { @class = "form-control text-uppercase font-monospace", maxlength = "10" })
+                        @Html.ValidationMessageFor(m => m.PAN, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Address, new { @class = "form-label" })
+                        @Html.TextAreaFor(m => m.Address, 3, 0, new { @class = "form-control", maxlength = "500" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.StateName, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.StateName, new { @class = "form-control", maxlength = "100", placeholder = "e.g. Rajasthan" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.StateCode, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.StateCode, new { @class = "form-control", maxlength = "2", placeholder = "e.g. 08 (empty = from GSTIN)" })
+                        @Html.ValidationMessageFor(m => m.StateCode, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.Phone, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Phone, new { @class = "form-control", maxlength = "30" })
+                    </div>
+                    <div class="col-md-3">
+                        @Html.LabelFor(m => m.Email, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Email, new { @class = "form-control", type = "email", maxlength = "150" })
+                        @Html.ValidationMessageFor(m => m.Email, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.ItemName, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.ItemName, new { @class = "form-control", maxlength = "200" })
+                    </div>
+                    <div class="col-md-2">
+                        @Html.LabelFor(m => m.SacCode, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.SacCode, new { @class = "form-control", maxlength = "10" })
+                    </div>
+                    <div class="col-md-2">
+                        @Html.LabelFor(m => m.GstRate, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.GstRate, new { @class = "form-control", type = "number", step = "0.01", min = "0", max = "28" })
+                        @Html.ValidationMessageFor(m => m.GstRate, "", new { @class = "text-danger" })
+                    </div>
+                    <div class="col-md-2">
+                        @Html.LabelFor(m => m.InvoicePrefix, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.InvoicePrefix, new { @class = "form-control text-uppercase", maxlength = "6" })
+                        @Html.ValidationMessageFor(m => m.InvoicePrefix, "", new { @class = "text-danger" })
+                        <div class="form-text">e.g. INV/26-27/00001</div>
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.BankDetails, new { @class = "form-label" })
+                        @Html.TextAreaFor(m => m.BankDetails, 3, 0, new { @class = "form-control", maxlength = "500", placeholder = "Bank, A/c no., IFSC (optional)" })
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Terms, new { @class = "form-label" })
+                        @Html.TextAreaFor(m => m.Terms, 3, 0, new { @class = "form-control", maxlength = "1000" })
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i> Save</button>
+                        <a href="@Url.Action("Customers")" class="btn btn-light">Back to invoices</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

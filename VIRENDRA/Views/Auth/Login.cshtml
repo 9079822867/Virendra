@@ -41,6 +41,7 @@
 
         @using (Html.BeginForm("Login", "Auth", FormMethod.Post))
         {
+            @Html.HiddenFor(m => m.ReturnUrl)
             @Html.AntiForgeryToken()
 
             <div class="mb-3">
