@@ -8,6 +8,8 @@ namespace VIRENDRA.Data
         // ── Existing lookup / legacy helpers ────────────────────────────────
         List<Operator>  GetActiveOperators();
         List<Circle>    GetCircles();
+        /// <summary>False only when the operator exists and is switched off (Operator.IsActive = 0).</summary>
+        bool            IsOperatorEnabled(int opId);
         ApiUrlInfo      GetRechargeApiUrl(int opId);
         string          GetOperatorApiCode(int opId, int apiId, out string extraUrl, out string extraData);
         decimal         GetUserBalance(int userId);

@@ -75,22 +75,27 @@ namespace VIRENDRA.Controllers
         }
 
         [HttpGet]
-        public ActionResult RechargeHistory(DateTime? fromDate, DateTime? toDate, string status, string searchText, int? userId)
+        public ActionResult RechargeHistory(DateTime? fromDate, DateTime? toDate, string status, string searchText, int? userId,
+                                            int? opId, int? circleId, int? vendorId)
         {
             DateTime from = fromDate ?? DateTime.Today;
             DateTime to   = toDate   ?? DateTime.Today;
 
-            // Non-admin roles see only their own transactions; admins may pick one user
-            var rows = _txnRepo.GetRechargeHistory(UserFilter(userId), from, to, status, searchText);
-
             bool isAdmin = IsAdmin();
+            int? op  = opId     > 0 ? opId     : null;
+            int? cir = circleId > 0 ? circleId : null;
+            int? ven = isAdmin && vendorId > 0 ? vendorId : null;   // vendor filter is admin-only
+
+            // Non-admin roles see only their own transactions; admins may pick one user
+            var rows = _txnRepo.GetRechargeHistory(UserFilter(userId), from, to, status, searchText, op, cir, ven);
+
             ViewBag.CanChangeStatus = isAdmin;
 
-            // Vendor (API source) names are internal: only SuperAdmin/Admin may see them
+            // Vendor (API source) names and vendor txn IDs are internal: only SuperAdmin/Admin may see them
             ViewBag.ShowVendor = isAdmin;
             ViewBag.ShowUser   = isAdmin;   // whose recharge — admins see every user
             if (!isAdmin)
-                rows.ForEach(r => r.VendorName = null);
+                rows.ForEach(r => { r.VendorName = null; r.ApiTxnId = null; });
 
             var model = new RechargeHistoryViewModel
             {
@@ -98,10 +103,20 @@ namespace VIRENDRA.Controllers
                 ToDate          = to,
                 Status          = status,
                 SearchText      = searchText,
+                OpId            = op,
+                CircleId        = cir,
+                VendorId        = ven,
+                Operators       = _txnRepo.GetOperatorLookup(),
+                Circles         = _txnRepo.GetCircleLookup(),
+                Vendors         = isAdmin ? _txnRepo.GetVendorLookup() : new System.Collections.Generic.List<LookupItem>(),
                 Items           = rows,
                 TotalCount      = rows.Count,
                 TotalAmount     = rows.Sum(r => r.Amount),
-                TotalCommission = rows.Sum(r => r.Commission)
+                TotalCommission = rows.Sum(r => r.Commission),
+                SuccessCount    = rows.Count(r => r.StatusId == RechargeStatusCodes.SUCCESS),
+                SuccessAmount   = rows.Where(r => r.StatusId == RechargeStatusCodes.SUCCESS).Sum(r => r.Amount),
+                FailedCount     = rows.Count(r => r.StatusId == RechargeStatusCodes.FAILED),
+                PendingCount    = rows.Count(r => r.StatusId != RechargeStatusCodes.SUCCESS && r.StatusId != RechargeStatusCodes.FAILED)
             };
 
             return View(model);

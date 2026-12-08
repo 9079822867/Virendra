@@ -31,6 +31,12 @@ namespace VIRENDRA.Services
         public const int MEDIUM_WEB = 1;
         public const int MEDIUM_API = 2;
 
+        // Built-in "default" vendors (ApiSource.Id), picked in Operator Switch / routes:
+        // no HTTP call is made, the recharge is just given that status.
+        public const int DEFAULT_SUCCESS_API = 1;   // "Success"
+        public const int DEFAULT_PROCESS_API = 2;   // "Process": debit kept, recharge waits in Processing for a manual status
+        public const int DEFAULT_FAILED_API  = 3;   // "Failed"
+
         public RechargeService(IRechargeRepository repo)
         {
             _repo = repo;
@@ -58,6 +64,14 @@ namespace VIRENDRA.Services
 
             var circle = _repo.GetCircles().Find(c => c.Id == req.CircleId);
             model.CircleCode = circle?.CircleCode ?? string.Empty;
+
+            // ── 0. Operator switched off (Operator list > On/Off) — the SPs do not check Operator.IsActive ──
+            try
+            {
+                if (!_repo.IsOperatorEnabled(model.OpId ?? 0))
+                    return Fail("Operator is offline. Please try later.", 0, model.RefTxnId);
+            }
+            catch (Exception ex) { ErrorLogger.Log(ex, ErrorLogger.Code, "Recharge/IsOperatorEnabled"); }
 
             // ── 0. Operator input rules (Switch > Operator Switch > Validation) ──
             string inputError = ValidateOperatorInput(model.OpId ?? 0, model.MobileNo, model.Amount);
@@ -252,21 +266,13 @@ namespace VIRENDRA.Services
                 else if (cr.StatusCode == 102)
                     return Pending(helper, model, string.Empty, "Recharge is processing.");
 
-                // 10/11/14/23/24 = route-level errors → try next API
+                // 10/11/14/23/24 = route-level errors (API inactive / low API balance / operator code
+                // or URL not set) → try the next API in the list. This used to call RechargeProcessCall
+                // again, which restarted from the first route and looped on the same broken route until
+                // StatusMsg overflowed — leaving the recharge on Hold (#9).
                 else if (cr.StatusCode == 10 || cr.StatusCode == 11 || cr.StatusCode == 14 || cr.StatusCode == 23 || cr.StatusCode == 24)
                 {
                     lastMsg = cr.StatusMsg;
-                    new RechargeResult
-                    {
-                        Success = false,
-                        Status = "Failed",
-                        Message = lastMsg + " Recharge Failed. ",
-                        ApiTxnId = "",
-                        OperatorRef = model.MobileNo,
-                        RecId = helper.RecId,
-                        UserTxnId = model.RefTxnId
-                    };
-                    RechargeProcessCall(model, helper, mediumId);
                 }
                 else if (cr.StatusCode != 0)
                 {
@@ -283,6 +289,23 @@ namespace VIRENDRA.Services
                     };
                 }
 
+                // Default "Process" vendor (no API call): the debit stays and the recharge waits as
+                // Pending (3) in Transaction > Processing until an admin sets Success / Failed.
+                // usp_RechargeCreate inserts every recharge as Hold (5); without this it stayed Hold.
+                else if (cr.StatusCode == 0 && helper.CurrentApiId == DEFAULT_PROCESS_API)
+                {
+                    UpdateStatus(helper, model, RechargeStatusCodes.PENDING, "",
+                        "p" + helper.CurrentPriorityId + "-v" + helper.CurrentApiId + "-Default Processing",
+                        "Auto", ref anyRefund);
+                    return Pending(helper, model, string.Empty, "Recharge is processing.");
+                }
+                // Default "Failed" vendor (no API call): fail now without trying later routes;
+                // the end of this method marks it Failed and refunds whatever was debited.
+                else if (cr.StatusCode == 0 && helper.CurrentApiId == DEFAULT_FAILED_API)
+                {
+                    lastMsg = "p" + helper.CurrentPriorityId + "-v" + helper.CurrentApiId + "-Default Failed";
+                    break;
+                }
                 else if (string.IsNullOrEmpty(cr.OpCode) && string.IsNullOrEmpty(route.RouteOP1))
                 {
                     lastMsg = "Operator code not set for API " + route.ApiId;
@@ -311,7 +334,7 @@ namespace VIRENDRA.Services
                         UserTxnId = model.RefTxnId
                     };
                 }
-                else if (cr.StatusCode == 0 && helper.CurrentApiId == RechargeStatusCodes.SUCCESS) // Default success (no API call) → mark success and return
+                else if (cr.StatusCode == 0 && helper.CurrentApiId == DEFAULT_SUCCESS_API) // Default success (no API call) → mark success and return
                 {
                     UpdateStatus(helper, model, RechargeStatusCodes.SUCCESS, "",
                         "", "StatusWithCheck", ref anyRefund, model.MobileNo);

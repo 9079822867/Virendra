@@ -118,29 +118,21 @@
                 <i class="fas fa-users text-muted me-1"></i>
                 User Filter
             </label>
-            <div class="input-group">
-                <span class="input-group-text bg-light border-end-0">
-                    <input type="checkbox" id="userAllChk" class="form-check-input mt-0"
-                           @(Model.UserFilter == "All" ? "checked" : "")
-                           onchange="toggleUserAll(this)">
-                    <label class="form-check-label ms-1 small" for="userAllChk">All</label>
-                </span>
-                @Html.TextBoxFor(m => m.UserFilter,
-                    new { @class = "form-control border-start-0", id = "userFilterInput",
-                          placeholder = "comma-separated user IDs",
-                          disabled = (Model.UserFilter == "All" ? "disabled" : "") })
-            </div>
-            <div class="form-text">Leave "All" or enter specific User IDs.</div>
+            @Html.Partial("_UserMultiPick", new ViewDataDictionary {
+                { "Field", "UserFilter" }, { "Value", Model.UserFilter }, { "Users", ViewBag.Users },
+                { "AllowAll", true }, { "Placeholder", "Search name, company or ID to add a user" } })
+            <div class="form-text">"All users" on = this route serves everyone; off = only the users picked.</div>
         </div>
 
         <!-- Block User -->
         <div class="mb-3">
             <label class="form-label fw-semibold">
                 <i class="fas fa-ban text-muted me-1"></i>
-                Block UIDs
+                Block Users
             </label>
-            @Html.TextBoxFor(m => m.BlockUser,
-                new { @class = "form-control", placeholder = "comma-separated user IDs to block" })
+            @Html.Partial("_UserMultiPick", new ViewDataDictionary {
+                { "Field", "BlockUser" }, { "Value", Model.BlockUser }, { "Users", ViewBag.Users },
+                { "Placeholder", "Search name, company or ID to block a user" } })
         </div>
 
         <!-- OP1 (highlighted) -->

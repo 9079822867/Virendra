@@ -54,9 +54,16 @@ namespace VIRENDRA.Controllers
         // ─── Payment Request Index ──────────────────────────────────────────────
 
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult Index(int? statusId = null)
+        public ActionResult Index(int? statusId = null, int? userId = null)
         {
             var all = _walletRepo.GetTransactions();
+
+            // User filter ("Name - Company - Id" searchable list); tiles then count that user only
+            int? uId = userId > 0 ? userId : null;
+            if (uId.HasValue) all = all.Where(w => w.UserId == uId).ToList();
+            ViewBag.UserId   = uId;
+            ViewBag.UserList = UserDisplay.GetUsers()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == uId }).ToList();
 
             // Pending covers 3 (pending), 5 (Hold — user top-up requests) and no status
             Func<WalletRequest, bool> isPending = w => w.StatusId == null || w.StatusId == 3 || w.StatusId == 5;

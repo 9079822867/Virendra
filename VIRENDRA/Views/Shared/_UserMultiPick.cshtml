@@ -1,0 +1,101 @@
+@using VIRENDRA.Models
+@*
+    Pick several users from the user list ("Name - Company - Id") as chips; posts them as one
+    comma-separated id string (e.g. "12,45,87") in a hidden field — the format the routing SPs read.
+
+    ViewData:
+      "Field"       posted field name (required), e.g. "UserFilter"
+      "Value"       current value: "All", "" or "12,45"
+      "Users"       List<LookupOption> (Id + display name)
+      "AllowAll"    bool: show an "All users" switch; when on, the field posts "All"
+      "Placeholder" search box text
+*@
+@{
+    var field    = (string)ViewData["Field"];
+    var value    = (ViewData["Value"] as string ?? "").Trim();
+    var users    = ViewData["Users"] as List<LookupOption> ?? new List<LookupOption>();
+    bool allowAll = ViewData["AllowAll"] is bool aa && aa;
+    var ph       = ViewData["Placeholder"] as string ?? "Search name, company or ID and pick";
+    bool isAll   = allowAll && (value == "" || value.Equals("All", StringComparison.OrdinalIgnoreCase));
+    var byId     = users.ToDictionary(u => u.Id.ToString(), u => u.Name);
+    var picked   = isAll ? new List<string>()
+                 : value.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(s => s.Trim()).Where(s => s != "").Distinct().ToList();
+}
+<div class="ump">
+    <input type="hidden" name="@field" class="ump-value" value="@(isAll ? "All" : string.Join(",", picked))" />
+    @if (allowAll)
+    {
+        <div class="form-check form-switch mb-2">
+            <input class="form-check-input ump-all" type="checkbox" id="ump_all_@field" @(isAll ? "checked" : "") />
+            <label class="form-check-label" for="ump_all_@field">All users</label>
+        </div>
+    }
+    <div class="ump-body @(isAll ? "d-none" : "")">
+        <div class="ump-chips">
+            @foreach (var id in picked)
+            {
+                <span class="ump-chip" data-id="@id">@(byId.ContainsKey(id) ? byId[id] : "User #" + id)<button type="button" class="ump-x" aria-label="Remove">&times;</button></span>
+            }
+        </div>
+        <div class="position-relative">
+            <input type="text" class="form-control ump-search" autocomplete="off" placeholder="@ph" />
+            <div class="uf-menu d-none">
+                @foreach (var u in users)
+                {
+                    <div class="uf-item" data-id="@u.Id" data-text="@u.Name">@u.Name</div>
+                }
+                <div class="uf-empty d-none">No user found</div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var root = document.currentScript.previousElementSibling;
+        var hid = root.querySelector('.ump-value'), all = root.querySelector('.ump-all'), body = root.querySelector('.ump-body'),
+            chips = root.querySelector('.ump-chips'), box = root.querySelector('.ump-search'), menu = root.querySelector('.uf-menu'),
+            items = Array.prototype.slice.call(menu.querySelectorAll('.uf-item')), empty = menu.querySelector('.uf-empty'), active = -1;
+        items.forEach(function (it) { it._s = it.getAttribute('data-text').toLowerCase(); });
+
+        function ids() { return Array.prototype.map.call(chips.querySelectorAll('.ump-chip'), function (c) { return c.getAttribute('data-id'); }); }
+        function save() { hid.value = all && all.checked ? 'All' : ids().join(','); }
+        function visible() { return items.filter(function (it) { return it.style.display !== 'none'; }); }
+        function setActive(i) {
+            var v = visible(); items.forEach(function (it) { it.classList.remove('active'); }); active = i;
+            if (i >= 0 && v[i]) { v[i].classList.add('active'); v[i].scrollIntoView({ block: 'nearest' }); }
+        }
+        function filter() {
+            var words = box.value.toLowerCase().trim().split(/\s+/).filter(Boolean), have = ids(), n = 0;
+            items.forEach(function (it) {
+                var ok = have.indexOf(it.getAttribute('data-id')) < 0 && words.every(function (w) { return it._s.indexOf(w) >= 0; });
+                it.style.display = ok ? '' : 'none'; if (ok) n++;
+            });
+            empty.classList.toggle('d-none', n > 0); setActive(-1);
+        }
+        function addChip(id, text) {
+            if (ids().indexOf(id) >= 0) return;
+            var s = document.createElement('span'); s.className = 'ump-chip'; s.setAttribute('data-id', id); s.textContent = text;
+            var x = document.createElement('button'); x.type = 'button'; x.className = 'ump-x'; x.setAttribute('aria-label', 'Remove'); x.innerHTML = '&times;';
+            s.appendChild(x); chips.appendChild(s); save();
+        }
+        function pick(it) { addChip(it.getAttribute('data-id'), it.getAttribute('data-text')); box.value = ''; filter(); box.focus(); }
+
+        chips.addEventListener('click', function (e) { if (e.target.classList.contains('ump-x')) { e.target.parentNode.remove(); save(); } });
+        if (all) all.addEventListener('change', function () { body.classList.toggle('d-none', all.checked); save(); });
+        box.addEventListener('focus', function () { filter(); menu.classList.remove('d-none'); });
+        box.addEventListener('input', function () { filter(); menu.classList.remove('d-none'); });
+        box.addEventListener('blur', function () { setTimeout(function () { menu.classList.add('d-none'); }, 150); });
+        box.addEventListener('keydown', function (e) {
+            var v = visible();
+            if (e.key === 'ArrowDown') { e.preventDefault(); setActive(Math.min(active + 1, v.length - 1)); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+            else if (e.key === 'Enter') {
+                e.preventDefault();                                   // never submit the form from here
+                var it = v[active >= 0 ? active : 0];
+                if (it && box.value.trim()) pick(it);
+            }
+            else if (e.key === 'Escape') menu.classList.add('d-none');
+        });
+        menu.addEventListener('mousedown', function (e) { var it = e.target.closest('.uf-item'); if (it) { e.preventDefault(); pick(it); } });
+    })();
+</script>

@@ -125,7 +125,8 @@ namespace VIRENDRA.Data
         }
 
         public List<RechargeHistoryItem> GetRechargeHistory(
-            int? userId, DateTime fromDate, DateTime toDate, string status, string searchText)
+            int? userId, DateTime fromDate, DateTime toDate, string status, string searchText,
+            int? opId = null, int? circleId = null, int? vendorId = null)
         {
             const string sql = @"
                 SELECT
@@ -135,33 +136,46 @@ namespace VIRENDRA.Data
                     CAST(CASE WHEN EXISTS (SELECT 1 FROM Complaint cp WHERE cp.RecId = r.Id)
                               THEN 1 ELSE 0 END AS BIT) AS HasComplaint,
                     r.TxnId  AS TxnId,
+                    r.UserTxnId,
                     r.OurRefTxnId,
                     r.ApiTxnId,
+                    r.OptTxnId,
                     r.CustomerNo AS Number,
                     ISNULL(o.Name, '-') AS Operator,
+                    c.CircleName,
                     ISNULL(a.ApiName, '-') AS VendorName,
                     r.Amount,
                     ISNULL(r.Recharge_Commision, 0) AS Commission,
                     CASE r.StatusId WHEN 1 THEN 'Success' WHEN 2 THEN 'Failed' WHEN 3 THEN 'Pending' ELSE 'Hold' END AS Status,
-                    r.StatusMsg,                    CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
+                    r.StatusMsg,
+                    CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
                     COALESCE(NULLIF(up.MobileNumber, ''),
-                             CASE WHEN u.Username NOT LIKE '%[^0-9]%' THEN u.Username END) AS UserMobile,                    r.RequestTime AS Date
+                             CASE WHEN u.Username NOT LIKE '%[^0-9]%' THEN u.Username END) AS UserMobile,
+                    r.RequestTime AS Date
                 FROM Recharge r
                 LEFT JOIN [Operator] o ON o.Id = r.OpId
+                LEFT JOIN Circle c     ON c.Id = r.CircleId
                 LEFT JOIN ApiSource a  ON a.Id = r.ApiId
                 LEFT JOIN [User] u     ON u.Id = r.UserId
                 OUTER APPLY (SELECT TOP 1 FullName, ORGName, MobileNumber FROM UserProfile WHERE UserId = r.UserId) up
                 WHERE r.RequestTime >= @FromDate
                   AND r.RequestTime <  DATEADD(DAY, 1, @ToDate)
-                  AND (@UserId IS NULL OR r.UserId = @UserId)
+                  AND (@UserId   IS NULL OR r.UserId   = @UserId)
+                  AND (@OpId     IS NULL OR r.OpId     = @OpId)
+                  AND (@CircleId IS NULL OR r.CircleId = @CircleId)
+                  AND (@VendorId IS NULL OR r.ApiId    = @VendorId)
                   AND (@Status IS NULL OR
                        CASE r.StatusId WHEN 1 THEN 'Success' WHEN 2 THEN 'Failed' WHEN 3 THEN 'Pending' ELSE 'Hold' END = @Status)
                   AND (@Search IS NULL OR
-                       r.UserTxnId  LIKE '%' + @Search + '%' OR
-                       r.CustomerNo LIKE '%' + @Search + '%' OR
-                       o.Name       LIKE '%' + @Search + '%' OR
-                       u.Username   LIKE '%' + @Search + '%' OR up.FullName LIKE '%' + @Search + '%' OR up.ORGName LIKE '%' + @Search + '%' OR
-                       up.FullName  LIKE '%' + @Search + '%' OR
+                       r.UserTxnId   LIKE '%' + @Search + '%' OR
+                       r.OurRefTxnId LIKE '%' + @Search + '%' OR
+                       r.ApiTxnId    LIKE '%' + @Search + '%' OR
+                       r.OptTxnId    LIKE '%' + @Search + '%' OR
+                       r.CustomerNo  LIKE '%' + @Search + '%' OR
+                       o.Name        LIKE '%' + @Search + '%' OR
+                       u.Username    LIKE '%' + @Search + '%' OR
+                       up.FullName   LIKE '%' + @Search + '%' OR
+                       up.ORGName    LIKE '%' + @Search + '%' OR
                        up.MobileNumber LIKE '%' + @Search + '%')
                 ORDER BY r.RequestTime DESC";
 
@@ -171,9 +185,24 @@ namespace VIRENDRA.Data
                     FromDate = fromDate.Date,
                     ToDate   = toDate.Date,
                     UserId   = userId,
+                    OpId     = opId     > 0 ? opId     : null,
+                    CircleId = circleId > 0 ? circleId : null,
+                    VendorId = vendorId > 0 ? vendorId : null,
                     Status   = string.IsNullOrWhiteSpace(status) ? (string)null : status,
                     Search   = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim()
                 }).ToList();
+        }
+
+        public List<LookupItem> GetOperatorLookup()
+        {
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<LookupItem>("SELECT Id, Name FROM [Operator] ORDER BY Name").ToList();
+        }
+
+        public List<LookupItem> GetCircleLookup()
+        {
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<LookupItem>("SELECT Id, CircleName AS Name FROM Circle ORDER BY CircleName").ToList();
         }
 
         public List<RequestResponseLogItem> GetRequestResponseLogs(long recId)

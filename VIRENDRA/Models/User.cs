@@ -37,6 +37,14 @@ namespace VIRENDRA.Models
         public bool IsOtpCheck { get; set; }
         public bool? IsJioActiveHigh { get; set; }
 
+        // From UserProfile; filled only by GetAllUsers (not [User] columns)
+        public string FullName     { get; set; }
+        public string ORGName      { get; set; }
+        public string MobileNumber { get; set; }
+
+        /// <summary>Full name, else the login ID.</summary>
+        public string NameOrLogin => string.IsNullOrWhiteSpace(FullName) ? Username : FullName.Trim();
+
         // UserProfile row (name, company, contact, GST, address) edited on the Add / Edit Member form.
         // Not a [User] column: Dapper skips it because no query names @Profile.
         public UserProfileViewModel Profile { get; set; } = new UserProfileViewModel();

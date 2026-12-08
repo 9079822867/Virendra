@@ -72,6 +72,24 @@ namespace VIRENDRA.Controllers
                 _repo.GetOperatorTypes(), "Id", "TypeName", selectedId);
         }
 
+        // Operator list on/off switch. Off = every recharge for this operator is refused
+        // ("Operator is offline") before any debit — see RechargeService.ProcessRecharge.
+        [HttpPost, ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public JsonResult Toggle(int id, bool isActive)
+        {
+            try
+            {
+                _repo.SetOperatorActive(id, isActive, (int?)Session["UserId"]);
+                return Json(new { success = true, isActive });
+            }
+            catch (System.Exception ex)
+            {
+                ErrorLogger.Log(ex, ErrorLogger.Code, "Operator/Toggle");
+                return Json(new { success = false, message = "Could not change the operator status." });
+            }
+        }
+
         [HttpPost, ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
         {

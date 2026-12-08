@@ -36,6 +36,11 @@ namespace VIRENDRA.Infrastructure
                 string.Equals(controller, "Site", StringComparison.OrdinalIgnoreCase))   // public website
                 return;
 
+            // Support contact page: users waiting on KYC need it most
+            if (string.Equals(controller, "Setting", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(filterContext.ActionDescriptor.ActionName, "Support", StringComparison.OrdinalIgnoreCase))
+                return;
+
             bool approved;
             try
             {

@@ -7,8 +7,15 @@
     bool showVendor = ViewBag.ShowVendor == true;
     bool showUser = ViewBag.ShowUser == true;
     int extra = (showVendor ? 1 : 0) + (showUser ? 1 : 0);
-    int colCount = 9 + extra;
-    int leadCols = 4 + extra;   // columns before Amount
+    int colCount = 11 + extra;
+    int leadCols = 6 + extra;   // columns before Amount
+}
+@helper IdLine(string label, string value, string css = "")
+{
+    if (!string.IsNullOrWhiteSpace(value))
+    {
+        <div class="rh-id @css"><span class="rh-id-label">@label</span> @value</div>
+    }
 }
 
 <div class="history-page">
@@ -50,12 +57,43 @@
                     <option value="">All Status</option>
                     <option value="Success" @(Model.Status == "Success" ? "selected" : "")>Success</option>
                     <option value="Pending" @(Model.Status == "Pending" ? "selected" : "")>Pending</option>
+                    <option value="Hold" @(Model.Status == "Hold" ? "selected" : "")>Hold</option>
                     <option value="Failed" @(Model.Status == "Failed" ? "selected" : "")>Failed</option>
                 </select>
             </div>
+            <div class="col-lg-2 col-md-4">
+                <select name="opId" class="form-select">
+                    <option value="">All Operators</option>
+                    @foreach (var o in Model.Operators)
+                    {
+                        <option value="@o.Id" @(Model.OpId == o.Id ? "selected" : "")>@o.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <select name="circleId" class="form-select">
+                    <option value="">All Circles</option>
+                    @foreach (var c in Model.Circles)
+                    {
+                        <option value="@c.Id" @(Model.CircleId == c.Id ? "selected" : "")>@c.Name</option>
+                    }
+                </select>
+            </div>
+            @if (showVendor)
+            {
+                <div class="col-lg-2 col-md-4">
+                    <select name="vendorId" class="form-select">
+                        <option value="">All Vendors</option>
+                        @foreach (var v in Model.Vendors)
+                        {
+                            <option value="@v.Id" @(Model.VendorId == v.Id ? "selected" : "")>@v.Name</option>
+                        }
+                    </select>
+                </div>
+            }
             @Html.Partial("_UserFilter")
             <div class="col-lg-3 col-md-6">
-                <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="@(showUser ? "Txn ID, number, operator, user" : "Txn ID, number, operator")" />
+                <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="@(showUser ? "Txn / operator ID, number, user" : "Txn / operator ID, number")" />
             </div>
             <div class="col-lg-1 col-md-3">
                 <button type="submit" class="btn btn-history-search w-100">Search</button>
@@ -67,6 +105,13 @@
     </form>
 
     <hr class="history-divider" />
+
+    <div class="rh-summary">
+        <span>Total: @Model.TotalCount &middot; &#8377; @Model.TotalAmount.ToString("0.00")</span>
+        <span class="status-success">Success: @Model.SuccessCount &middot; &#8377; @Model.SuccessAmount.ToString("0.00")</span>
+        <span class="status-failed">Failed: @Model.FailedCount</span>
+        <span class="status-pending">Pending / Hold: @Model.PendingCount</span>
+    </div>
 
     <div class="table-responsive history-table-wrap">
         <table class="table history-table mb-0">
@@ -80,6 +125,8 @@
                     }
                     <th>Number</th>
                     <th>Operator</th>
+                    <th>Circle</th>
+                    <th>Operator ID</th>
                     @if (showVendor)
                     {
                         <th>Vendor</th>
@@ -96,7 +143,18 @@
                 {
                     <tr>
                         <td>@item.SrNo</td>
-                        <td>@item.TxnId</td>
+                        <td class="rh-ids">
+                            @IdLine("Our", item.OurRefTxnId, "fw-semibold")
+                            @IdLine("User", item.UserTxnId)
+                            @if (showVendor)
+                            {
+                                @IdLine("Vendor", item.ApiTxnId)
+                            }
+                            @if (string.IsNullOrWhiteSpace(item.OurRefTxnId) && string.IsNullOrWhiteSpace(item.UserTxnId))
+                            {
+                                <span class="text-muted">#@item.RecId</span>
+                            }
+                        </td>
                         @if (showUser)
                         {
                             <td>
@@ -109,6 +167,8 @@
                         }
                         <td>@item.Number</td>
                         <td>@item.Operator</td>
+                        <td>@(string.IsNullOrWhiteSpace(item.CircleName) ? "-" : item.CircleName)</td>
+                        <td class="text-break">@(string.IsNullOrWhiteSpace(item.OptTxnId) ? "-" : item.OptTxnId)</td>
                         @if (showVendor)
                         {
                             <td>@item.VendorName</td>

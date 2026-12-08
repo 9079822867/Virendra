@@ -1,13 +1,15 @@
 @using VIRENDRA.Models
 @*
-    Report "User" filter: one searchable box listing every user as "Name - Company - Id";
-    posts the picked id as "userId" (empty = all users).
+    Report "User" filter: a searchable dropdown listing every user as "Name - Company - Id";
+    clicking the box opens the whole list, typing narrows it (name, company, login or ID).
+    Posts the picked id as "userId" (empty = all users).
 
     The list comes from either
       - ViewBag.UserList (List<SelectListItem>, the selected item is pre-filled), or
       - ViewData["UserOptions"] (List<LookupOption>) + ViewData["UserSelected"] (int?).
     ViewData["UserFilterBare"] = true renders only the box (the caller supplies the column/label);
     otherwise it is wrapped in a column div, class ViewData["UserFilterCol"] (default col-lg-3 col-md-6).
+    ViewData["UserFilterName"] changes the posted field name (default "userId").
     Renders nothing when there is no list (non-admin roles).
 *@
 @{
@@ -17,10 +19,10 @@
         int? sel = ViewData["UserSelected"] as int?;
         users = opts.Select(o => new SelectListItem { Value = o.Id.ToString(), Text = o.Name, Selected = o.Id == sel }).ToList();
     }
-    var picked   = users == null ? null : users.FirstOrDefault(u => u.Selected);
-    bool bare    = ViewData["UserFilterBare"] is bool b && b;
-    var colClass = ViewData["UserFilterCol"] as string ?? "col-lg-3 col-md-6";
-    string listId = "userList_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+    var picked    = users == null ? null : users.FirstOrDefault(u => u.Selected);
+    bool bare     = ViewData["UserFilterBare"] is bool b && b;
+    var colClass  = ViewData["UserFilterCol"] as string ?? "col-lg-3 col-md-6";
+    var fieldName = ViewData["UserFilterName"] as string ?? "userId";
 }
 @if (users != null)
 {
@@ -28,32 +30,90 @@
     {
         @:<div class="@colClass">
     }
-    <div class="user-filter">
-        <input type="text" class="form-control js-user-pick" list="@listId" autocomplete="off"
-               placeholder="All users - type name, company or ID" value="@(picked == null ? "" : picked.Text)" />
-        <input type="hidden" name="userId" class="js-user-id" value="@(picked == null ? "" : picked.Value)" />
-        <datalist id="@listId">
+    <div class="user-filter position-relative">
+        <div class="input-group">
+            <span class="input-group-text"><i class="fas fa-user"></i></span>
+            <input type="text" class="form-control js-user-pick" autocomplete="off" role="combobox" aria-expanded="false"
+                   placeholder="All users - click or type name, company, ID" value="@(picked == null ? "" : picked.Text)" />
+            <button type="button" class="btn btn-outline-secondary js-user-clear @(picked == null ? "d-none" : "")" title="Clear (all users)">&times;</button>
+        </div>
+        <input type="hidden" name="@fieldName" class="js-user-id" value="@(picked == null ? "" : picked.Value)" />
+        <div class="uf-menu d-none" role="listbox">
+            <div class="uf-item uf-all" data-id="" data-text="">All users</div>
             @foreach (var u in users)
             {
-                <option value="@u.Text" data-id="@u.Value"></option>
+                <div class="uf-item" data-id="@u.Value" data-text="@u.Text">@u.Text</div>
             }
-        </datalist>
+            <div class="uf-empty d-none">No user found</div>
+        </div>
     </div>
     <script>
         (function () {
             var wrap = document.currentScript.previousElementSibling;   // the .user-filter div above
-            var box  = wrap.querySelector('.js-user-pick'), hid = wrap.querySelector('.js-user-id'), list = wrap.querySelector('datalist');
-            function sync() {
-                var v = box.value.trim(), id = '';
-                if (v) {
-                    for (var i = 0; i < list.options.length; i++)
-                        if (list.options[i].value === v) { id = list.options[i].getAttribute('data-id'); break; }
-                    if (!id) { var m = /(?:^|-\s*)(\d+)$/.exec(v); if (m) id = m[1]; }   // typed "... - 42" or just "42"
-                }
-                hid.value = id;
+            var box = wrap.querySelector('.js-user-pick'), hid = wrap.querySelector('.js-user-id'),
+                clr = wrap.querySelector('.js-user-clear'), menu = wrap.querySelector('.uf-menu'),
+                items = Array.prototype.slice.call(menu.querySelectorAll('.uf-item')),
+                empty = menu.querySelector('.uf-empty'), active = -1;
+            items.forEach(function (it) { it._s = (it.getAttribute('data-text') || '').toLowerCase(); });
+
+            function visible() { return items.filter(function (it) { return it.style.display !== 'none'; }); }
+            function open() { menu.classList.remove('d-none'); box.setAttribute('aria-expanded', 'true'); }
+            function close() { menu.classList.add('d-none'); box.setAttribute('aria-expanded', 'false'); setActive(-1); }
+            function setActive(i) {
+                var v = visible();
+                items.forEach(function (it) { it.classList.remove('active'); });
+                active = i;
+                if (i >= 0 && v[i]) { v[i].classList.add('active'); v[i].scrollIntoView({ block: 'nearest' }); }
             }
-            box.addEventListener('input', sync);
-            box.addEventListener('change', sync);
+            function filter(text) {
+                var words = text.toLowerCase().trim().split(/\s+/).filter(Boolean), n = 0;
+                items.forEach(function (it) {
+                    var ok = it.classList.contains('uf-all') ? !words.length
+                           : words.every(function (w) { return it._s.indexOf(w) >= 0; });
+                    it.style.display = ok ? '' : 'none';
+                    if (ok) n++;
+                });
+                empty.classList.toggle('d-none', n > 0);
+                setActive(-1);
+            }
+            function pick(it) {
+                var id = it.getAttribute('data-id');
+                hid.value = id;
+                box.value = id ? it.getAttribute('data-text') : '';
+                clr.classList.toggle('d-none', !id);
+                close();
+            }
+            box.addEventListener('focus', function () { filter(hid.value ? '' : box.value); open(); });
+            box.addEventListener('click', function () { if (menu.classList.contains('d-none')) { filter(hid.value ? '' : box.value); open(); } });
+            box.addEventListener('input', function () {
+                hid.value = '';
+                var m = /^\s*(\d+)\s*$/.exec(box.value);                     // a bare ID typed in
+                if (m && items.some(function (it) { return it.getAttribute('data-id') === m[1]; })) hid.value = m[1];
+                clr.classList.toggle('d-none', !box.value);
+                filter(box.value); open();
+            });
+            box.addEventListener('keydown', function (e) {
+                var v = visible();
+                if (e.key === 'ArrowDown') { e.preventDefault(); open(); setActive(Math.min(active + 1, v.length - 1)); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(Math.max(active - 1, 0)); }
+                else if (e.key === 'Enter' && !menu.classList.contains('d-none')) {
+                    var it = v[active >= 0 ? active : (box.value.trim() && v.length ? (v[0].classList.contains('uf-all') ? 1 : 0) : -1)];
+                    if (it) { e.preventDefault(); pick(it); }
+                }
+                else if (e.key === 'Escape') close();
+            });
+            menu.addEventListener('mousedown', function (e) {
+                var it = e.target.closest('.uf-item');
+                if (it) { e.preventDefault(); pick(it); }
+            });
+            clr.addEventListener('click', function () { hid.value = ''; box.value = ''; clr.classList.add('d-none'); box.focus(); });
+            box.addEventListener('blur', function () {
+                setTimeout(function () {
+                    // Typed text that is not a picked user and not an ID → treat as "all users"
+                    if (!hid.value && box.value.trim()) { box.value = ''; clr.classList.add('d-none'); }
+                    close();
+                }, 150);
+            });
         })();
     </script>
     if (!bare)

@@ -37,6 +37,13 @@ namespace VIRENDRA.Data
                 ).ToList();
         }
 
+        public bool IsOperatorEnabled(int opId)
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM [Operator] WHERE Id = @OpId AND IsActive = 0", new { OpId = opId }) == 0;
+        }
+
         public List<Circle> GetCircles()
         {
             using (var c = new SqlConnection(_conn))

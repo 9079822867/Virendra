@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Web.Mvc;
 using VIRENDRA.Data;
 using VIRENDRA.Infrastructure;
@@ -42,6 +43,9 @@ namespace VIRENDRA.Controllers
 
             ViewBag.CircleList = new SelectList(
                 _userRepo.GetAllCircles(), "CircleName", "CircleName", selCircle);
+
+            // User Filter / Block Users pickers: "Name - Company - Id"
+            ViewBag.Users = UserDisplay.GetUsers();
         }
 
         // ── Index ────────────────────────────────────────────────────
@@ -49,6 +53,7 @@ namespace VIRENDRA.Controllers
         public ActionResult Index()
         {
             var list = _repo.GetAll();
+            ViewBag.UserNames = UserDisplay.GetUsers().ToDictionary(u => u.Id.ToString(), u => u.Name);
             return View(list);
         }
 

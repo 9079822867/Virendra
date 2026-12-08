@@ -107,10 +107,20 @@ namespace VIRENDRA.Models
         public DateTime ToDate { get; set; }
         public string Status { get; set; }
         public string SearchText { get; set; }
+        public int? OpId { get; set; }
+        public int? CircleId { get; set; }
+        public int? VendorId { get; set; }             // admins only
+        public List<LookupItem> Operators { get; set; } = new List<LookupItem>();
+        public List<LookupItem> Circles { get; set; } = new List<LookupItem>();
+        public List<LookupItem> Vendors { get; set; } = new List<LookupItem>();
         public List<RechargeHistoryItem> Items { get; set; }
         public int TotalCount { get; set; }
         public decimal TotalAmount { get; set; }
         public decimal TotalCommission { get; set; }
+        public int SuccessCount { get; set; }
+        public decimal SuccessAmount { get; set; }
+        public int FailedCount { get; set; }
+        public int PendingCount { get; set; }
     }
 
     public class RechargeHistoryItem
@@ -119,11 +129,14 @@ namespace VIRENDRA.Models
         public long RecId { get; set; }            // Recharge.Id
         public int StatusId { get; set; }          // Recharge.StatusId
         public bool HasComplaint { get; set; }     // a Complaint row exists for this recharge
-        public string TxnId { get; set; }         // UserTxnId
+        public string TxnId { get; set; }         // Recharge.TxnId (kept for the mobile app)
+        public string UserTxnId { get; set; }     // client's own txn ID (APP… / API user's ref)
         public string OurRefTxnId { get; set; }   // Internal reference ID
-        public string ApiTxnId { get; set; }       // API-side transaction ID
+        public string ApiTxnId { get; set; }       // API-side (vendor) transaction ID
+        public string OptTxnId { get; set; }       // operator reference ID
         public string Number { get; set; }         // CustomerNo
         public string Operator { get; set; }
+        public string CircleName { get; set; }
         public string VendorName { get; set; }     // ApiSource.ApiName — shown to SuperAdmin/Admin only
         public string UserName { get; set; }       // UserProfile.FullName, else Username
         public string UserMobile { get; set; }     // UserProfile.MobileNumber, else a numeric Username

@@ -6,6 +6,13 @@
     int active    = Model.Count(r => r.IsActive);
     int inactive  = total - active;
     int operators = Model.Select(r => r.OpId).Distinct().Count();
+    var userNames = (ViewBag.UserNames as Dictionary<string, string>) ?? new Dictionary<string, string>();
+    Func<string, string, string> names = (ids, none) => {
+        if (string.IsNullOrWhiteSpace(ids)) return none;
+        if (ids.Trim().Equals("All", StringComparison.OrdinalIgnoreCase)) return "All";
+        return string.Join(", ", ids.Split(',').Select(s => s.Trim()).Where(s => s != "")
+            .Select(s => userNames.ContainsKey(s) ? userNames[s] : "#" + s));
+    };
 }
 
 <style>
@@ -192,7 +199,7 @@
                                     <div class="rt-op">@(r.OperatorName ?? "—")</div>
                                     <div class="rt-meta"><i class="fas fa-map-marker-alt me-1"></i>@(r.CircleFilter ?? "All circles")</div>
                                 </td>
-                                <td>@(r.UserFilter ?? "All")</td>
+                                <td class="small">@names(r.UserFilter, "All")</td>
                                 <td><span class="fw-semibold text-accent">@(r.VendorName ?? "—")</span></td>
                                 <td>
                                     <span class="rt-chip @(r.FTypeId == 2 ? "amt" : "")">@r.FilterTypeName</span>
@@ -212,7 +219,7 @@
                                         }
                                     </span>
                                 </td>
-                                <td><span class="rt-meta">@(r.BlockUser ?? "—")</span></td>
+                                <td><span class="rt-meta">@names(r.BlockUser, "—")</span></td>
                                 <td data-order="@(changed.HasValue ? changed.Value.Ticks : 0)">
                                     @if (changed.HasValue)
                                     {

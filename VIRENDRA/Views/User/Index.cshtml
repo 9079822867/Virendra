@@ -31,14 +31,48 @@
         <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
     }
 
+    @{
+        var roles = Model.Select(u => u.RoleName).Where(r => !string.IsNullOrEmpty(r)).Distinct().OrderBy(r => r).ToList();
+    }
     <div class="card">
         <div class="card-body">
+            <div class="row g-2 mb-3" id="userSearchBar">
+                <div class="col-lg-5 col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="search" id="userSearch" class="form-control" autocomplete="off"
+                               placeholder="Search name, company, login ID, mobile or ID" />
+                    </div>
+                </div>
+                <div class="col-lg-2 col-md-3 col-6">
+                    <select id="userRole" class="form-select">
+                        <option value="">All roles</option>
+                        @foreach (var r in roles)
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-lg-2 col-md-3 col-6">
+                    <select id="userStatus" class="form-select">
+                        <option value="">All status</option>
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                        <option value="locked">Locked</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 col-md-12 d-flex align-items-center justify-content-lg-end">
+                    <span class="small text-muted"><span id="userCount">@Model.Count()</span> of @Model.Count() users</span>
+                </div>
+            </div>
             <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle mb-0">
+                <table class="table table-bordered table-hover align-middle mb-0" id="userTable">
                     <thead class="table-light">
                         <tr>
                             <th>Id</th>
-                            <th>Username</th>
+                            <th>Name / Company</th>
+                            <th>Login ID</th>
+                            <th>Mobile</th>
                             <th>Role</th>
                             <th>Balance</th>
                             <th>Outstanding</th>
@@ -51,9 +85,19 @@
                     <tbody>
                         @foreach (var item in Model)
                         {
-                            <tr>
+                            <tr data-search="@(string.Join(" ", item.Id, item.FullName, item.ORGName, item.Username, item.MobileNumber).ToLowerInvariant())"
+                                data-role="@item.RoleName"
+                                data-status="@(item.IsActive ? "active" : "inactive")@(item.IsLocked ? " locked" : "")">
                                 <td>@item.Id</td>
+                                <td>
+                                    <div class="fw-semibold">@item.NameOrLogin</div>
+                                    @if (!string.IsNullOrWhiteSpace(item.ORGName))
+                                    {
+                                        <div class="small text-muted">@item.ORGName</div>
+                                    }
+                                </td>
                                 <td>@item.Username</td>
+                                <td>@(string.IsNullOrWhiteSpace(item.MobileNumber) ? "-" : item.MobileNumber)</td>
                                 <td>
                                     <span class="badge bg-primary">@(item.RoleName ?? "-")</span>
                                 </td>
@@ -80,9 +124,32 @@
                                 </td>
                             </tr>
                         }
+                        <tr id="userNoMatch" class="d-none"><td colspan="11" class="text-center text-muted py-3">No user matches the search.</td></tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        var q = document.getElementById('userSearch'), role = document.getElementById('userRole'),
+            st = document.getElementById('userStatus'), count = document.getElementById('userCount'),
+            none = document.getElementById('userNoMatch'),
+            rows = document.querySelectorAll('#userTable tbody tr[data-search]');
+        function apply() {
+            var words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean), r = role.value, s = st.value, shown = 0;
+            rows.forEach(function (tr) {
+                var text = tr.getAttribute('data-search'), ok = words.every(function (w) { return text.indexOf(w) >= 0; });
+                if (ok && r) ok = tr.getAttribute('data-role') === r;
+                if (ok && s) ok = (' ' + tr.getAttribute('data-status') + ' ').indexOf(' ' + s + ' ') >= 0;
+                tr.style.display = ok ? '' : 'none';
+                if (ok) shown++;
+            });
+            count.textContent = shown;
+            none.classList.toggle('d-none', shown > 0);
+        }
+        q.addEventListener('input', apply); role.addEventListener('change', apply); st.addEventListener('change', apply);
+    })();
+</script>

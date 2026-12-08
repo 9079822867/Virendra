@@ -64,9 +64,11 @@ namespace VIRENDRA.Data
                            u.AddedById, u.UpdatedById, u.CallbackURL, u.ResetCode,
                            u.PackageId, u.HKey, u.HPass, u.UserBal, u.ParentID,
                            u.UserPin, u.AppToken, u.Firebasetoken, u.ComplainCallbackURL,
-                           u.UserOutStandingBal, u.IsComm, u.IsOtpCheck, u.IsJioActiveHigh
+                           u.UserOutStandingBal, u.IsComm, u.IsOtpCheck, u.IsJioActiveHigh,
+                           up.FullName, up.ORGName, up.MobileNumber
                     FROM [User] u
                     LEFT JOIN [Role] r ON r.Id = u.RoleId
+                    " + UserDisplay.ProfileApply() + @"
                     WHERE u.IsDeleted = 0
                     ORDER BY u.Id DESC";
                 return db.Query<User>(query).ToList();

@@ -17,17 +17,29 @@
         </div>
     }
 
+    <div id="opToggleToken">@Html.AntiForgeryToken()</div>
     <div class="card">
         <div class="card-body">
+            <div class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="search" class="form-control js-table-search" data-table="opTable" placeholder="Search operator, code or type" />
+                    </div>
+                </div>
+                <div class="col-md-7 small text-muted d-flex align-items-center">
+                    Switch an operator Off to stop every recharge for it (users get "Operator is offline").
+                </div>
+            </div>
             <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle mb-0">
+                <table class="table table-bordered table-hover align-middle mb-0" id="opTable">
                     <thead class="table-light">
                         <tr>
                             <th>#</th>
                             <th>Operator Name</th>
                             <th>Code</th>
                             <th>Type</th>
-                            <th>Status</th>
+                            <th title="Off = recharges for this operator are refused (Operator offline)">On / Off</th>
                             <th>Added Date</th>
                             <th class="text-end">Actions</th>
                         </tr>
@@ -43,9 +55,11 @@
                                     <span class="badge bg-info text-dark">@(op.OperatorType ?? "-")</span>
                                 </td>
                                 <td>
-                                    <span class="badge @(op.IsActive ? "bg-success" : "bg-secondary")">
-                                        @(op.IsActive ? "Active" : "Inactive")
-                                    </span>
+                                    <div class="form-check form-switch m-0 d-flex align-items-center gap-2">
+                                        <input class="form-check-input js-op-toggle" type="checkbox" role="switch"
+                                               data-id="@op.Id" data-name="@op.Name" @(op.IsActive ? "checked" : "") />
+                                        <span class="badge js-op-label @(op.IsActive ? "bg-success" : "bg-secondary")">@(op.IsActive ? "On" : "Off")</span>
+                                    </div>
                                 </td>
                                 <td>@(op.AddedDate.HasValue ? op.AddedDate.Value.ToString("dd-MMM-yyyy") : "-")</td>
                                 <td class="text-end">
@@ -67,3 +81,31 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        var token = document.querySelector('#opToggleToken input[name="__RequestVerificationToken"]').value;
+        document.querySelectorAll('.js-op-toggle').forEach(function (sw) {
+            sw.addEventListener('change', function () {
+                var on = sw.checked, name = sw.getAttribute('data-name');
+                if (!on && !confirm('Switch OFF "' + name + '"? All recharges for this operator will be refused until it is switched on again.')) {
+                    sw.checked = true; return;
+                }
+                sw.disabled = true;
+                var body = new URLSearchParams({ id: sw.getAttribute('data-id'), isActive: on, __RequestVerificationToken: token });
+                fetch('@Url.Action("Toggle", "Operator")', { method: 'POST', body: body, credentials: 'same-origin' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (!res.success) throw new Error(res.message || 'Failed');
+                        var lbl = sw.parentNode.querySelector('.js-op-label');
+                        lbl.textContent = on ? 'On' : 'Off';
+                        lbl.className = 'badge js-op-label ' + (on ? 'bg-success' : 'bg-secondary');
+                    })
+                    .catch(function (e) { sw.checked = !on; alert(e.message || 'Could not change the status.'); })
+                    .then(function () { sw.disabled = false; });
+            });
+        });
+    })();
+</script>
+}

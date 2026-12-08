@@ -79,6 +79,57 @@ namespace VIRENDRA.Controllers
             return Url.IsLocalUrl(returnUrl) ? (ActionResult)Redirect(returnUrl) : RedirectToAction("Dashboard", "Home");
         }
 
+        // ── Support contact (profile menu > Support) ────────────────────────
+        // Everyone sees the contact card; SuperAdmin/Admin also get the edit form on the same page.
+
+        [HttpGet]
+        public ActionResult Support()
+        {
+            var repo = new SupportRepository();
+            bool canEdit = IsAdminRole();
+            ViewBag.Display = repo.GetForDisplay();
+            ViewBag.CanEdit = canEdit;
+            return View(canEdit ? SafeRaw(repo) : new SupportSetting());
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult Support(SupportSetting model)
+        {
+            var repo = new SupportRepository();
+            if (ModelState.IsValid)
+            {
+                try
+                {
+                    repo.Save(model, CurrentUserId);
+                    TempData["SuccessMessage"] = "Support contact saved.";
+                    return RedirectToAction("Support");
+                }
+                catch (Exception ex)
+                {
+                    ErrorLogger.Log(ex, ErrorLogger.Code, "Setting/Support");
+                    ModelState.AddModelError("", "Could not save. Has the SupportSetting table been created (Database/AddSupportSetting.sql)?");
+                }
+            }
+            ViewBag.Display = repo.GetForDisplay();
+            ViewBag.CanEdit = true;
+            model.TableReady = SafeRaw(repo).TableReady;
+            return View(model);
+        }
+
+        private static SupportSetting SafeRaw(SupportRepository repo)
+        {
+            try { return repo.GetRaw(); }
+            catch (Exception ex) { ErrorLogger.Log(ex, ErrorLogger.Code, "Setting/Support"); return new SupportSetting { TableReady = false }; }
+        }
+
+        private bool IsAdminRole()
+        {
+            byte role = Session["RoleId"] is byte r ? r : (byte)0;
+            return role == RoleConstants.SuperAdmin || role == RoleConstants.Admin;
+        }
+
         // ── Change Password ─────────────────────────────────────────────────
 
         [HttpGet]

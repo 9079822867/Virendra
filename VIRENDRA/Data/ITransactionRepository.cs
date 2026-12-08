@@ -13,7 +13,11 @@ namespace VIRENDRA.Data
         List<RechargeHistoryItem> GetRecentRecharges(int? userId, int top = 10);
 
         List<RechargeHistoryItem> GetRechargeHistory(
-            int? userId, DateTime fromDate, DateTime toDate, string status, string searchText);
+            int? userId, DateTime fromDate, DateTime toDate, string status, string searchText,
+            int? opId = null, int? circleId = null, int? vendorId = null);
+
+        List<LookupItem> GetOperatorLookup();
+        List<LookupItem> GetCircleLookup();
 
         List<RequestResponseLogItem> GetRequestResponseLogs(long recId);
 

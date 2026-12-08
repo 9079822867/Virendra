@@ -19,8 +19,16 @@
 
     <div class="card">
         <div class="card-body">
+            <div class="row g-2 mb-3">
+                <div class="col-md-5">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="search" class="form-control js-table-search" data-table="pkgTable" placeholder="Search package name or ID" />
+                    </div>
+                </div>
+            </div>
             <div class="table-responsive">
-                <table class="table table-bordered table-hover align-middle mb-0">
+                <table class="table table-bordered table-hover align-middle mb-0" id="pkgTable">
                     <thead class="table-light">
                         <tr>
                             <th>#</th>

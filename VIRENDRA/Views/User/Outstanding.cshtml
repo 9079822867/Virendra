@@ -47,7 +47,7 @@
                     <thead class="table-light">
                         <tr>
                             <th>Id</th>
-                            <th>Username</th>
+                            <th>Name / Company</th>
                             <th>Role</th>
                             <th class="text-end">Balance</th>
                             <th class="text-end">Outstanding</th>
@@ -66,7 +66,7 @@
                         {
                             <tr>
                                 <td>@item.Id</td>
-                                <td>@item.Username</td>
+                                <td><div class="fw-semibold">@item.NameOrLogin</div><div class="small text-muted">@item.ORGName @(string.IsNullOrWhiteSpace(item.ORGName) ? "" : "·") @item.Username</div></td>
                                 <td><span class="badge bg-primary">@(item.RoleName ?? "-")</span></td>
                                 <td class="text-end">@((item.UserBal ?? 0).ToString("0.00"))</td>
                                 <td class="text-end text-danger fw-semibold">@((item.UserOutStandingBal ?? 0).ToString("0.00"))</td>

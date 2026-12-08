@@ -104,6 +104,13 @@ namespace VIRENDRA.Data
                 db.Execute("UPDATE [Operator] SET IsActive=0 WHERE Id=@Id", new { Id = id });
         }
 
+        public void SetOperatorActive(int id, bool isActive, int? updatedById)
+        {
+            using (IDbConnection db = new SqlConnection(_conn))
+                db.Execute("UPDATE [Operator] SET IsActive=@IsActive, UpdatedDate=GETDATE(), UpdatedById=@By WHERE Id=@Id",
+                    new { Id = id, IsActive = isActive, By = updatedById });
+        }
+
         public List<OperatorType> GetOperatorTypes()
         {
             using (IDbConnection db = new SqlConnection(_conn))

@@ -199,6 +199,8 @@
     <Compile Include="Infrastructure\SeoFiles.cs" />
     <Compile Include="Data\SeoRepository.cs" />
     <Compile Include="Models\SeoModels.cs" />
+    <Compile Include="Data\SupportRepository.cs" />
+    <Compile Include="Models\SupportSetting.cs" />
     <Compile Include="Controllers\SeoController.cs" />
     <Compile Include="Models\SmsModels.cs" />
     <Compile Include="Data\SmsRepository.cs" />
@@ -426,6 +428,7 @@
     <Content Include="Views\Shared\_ThemeInit.cshtml" />
     <Content Include="Views\Shared\_BrandHead.cshtml" />
     <Content Include="Views\Shared\_UserFilter.cshtml" />
+    <Content Include="Views\Shared\_UserMultiPick.cshtml" />
     <Content Include="Views\User\_ProfileFields.cshtml" />
     <Content Include="Views\Notification\Index.cshtml" />
     <Content Include="Views\ExceptionLog\Index.cshtml" />
@@ -450,6 +453,8 @@
     <Content Include="Database\AddExceptionLog.sql" />
     <Content Include="Database\AddSeoSettings.sql" />
     <Content Include="Database\AddSmsGateway.sql" />
+    <Content Include="Database\AddSupportSetting.sql" />
+    <Content Include="Database\SetupDefaultVendors.sql" />
     <Content Include="Views\Home\Dashboard.cshtml" />
     <Content Include="Views\Services\Index.cshtml" />
     <Content Include="Views\Services\Create.cshtml" />
@@ -483,6 +488,7 @@
     <Content Include="Views\Transaction\ComplaintReport.cshtml" />
     <Content Include="Views\Setting\UserProfile.cshtml" />
     <Content Include="Views\Setting\ChangePassword.cshtml" />
+    <Content Include="Views\Setting\Support.cshtml" />
     <Content Include="Views\Kyc\Index.cshtml" />
     <Content Include="Views\KycAdmin\Index.cshtml" />
     <Content Include="Views\KycAdmin\Review.cshtml" />

@@ -18,6 +18,7 @@ namespace VIRENDRA.Data
         void CreateOperator(Operator op);
         void UpdateOperator(Operator op);
         void DeleteOperator(int id);
+        void SetOperatorActive(int id, bool isActive, int? updatedById);
 
         // OperatorType lookup (1=Prepaid, 2=Postpaid, 3=DTH)
         List<OperatorType> GetOperatorTypes();

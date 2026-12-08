@@ -539,3 +539,27 @@ code { color: var(--accent-ink); }
 .pp-badge .pp-ring { width: 26px; height: 26px; flex-basis: 26px; }
 .pp-badge .pp-ring span { width: 20px; height: 20px; font-size: 0; }
 @media (max-width: 575.98px) { .pp-badge .pp-badge-text { display: none; } .pp-cta { margin-left: 0; } }
+
+/* ── Searchable user filter (Views/Shared/_UserFilter.cshtml) ── */
+.uf-menu {
+    position: absolute; z-index: 1060; left: 0; right: 0; top: 100%; margin-top: 2px;
+    max-height: 300px; overflow-y: auto;
+    background: var(--bs-body-bg, #fff); color: var(--bs-body-color, #212529);
+    border: 1px solid var(--bs-border-color, #dee2e6); border-radius: .5rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .12); font-size: .875rem;
+}
+.uf-item { padding: .4rem .75rem; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uf-item:hover, .uf-item.active { background: var(--bs-tertiary-bg, #f1f5f9); }
+.uf-item.uf-all { font-weight: 600; border-bottom: 1px solid var(--bs-border-color, #dee2e6); }
+.uf-empty { padding: .5rem .75rem; color: var(--bs-secondary-color, #6c757d); }
+
+/* ── Multi user picker (Views/Shared/_UserMultiPick.cshtml) ── */
+.ump-chips { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+.ump-chips:empty { display: none; }
+.ump-chip {
+    display: inline-flex; align-items: center; gap: .25rem; max-width: 100%;
+    padding: .2rem .25rem .2rem .6rem; border-radius: 999px; font-size: .8rem;
+    background: var(--bs-tertiary-bg, #f1f5f9); border: 1px solid var(--bs-border-color, #dee2e6);
+}
+.ump-x { border: 0; background: transparent; color: inherit; opacity: .6; line-height: 1; font-size: 1rem; padding: 0 .3rem; }
+.ump-x:hover { opacity: 1; color: #dc3545; }

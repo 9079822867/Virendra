@@ -224,7 +224,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-    <link href="~/Content/css/app-theme.css?v=11" rel="stylesheet">
+    <link href="~/Content/css/app-theme.css?v=12" rel="stylesheet">
 </head>
 <body>
 <div class="app @(topMenu ? "menu-top" : "menu-side")" id="app">
@@ -379,7 +379,7 @@
                         </li>
                     }
                     <li><a class="dropdown-item @(on("Setting","ChangePassword") ? "active" : "")" href="@Url.Action("ChangePassword","Setting")"><i class="fas fa-lock"></i>Change password</a></li>
-                    <li><a class="dropdown-item" href="@Url.Action("ComplaintReport","Transaction")"><i class="fas fa-life-ring"></i>Support</a></li>
+                    <li><a class="dropdown-item @(on("Setting","Support") ? "active" : "")" href="@Url.Action("Support","Setting")"><i class="fas fa-life-ring"></i>Support</a></li>
                     <li><hr class="dropdown-divider" /></li>
                     <li>
                         <a class="dropdown-item" href="@Url.Action("MenuLayout","Setting", new { mode = topMenu ? "side" : "top", returnUrl = Request.RawUrl })">
@@ -482,6 +482,20 @@
             input.type = show ? 'text' : 'password';
             btn.querySelector('i').className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
             btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        });
+    });
+</script>
+<script>
+    // <input class="js-table-search" data-table="tableId">: hides tbody rows that do not contain every typed word
+    document.querySelectorAll('.js-table-search').forEach(function (box) {
+        var table = document.getElementById(box.getAttribute('data-table'));
+        if (!table) return;
+        box.addEventListener('input', function () {
+            var words = box.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+            table.querySelectorAll('tbody tr').forEach(function (tr) {
+                var text = tr.textContent.toLowerCase();
+                tr.style.display = words.every(function (w) { return text.indexOf(w) >= 0; }) ? '' : 'none';
+            });
         });
     });
 </script>
