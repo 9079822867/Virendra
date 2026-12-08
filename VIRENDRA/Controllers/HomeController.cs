@@ -35,6 +35,8 @@ namespace VIRENDRA.Controllers
             ViewBag.Stats           = _txnRepo.GetDashboardStats(userId, allUsers: isAdmin);
             // API User / Retailer see only their own recharges
             ViewBag.RecentRecharges = _txnRepo.GetRecentRecharges(isAdmin ? (int?)null : userId, 10);
+            // Members see how much of their profile + KYC is still pending
+            ViewBag.Progress = isAdmin ? null : Services.ProfileProgressService.Get(userId);
             return View();
         }
     }

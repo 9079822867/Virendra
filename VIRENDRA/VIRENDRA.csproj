@@ -204,6 +204,8 @@
     <Compile Include="Data\SmsRepository.cs" />
     <Compile Include="Services\SmsService.cs" />
     <Compile Include="Controllers\SmsController.cs" />
+    <Compile Include="Models\ProfileProgressModels.cs" />
+    <Compile Include="Services\ProfileProgressService.cs" />
     <Compile Include="Models\ProfileModels.cs" />
     <Compile Include="Controllers\CommonRoutingController.cs" />
     <Compile Include="Controllers\RechargeController.cs" />
@@ -431,6 +433,7 @@
     <Content Include="Views\Seo\Index.cshtml" />
     <Content Include="Views\Shared\_SeoHead.cshtml" />
     <Content Include="Views\Sms\Index.cshtml" />
+    <Content Include="Views\Shared\_ProfileProgress.cshtml" />
     <Content Include="Views\Notification\Form.cshtml" />
     <Content Include="Views\Notification\Mine.cshtml" />
     <Content Include="Views\Notification\_Bell.cshtml" />

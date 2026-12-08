@@ -496,3 +496,46 @@ code { color: var(--accent-ink); }
     .app-marquee-track { animation: none; }
     .app-marquee-viewport { overflow-x: auto; }
 }
+
+/* ── Profile + KYC progress (Views/Shared/_ProfileProgress.cshtml, top-menu badge) ── */
+.pp-card { border-left: 4px solid var(--accent, #0ea5e9); }
+.pp-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.pp-ring {
+    --pp: 0; --pp-color: #0ea5e9;
+    width: 74px; height: 74px; border-radius: 50%; flex: 0 0 74px; display: grid; place-items: center;
+    background: conic-gradient(var(--pp-color) calc(var(--pp) * 1%), var(--line, #e2e8f0) 0);
+}
+.pp-ring span {
+    width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--surface, #fff); font-weight: 800; font-size: 1rem;
+}
+.pp-bars { display: grid; gap: 6px; max-width: 420px; }
+.pp-bar-row { display: flex; align-items: center; gap: 10px; font-size: .76rem; }
+.pp-bar-label { width: 48px; color: var(--muted, #64748b); font-weight: 600; }
+.pp-bar-pct { width: 36px; text-align: right; font-weight: 700; }
+.pp-cta { margin-left: auto; white-space: nowrap; }
+.pp-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.pp-group-title { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #64748b); font-weight: 700; margin-bottom: 6px; }
+.pp-step {
+    display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 4px;
+    border: 1px solid var(--line, #e2e8f0); border-radius: 8px; text-decoration: none; color: inherit; font-size: .84rem;
+}
+.pp-step:hover { border-color: var(--accent, #0ea5e9); }
+.pp-step-title { flex: 1; }
+.pp-step-state { font-size: .72rem; font-weight: 600; }
+.pp-success > i, .pp-success .pp-step-state { color: #16a34a; }
+.pp-info    > i, .pp-info .pp-step-state    { color: #0284c7; }
+.pp-danger  > i, .pp-danger .pp-step-state  { color: #dc2626; }
+.pp-warning > i, .pp-warning .pp-step-state { color: #d97706; }
+.pp-danger { background: rgba(220, 38, 38, .05); }
+.pp-note { font-size: .74rem; color: #b91c1c; margin: -2px 0 6px 30px; }
+
+/* Top-menu badge */
+.pp-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px;
+    border: 1px solid var(--line, #e2e8f0); text-decoration: none; color: inherit; font-size: .76rem; font-weight: 700;
+}
+.pp-badge:hover { border-color: var(--accent, #0ea5e9); }
+.pp-badge .pp-ring { width: 26px; height: 26px; flex-basis: 26px; }
+.pp-badge .pp-ring span { width: 20px; height: 20px; font-size: 0; }
+@media (max-width: 575.98px) { .pp-badge .pp-badge-text { display: none; } .pp-cta { margin-left: 0; } }

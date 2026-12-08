@@ -37,6 +37,7 @@ namespace VIRENDRA.Data
         /// <paramref name="byUserId"/> = who saved it (an admin on Add/Edit Member); defaults to the user.</summary>
         public void SaveProfile(int userId, UserProfileViewModel m, int? byUserId = null)
         {
+            Services.ProfileProgressService.Invalidate(userId);   // progress bar shows the change at once
             using (var c = new SqlConnection(_conn))
                 c.Execute(@"
                     IF EXISTS (SELECT 1 FROM UserProfile WHERE UserId = @UserId)

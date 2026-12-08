@@ -70,6 +70,7 @@ namespace VIRENDRA.Data
         /// <summary>Insert, or replace the file of an existing row and reset it to Pending.</summary>
         public void SaveUpload(int userId, string category, string fileName)
         {
+            Services.ProfileProgressService.Invalidate(userId);   // progress bar shows the change at once
             using (var c = new SqlConnection(_conn))
                 c.Execute(@"
                     IF EXISTS (SELECT 1 FROM UserKyc WHERE UserId = @UserId AND Category = @Category)
@@ -86,6 +87,7 @@ namespace VIRENDRA.Data
         /// <summary>Approve / reject one document, or all documents of the user when category is null.</summary>
         public int SetStatus(int userId, string category, int statusId, string remark, int adminId)
         {
+            Services.ProfileProgressService.Invalidate(userId);   // progress bar shows the change at once
             using (var c = new SqlConnection(_conn))
                 return c.Execute(@"
                     UPDATE UserKyc
@@ -126,6 +128,7 @@ namespace VIRENDRA.Data
         /// <summary>Sets the Aadhaar number with its status (Pending for manual review, Verified by API / admin).</summary>
         public void SaveAadhaar(int userId, string aadhaar, int statusId, string mode, string remark, int? adminId)
         {
+            Services.ProfileProgressService.Invalidate(userId);   // progress bar shows the change at once
             using (var c = new SqlConnection(_conn))
                 c.Execute(@"
                     IF NOT EXISTS (SELECT 1 FROM UserKycDetail WHERE UserId = @UserId)
@@ -148,6 +151,7 @@ namespace VIRENDRA.Data
         public void SavePan(int userId, string pan, string name, DateTime? dob,
                             int statusId, string mode, string remark, int? adminId)
         {
+            Services.ProfileProgressService.Invalidate(userId);   // progress bar shows the change at once
             using (var c = new SqlConnection(_conn))
                 c.Execute(@"
                     IF NOT EXISTS (SELECT 1 FROM UserKycDetail WHERE UserId = @UserId)
@@ -169,6 +173,7 @@ namespace VIRENDRA.Data
         /// <summary>Admin verify / reject of a submitted number, keeping the number as it is.</summary>
         public void SetNumberStatus(int userId, bool aadhaar, int statusId, string remark, int adminId)
         {
+            Services.ProfileProgressService.Invalidate(userId);   // progress bar shows the change at once
             string p = aadhaar ? "Aadhaar" : "Pan";
             using (var c = new SqlConnection(_conn))
                 c.Execute($@"

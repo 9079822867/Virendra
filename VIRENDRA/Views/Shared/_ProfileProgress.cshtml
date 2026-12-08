@@ -1,0 +1,77 @@
+@model VIRENDRA.Models.ProfileProgress
+@using VIRENDRA.Models
+@*
+    Profile + KYC completion card (Dashboard). Hidden once everything is approved.
+*@
+@if (Model != null && Model.Total > 0 && !Model.IsComplete)
+{
+    var next = Model.NextStep;
+    int pct  = Model.Percent;
+    string ring = pct >= 80 ? "var(--ok, #16a34a)" : pct >= 40 ? "#f59e0b" : "#ef4444";
+
+    <div class="card pp-card mb-3">
+        <div class="card-body">
+            <div class="pp-head">
+                <div class="pp-ring" style="--pp:@pct; --pp-color:@ring;" role="progressbar" aria-valuenow="@pct" aria-valuemin="0" aria-valuemax="100" aria-label="Profile and KYC complete">
+                    <span>@pct%</span>
+                </div>
+                <div class="flex-grow-1">
+                    <div class="fw-bold fs-6">Complete your profile &amp; KYC</div>
+                    <div class="text-muted small">
+                        <strong class="text-body">@Model.Done of @Model.Total</strong> done
+                        @if (Model.Pending > 0) { <span>&middot; <strong class="text-danger">@Model.Pending pending</strong></span> }
+                        @if (Model.Review > 0) { <span>&middot; <strong class="text-info">@Model.Review waiting for approval</strong></span> }
+                    </div>
+                    <div class="pp-bars mt-2">
+                        @foreach (var g in new[] { "Profile", "KYC" })
+                        {
+                            int gp = Model.GroupPercent(g);
+                            <div class="pp-bar-row">
+                                <span class="pp-bar-label">@g</span>
+                                <div class="progress flex-grow-1" style="height:8px;">
+                                    <div class="progress-bar @(gp == 100 ? "bg-success" : "")" style="width:@gp%"></div>
+                                </div>
+                                <span class="pp-bar-pct">@gp%</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+                @if (next != null)
+                {
+                    <a href="@next.Url" class="btn btn-primary btn-sm pp-cta">
+                        @(next.State == ProgressState.Rejected ? "Fix" : "Continue"): @next.Title <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                }
+                else
+                {
+                    <span class="badge text-bg-info pp-cta"><i class="fas fa-hourglass-half me-1"></i>All submitted — waiting for approval</span>
+                }
+            </div>
+
+            <div class="pp-steps mt-3">
+                @foreach (var g in new[] { "Profile", "KYC" })
+                {
+                    <div class="pp-group">
+                        <div class="pp-group-title">@(g == "KYC" ? "KYC documents" : "Profile details")</div>
+                        @foreach (var s in Model.InGroup(g))
+                        {
+                            string ic = s.State == ProgressState.Done ? "fa-circle-check"
+                                      : s.State == ProgressState.Review ? "fa-clock"
+                                      : s.State == ProgressState.Rejected ? "fa-circle-xmark"
+                                      : "fa-circle";
+                            <a class="pp-step pp-@s.StateClass" href="@s.Url" title="@(s.Note ?? s.StateText)">
+                                <i class="fa-regular @ic"></i>
+                                <span class="pp-step-title"><i class="fas @s.Icon me-1 opacity-50"></i>@s.Title</span>
+                                <span class="pp-step-state">@s.StateText</span>
+                            </a>
+                            if (!string.IsNullOrWhiteSpace(s.Note))
+                            {
+                                <div class="pp-note"><i class="fas fa-comment-dots me-1"></i>@s.Note</div>
+                            }
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
