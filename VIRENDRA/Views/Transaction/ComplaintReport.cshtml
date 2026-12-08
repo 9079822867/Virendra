@@ -62,6 +62,7 @@
                     <option value="@ComplaintStatusCodes.RESOLVED" @(Model.StatusId == ComplaintStatusCodes.RESOLVED ? "selected" : "")>Resolved</option>
                 </select>
             </div>
+            @Html.Partial("_UserFilter")
             <div class="col-lg-3 col-md-6">
                 <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="Recharge ID, number, txn ID" />
             </div>

@@ -19,6 +19,8 @@ namespace VIRENDRA.Controllers
         private readonly IUserRepository    _userRepository;
         private readonly IPackageRepository _packageRepository;
 
+        private readonly ProfileRepository _profileRepo = new ProfileRepository();
+
         public UserController(IUserRepository userRepository, IPackageRepository packageRepository)
         {
             _userRepository    = userRepository;
@@ -105,15 +107,28 @@ namespace VIRENDRA.Controllers
             user.RetryCount = 0;
             user.IsDeleted = false;
 
+            int newId;
             try
             {
-                _userRepository.CreateUser(user);
+                newId = _userRepository.CreateUser(user);
             }
             catch (SqlException ex)
             {
                 ModelState.AddModelError("", "Could not create user: " + ex.Message);
                 PopulateLists(user.RoleId, user.PackageId, user.ParentID);
                 return View(user);
+            }
+
+            // The user exists now: a profile failure must not send the admin back to re-create it.
+            try
+            {
+                _profileRepo.SaveProfile(newId, user.Profile ?? new UserProfileViewModel(), CurrentUserId());
+            }
+            catch (SqlException ex)
+            {
+                TempData["ErrorMessage"] = "User created, but the profile could not be saved: " + ex.Message +
+                                           " Open Edit to fill it in.";
+                return RedirectToAction("Index");
             }
 
             TempData["SuccessMessage"] = "User created successfully.";
@@ -136,6 +151,7 @@ namespace VIRENDRA.Controllers
             }
             if (!CanManage(user)) return Forbidden();
 
+            user.Profile = _profileRepo.GetProfile(user.Id) ?? new UserProfileViewModel();
             PopulateLists(user.RoleId, user.PackageId, user.ParentID, user.Id);
             return View(user);
         }
@@ -210,6 +226,7 @@ namespace VIRENDRA.Controllers
             try
             {
                 _userRepository.UpdateUser(user);
+                _profileRepo.SaveProfile(id, model.Profile ?? new UserProfileViewModel(), CurrentUserId());
             }
             catch (SqlException ex)
             {
@@ -332,6 +349,11 @@ namespace VIRENDRA.Controllers
 
             ViewBag.PackageList = new SelectList(
                 _packageRepository.GetAllPackages(), "Id", "PackageName", selectedPackageId);
+
+            // Profile "State" = Circle table, same as the user's own Profile page
+            ViewBag.States = _userRepository.GetAllCircles()
+                .Select(c => new SelectListItem { Value = c.Id.ToString(), Text = c.CircleName })
+                .ToList();
 
             var parents = _userRepository.GetParentUserOptions(ParentRoleIds)
                                          .Where(p => p.Id != editingUserId)

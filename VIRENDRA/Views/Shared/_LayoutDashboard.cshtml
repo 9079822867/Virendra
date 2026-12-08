@@ -156,7 +156,8 @@
                 {
                     item("Packages", "fa-layer-group", "Index", "Package", on("Package", null) || on("PackageComm", "Index")),
                     item("Operators", "fa-tower-cell", "Index", "Operator", on("Operator", null)),
-                    item("Vendors", "fa-plug", "Index", "Vendor", on("Vendor", null))
+                    item("Vendors", "fa-plug", "Index", "Vendor", on("Vendor", null)),
+                    item("Notifications", "fa-bullhorn", "Index", "Notification", on("Notification", "Index") || on("Notification", "Create") || on("Notification", "Edit"))
                 }
             });
             menu.Add(new NavGroup
@@ -204,7 +205,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-    <link href="~/Content/css/app-theme.css?v=7" rel="stylesheet">
+    <link href="~/Content/css/app-theme.css?v=10" rel="stylesheet">
 </head>
 <body>
 <div class="app @(topMenu ? "menu-top" : "menu-side")" id="app">
@@ -310,6 +311,11 @@
                 }
             </nav>
 
+            @if (Session["UserId"] != null)
+            {
+                @Html.Action("Bell", "Notification")
+            }
+
             <div class="dropdown">
                 <button type="button" class="app-theme-btn" id="ddTheme" data-bs-toggle="dropdown" aria-expanded="false" title="Theme" aria-label="Change theme">
                     <i class="fas fa-circle-half-stroke" id="themeIcon"></i>
@@ -334,7 +340,7 @@
 
             <div class="dropdown">
                 <a href="#" class="app-user" id="ddUser" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="app-avatar">@initials</span>
+                    <span class="app-avatar">@initials<img src="@Url.Action("Document", "Kyc", new { category = "Selfie" })" alt="" onerror="this.remove()" /></span>
                     <span class="app-user-meta">
                         <span class="app-user-name d-block">@uname</span>
                         <span class="app-user-role">@roleName</span>
@@ -367,6 +373,11 @@
                 </ul>
             </div>
         </header>
+
+        @if (Session["UserId"] != null)
+        {
+            @Html.Action("Marquee", "Notification")
+        }
 
         <main class="app-content">
             @RenderBody()

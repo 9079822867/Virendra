@@ -39,8 +39,8 @@ namespace VIRENDRA.Services
                 .FirstOrDefault(u => u.Id > 0 && string.Equals(u.UrlType, "BalanceCheck", StringComparison.OrdinalIgnoreCase));
             if (url == null || string.IsNullOrWhiteSpace(url.URL))
                 return Fail("No BalanceCheck URL set for this vendor. Add it in Edit → URL settings.");
-            if (!url.IsActive)
-                return Fail("BalanceCheck URL is turned off for this vendor.");
+            //if (!url.IsActive)
+            //    return Fail("BalanceCheck URL is turned off for this vendor.");
 
             var values = new Dictionary<string, string>
             {
@@ -75,7 +75,7 @@ namespace VIRENDRA.Services
                 return Fail("Balance not found in vendor response. Set a BALANCE tag in Response Setting for the BalanceCheck URL. Response: "
                             + Cut(response, 150));
 
-            _vendorRepo.UpdateActualBalance(apiId, balance.Value);
+            //_vendorRepo.UpdateActualBalance(apiId, balance.Value);
             return new VendorBalanceResult { Ok = true, Balance = balance, Message = "Balance updated." };
         }
 
@@ -108,7 +108,9 @@ namespace VIRENDRA.Services
             try
             {
                 string req = string.IsNullOrEmpty(postData) ? url : url + "\n" + postData;
-                _rechargeRepo.LogRequestResponse(userId, urlId, 0, "BAL" + DateTime.Now.ToString("yyMMddHHmmss"), null, req, response);
+                // InsertReqRes stores 0 ids as NULL: a balance check has no Recharge row (FK RecId → Recharge.Id)
+                _rechargeRepo.InsertReqRes(userId, urlId, 0, "BAL" + DateTime.Now.ToString("yyMMddHHmmss"),
+                    "BalanceCheck", req, response, null, null);
             }
             catch { /* logging must not break the refresh */ }
         }

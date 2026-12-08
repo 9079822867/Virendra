@@ -42,16 +42,7 @@ namespace VIRENDRA.Data
                 return c.Query<LookupItem>("SELECT Id, ApiName AS Name FROM ApiSource ORDER BY ApiName").ToList();
         }
 
-        public List<LookupItem> GetUsers()
-        {
-            using (var c = new SqlConnection(_conn))
-                return c.Query<LookupItem>(@"
-                    SELECT u.Id, ISNULL(up.FullName + ' - ', '') + u.Username AS Name
-                    FROM [User] u
-                    OUTER APPLY (SELECT TOP 1 p.FullName FROM UserProfile p WHERE p.UserId = u.Id) up
-                    WHERE u.IsDeleted = 0
-                    ORDER BY u.Username").ToList();
-        }
+        public List<LookupItem> GetUsers() => UserDisplay.GetUserItems();   // "Name - Company - Id"
 
         public List<LookupItem> GetSwitchTypes()
         {

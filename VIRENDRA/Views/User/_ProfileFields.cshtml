@@ -1,0 +1,71 @@
+@model VIRENDRA.Models.User
+@*
+    Member profile (UserProfile table) on Add / Edit Member. Posted as Profile.* and saved by
+    ProfileRepository.SaveProfile. Needs ViewBag.States (Circle list).
+*@
+@{
+    var states = ViewBag.States as IEnumerable<SelectListItem> ?? Enumerable.Empty<SelectListItem>();
+}
+
+<div class="col-12">
+    <h6 class="text-uppercase text-muted fw-semibold mb-0 mt-2"><i class="fas fa-id-card me-1"></i> Member Profile</h6>
+    <hr class="mt-2 mb-0" />
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.Name, "Full Name *", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.Name, new { @class = "form-control", maxlength = "100" })
+    @Html.ValidationMessageFor(m => m.Profile.Name, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.ORGName, "Company / Shop Name", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.ORGName, new { @class = "form-control", maxlength = "150" })
+    @Html.ValidationMessageFor(m => m.Profile.ORGName, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.EmailID, "Email", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.EmailID, new { @class = "form-control", type = "email", maxlength = "100" })
+    @Html.ValidationMessageFor(m => m.Profile.EmailID, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.Mobileno, "Mobile No", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.Mobileno, new { @class = "form-control", maxlength = "10", inputmode = "numeric" })
+    @Html.ValidationMessageFor(m => m.Profile.Mobileno, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.Contactno, "WhatsApp Number", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.Contactno, new { @class = "form-control", maxlength = "10", inputmode = "numeric" })
+    @Html.ValidationMessageFor(m => m.Profile.Contactno, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.GSTNo, "GST No", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.GSTNo, new { @class = "form-control text-uppercase", maxlength = "15" })
+    @Html.ValidationMessageFor(m => m.Profile.GSTNo, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-6">
+    @Html.LabelFor(m => m.Profile.Address, "Address", new { @class = "form-label" })
+    @Html.TextAreaFor(m => m.Profile.Address, 2, 0, new { @class = "form-control", maxlength = "300" })
+    @Html.ValidationMessageFor(m => m.Profile.Address, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-6">
+    @Html.LabelFor(m => m.Profile.GSTADDRESS, "GST Registered Address", new { @class = "form-label" })
+    @Html.TextAreaFor(m => m.Profile.GSTADDRESS, 2, 0, new { @class = "form-control", maxlength = "300" })
+    @Html.ValidationMessageFor(m => m.Profile.GSTADDRESS, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.StateID, "State", new { @class = "form-label" })
+    @Html.DropDownListFor(m => m.Profile.StateID, states, "-- Select State --", new { @class = "form-select" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.City, "City", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.City, new { @class = "form-control", maxlength = "100" })
+    @Html.ValidationMessageFor(m => m.Profile.City, "", new { @class = "text-danger" })
+</div>
+<div class="col-md-4">
+    @Html.LabelFor(m => m.Profile.Pincode, "Pincode", new { @class = "form-label" })
+    @Html.TextBoxFor(m => m.Profile.Pincode, new { @class = "form-control", maxlength = "6", inputmode = "numeric" })
+    @Html.ValidationMessageFor(m => m.Profile.Pincode, "", new { @class = "text-danger" })
+</div>
+<div class="col-12">
+    <h6 class="text-uppercase text-muted fw-semibold mb-0 mt-2"><i class="fas fa-user-cog me-1"></i> Account</h6>
+    <hr class="mt-2 mb-0" />
+</div>

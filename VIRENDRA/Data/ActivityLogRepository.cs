@@ -49,16 +49,20 @@ namespace VIRENDRA.Data
                   AND (@IP       IS NULL OR l.IPAddress LIKE @IP + '%')
                   AND (@Search   IS NULL OR l.Remark LIKE '%' + @Search + '%'
                                          OR l.ActivityPage LIKE '%' + @Search + '%'
-                                         OR u.Username LIKE '%' + @Search + '%')";
+                                         OR u.Username LIKE '%' + @Search + '%'
+                                         OR up.FullName LIKE '%' + @Search + '%'
+                                         OR up.ORGName LIKE '%' + @Search + '%')";
 
             string sql = @"
                 SELECT COUNT(*) FROM ActivityLog l WITH (NOLOCK)
-                LEFT JOIN [User] u ON u.Id = l.UserId " + where + @";
+                LEFT JOIN [User] u ON u.Id = l.UserId
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up " + where + @";
 
-                SELECT l.Id, l.UserId, u.Username AS UserName, l.ActivityName, l.ActivityDate,
+                SELECT l.Id, l.UserId, CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName, l.ActivityName, l.ActivityDate,
                        l.IPAddress, l.ActivityPage, l.Remark
                 FROM ActivityLog l WITH (NOLOCK)
-                LEFT JOIN [User] u ON u.Id = l.UserId " + where + @"
+                LEFT JOIN [User] u ON u.Id = l.UserId
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up " + where + @"
                 ORDER BY l.Id DESC
                 OFFSET @Skip ROWS FETCH NEXT @Take ROWS ONLY;";
 
@@ -102,8 +106,8 @@ namespace VIRENDRA.Data
                     order  = "CAST(l.ActivityDate AS date) DESC";
                     break;
                 default:
-                    select = "l.UserId, u.Username AS UserName";
-                    group  = "l.UserId, u.Username";
+                    select = "l.UserId, CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName";
+                    group  = "l.UserId, u.Id, u.Username, up.FullName, up.ORGName";
                     order  = "COUNT(*) DESC";
                     break;
             }
@@ -127,6 +131,7 @@ namespace VIRENDRA.Data
                     MAX(l.ActivityDate)         AS LastActivity
                 FROM ActivityLog l WITH (NOLOCK)
                 LEFT JOIN [User] u ON u.Id = l.UserId
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
                 WHERE l.ActivityDate >= @FromDate
                   AND l.ActivityDate <  DATEADD(DAY, 1, @ToDate)
                   AND (@UserId   IS NULL OR l.UserId = @UserId)
@@ -177,12 +182,7 @@ namespace VIRENDRA.Data
                     "SELECT TOP 1 Id FROM [User] WHERE Username = @Name", new { Name = username.Trim() });
         }
 
-        public List<LookupOption> GetUsers()
-        {
-            using (var c = new SqlConnection(_conn))
-                return c.Query<LookupOption>(
-                    "SELECT Id, Username AS Name FROM [User] WHERE IsDeleted = 0 ORDER BY Username").ToList();
-        }
+        public List<LookupOption> GetUsers() => UserDisplay.GetUsers();   // "Name - Company - Id"
 
         private static string Blank(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 

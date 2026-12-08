@@ -53,13 +53,7 @@
                 </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label small mb-1">User</label>
-                    <select name="userId" class="form-select">
-                        <option value="">All users</option>
-                        @foreach (var u in Model.Users)
-                        {
-                            <option value="@u.Id" selected="@(Model.UserId == u.Id)">@u.Name</option>
-                        }
-                    </select>
+                    @Html.Partial("_UserFilter", new ViewDataDictionary { { "UserOptions", Model.Users }, { "UserSelected", Model.UserId }, { "UserFilterBare", true } })
                 </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label small mb-1">Activity</label>

@@ -36,6 +36,10 @@ namespace VIRENDRA.Models
         public bool IsComm { get; set; }
         public bool IsOtpCheck { get; set; }
         public bool? IsJioActiveHigh { get; set; }
+
+        // UserProfile row (name, company, contact, GST, address) edited on the Add / Edit Member form.
+        // Not a [User] column: Dapper skips it because no query names @Profile.
+        public UserProfileViewModel Profile { get; set; } = new UserProfileViewModel();
     }
 
     /// <summary>A user that can be picked as ParentID for another user.</summary>

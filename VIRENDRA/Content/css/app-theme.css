@@ -193,7 +193,9 @@ code { color: var(--accent-ink); }
 }
 .app-user { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; }
 .app-user:hover { border-color: var(--line-2); color: var(--ink); }
-.app-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--brand-grad); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+.app-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--brand-grad); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .8rem; position: relative; overflow: hidden; flex: 0 0 auto; }
+/* Profile photo (KYC selfie) covers the initials; when there is none the img removes itself */
+.app-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .app-user-name { font-weight: 600; font-size: .82rem; line-height: 1.1; }
 .app-user-role { font-size: .68rem; color: var(--muted); }
 
@@ -454,3 +456,43 @@ code { color: var(--accent-ink); }
 .stat::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--brand-grad); }
 .nav-tabs .nav-link.active { border-bottom-color: var(--brand-teal); }
 .form-check-input:checked { background-color: var(--brand-teal); border-color: var(--brand-teal); }
+
+/* ── Notifications: top-menu bell, dropdown list, My notifications page ── */
+.app-bell { position: relative; }
+.app-bell-count { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #E5484D; color: #fff; font-size: .64rem; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--surface); }
+.app-notif-menu { width: 340px; max-width: calc(100vw - 24px); overflow: hidden; }
+.app-notif-list { max-height: 360px; overflow-y: auto; }
+.app-notif-item { display: flex; gap: 10px; padding: 10px 14px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.app-notif-item:last-child { border-bottom: 0; }
+.app-notif-item:hover { background: var(--surface-2, rgba(0,0,0,.03)); color: var(--ink); }
+.app-notif-msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notif-unread { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.notif-card.notif-unread { border-left: 3px solid var(--accent); }
+.notif-ico { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: 0 0 32px; font-size: .9rem; }
+.notif-info    { background: rgba(31,157,178,.14); color: #1F9DB2; }
+.notif-success { background: rgba(31,177,151,.14); color: #1FB197; }
+.notif-warning { background: rgba(240,173,78,.18); color: #C98A17; }
+.notif-danger  { background: rgba(229,72,77,.14);  color: #E5484D; }
+
+/* ── Notification ticker (marquee) under the top bar ── */
+.app-marquee { display: flex; align-items: center; gap: 10px; padding: 6px 12px 6px 0; background: var(--surface); border-bottom: 1px solid var(--line); font-size: .82rem; overflow: hidden; }
+.app-marquee-label { flex: 0 0 auto; align-self: stretch; display: flex; align-items: center; padding: 0 14px; margin: -6px 0; background: var(--brand-grad); color: #fff; font-weight: 700; font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; }
+.app-marquee-viewport { flex: 1; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.app-marquee-track { display: inline-flex; white-space: nowrap; animation: app-marquee-scroll linear infinite; will-change: transform; }
+.app-marquee:hover .app-marquee-track { animation-play-state: paused; }
+.app-marquee-group { display: inline-flex; }
+.app-marquee-item { display: inline-flex; align-items: center; gap: 6px; padding-right: 48px; color: var(--ink); text-decoration: none; }
+.app-marquee-item:hover { color: var(--accent); }
+.app-marquee-item strong { font-weight: 700; }
+.app-marquee-item span { color: var(--ink-2); }
+.mq-info i    { color: #1F9DB2; }
+.mq-success i { color: #1FB197; }
+.mq-warning i { color: #C98A17; }
+.mq-danger i  { color: #E5484D; }
+.app-marquee-close { flex: 0 0 auto; border: 0; background: transparent; color: var(--muted); padding: 0 4px; line-height: 1; }
+.app-marquee-close:hover { color: var(--ink); }
+@keyframes app-marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+    .app-marquee-track { animation: none; }
+    .app-marquee-viewport { overflow-x: auto; }
+}

@@ -53,6 +53,7 @@
                     <option value="Failed" @(Model.Status == "Failed" ? "selected" : "")>Failed</option>
                 </select>
             </div>
+            @Html.Partial("_UserFilter")
             <div class="col-lg-3 col-md-6">
                 <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="@(showUser ? "Txn ID, number, operator, user" : "Txn ID, number, operator")" />
             </div>

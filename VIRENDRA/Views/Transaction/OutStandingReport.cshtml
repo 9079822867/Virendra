@@ -33,18 +33,7 @@
             <div class="col-lg-2 col-md-4">
                 <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
             </div>
-            @if (Model.IsAdmin && userList != null)
-            {
-                <div class="col-lg-2 col-md-4">
-                    <select name="userId" class="form-select">
-                        <option value="">All Users</option>
-                        @foreach (var u in userList)
-                        {
-                            <option value="@u.Value" @(u.Selected ? "selected" : "")>@u.Text</option>
-                        }
-                    </select>
-                </div>
-            }
+            @Html.Partial("_UserFilter")
             <div class="col-lg-2 col-md-4">
                 <select name="txnTypeId" class="form-select">
                     <option value="">All Txn Types</option>

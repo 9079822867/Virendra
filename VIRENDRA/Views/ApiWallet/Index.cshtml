@@ -64,15 +64,8 @@
                     }
                 </select>
             </div>
-            <div class="col-lg-2 col-md-4">
-                <select name="userId" class="form-select">
-                    <option value="">All Users</option>
-                    @foreach (var u in userList)
-                    {
-                        <option value="@u.Value" @(u.Selected ? "selected" : "")>@u.Text</option>
-                    }
-                </select>
-            </div>
+            @{ ViewData["UserFilterCol"] = "col-lg-2 col-md-4"; }
+            @Html.Partial("_UserFilter")
             <div class="col-lg-2 col-md-4">
                 <select name="txnTypeId" class="form-select">
                     <option value="">All Txn Types</option>

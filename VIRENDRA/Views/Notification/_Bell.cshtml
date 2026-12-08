@@ -1,0 +1,100 @@
+@model VIRENDRA.Models.NotificationBellViewModel
+@using VIRENDRA.Models
+@*
+    Top-menu bell (rendered by _LayoutDashboard via Html.Action("Bell", "Notification")).
+    Opening the dropdown marks the listed items as read; unread pop-ups open once in a modal.
+*@
+<div class="dropdown">
+    <button type="button" class="app-theme-btn app-bell" id="ddNotif" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+            aria-expanded="false" title="Notifications" aria-label="Notifications">
+        <i class="fas fa-bell"></i>
+        <span class="app-bell-count js-notif-count @(Model.Unread > 0 ? "" : "d-none")">@(Model.Unread > 99 ? "99+" : Model.Unread.ToString())</span>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end app-notif-menu p-0" aria-labelledby="ddNotif">
+        <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+            <strong>Notifications</strong>
+            <a href="#" class="small js-notif-readall @(Model.Unread > 0 ? "" : "d-none")">Mark all read</a>
+        </div>
+        <div class="app-notif-list">
+            @if (!Model.Items.Any())
+            {
+                <div class="text-center text-muted small py-4"><i class="fas fa-bell-slash d-block mb-1"></i>No notifications</div>
+            }
+            @foreach (var n in Model.Items)
+            {
+                <a href="@Url.Action("Mine", "Notification")" class="app-notif-item @(n.IsRead ? "" : "notif-unread")" data-id="@n.Id">
+                    <span class="notif-ico notif-@n.NotifyType"><i class="fas @PortalNotification.TypeIcon(n.NotifyType)"></i></span>
+                    <span class="flex-grow-1 overflow-hidden">
+                        <span class="d-block fw-semibold text-truncate">@n.Title</span>
+                        <span class="d-block small text-muted app-notif-msg">@n.Message</span>
+                        <span class="d-block text-muted" style="font-size:.68rem;">@((n.StartDate ?? n.AddedDate).ToString("dd MMM, hh:mm tt"))</span>
+                    </span>
+                </a>
+            }
+        </div>
+        <a href="@Url.Action("Mine", "Notification")" class="d-block text-center small py-2 border-top">View all</a>
+    </div>
+</div>
+
+@if (Model.Popups.Any())
+{
+    <div class="modal fade" id="notifPopup" tabindex="-1" aria-labelledby="notifPopupTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="notifPopupTitle"><i class="fas fa-bullhorn me-2 text-accent"></i>Notice</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body d-flex flex-column gap-3">
+                    @foreach (var n in Model.Popups)
+                    {
+                        <div class="alert alert-@n.NotifyType mb-0 d-flex gap-2" data-id="@n.Id">
+                            <i class="fas @PortalNotification.TypeIcon(n.NotifyType) mt-1"></i>
+                            <div>
+                                <div class="fw-semibold">@n.Title</div>
+                                <div style="white-space:pre-line;">@n.Message</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK, got it</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    (function () {
+        // Marks one notification (id) or all (null) as read, then refreshes the badge / "New" marks.
+        window.notifMarkRead = function (id) {
+            return $.post('@Url.Action("MarkRead", "Notification")', id ? { id: id } : {}).done(function (r) {
+                if (!r || !r.ok) return;
+                var c = $('.js-notif-count');
+                if (r.unread > 0) c.text(r.unread > 99 ? '99+' : r.unread).removeClass('d-none');
+                else { c.addClass('d-none'); $('.js-notif-readall').addClass('d-none'); }
+                var sel = id ? '[data-id="' + id + '"]' : '';
+                $('.notif-unread' + sel).removeClass('notif-unread').find('.js-new').remove();
+            });
+        };
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // Opening the bell = the listed ones are read
+            document.getElementById('ddNotif').addEventListener('shown.bs.dropdown', function () {
+                $('.app-notif-item.notif-unread').each(function () { window.notifMarkRead($(this).data('id')); });
+            });
+            $(document).on('click', '.js-notif-readall', function (e) { e.preventDefault(); window.notifMarkRead(null); });
+
+            // Pop-up: shown once; closing it marks those as read
+            var pop = document.getElementById('notifPopup');
+            if (pop && window.bootstrap) {
+                document.body.appendChild(pop);   // out of the sticky header so it layers correctly
+                pop.addEventListener('hidden.bs.modal', function () {
+                    $(pop).find('[data-id]').each(function () { window.notifMarkRead($(this).data('id')); });
+                });
+                new bootstrap.Modal(pop).show();
+            }
+        });
+    })();
+</script>

@@ -19,11 +19,11 @@ namespace VIRENDRA.Data
 
         /// <summary>All RequestResponse rows in a date range (newest first, at most maxRows).</summary>
         List<RequestResponseReportItem> GetRequestResponseReport(DateTime fromDate, DateTime toDate,
-            int? vendorId, int? urlTypeId, string searchText, int maxRows);
+            int? vendorId, int? urlTypeId, string searchText, int maxRows, int? userId = null);
         List<LookupItem> GetVendorLookup();
 
         /// <summary>Every recharge still Pending (StatusId 3), oldest first.</summary>
-        List<RechargeHistoryItem> GetProcessingRecharges(int? vendorId, string searchText);
+        List<RechargeHistoryItem> GetProcessingRecharges(int? vendorId, string searchText, int? userId = null);
         List<LookupItem> GetUrlTypeLookup();
 
         List<TransactionHistoryItem> GetTransactionHistory(

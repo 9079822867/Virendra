@@ -27,6 +27,7 @@
             <div class="col-lg-3 col-md-4">
                 @Html.DropDownList("vendorId", vendorList, "All Vendors", new { @class = "form-select" })
             </div>
+            @Html.Partial("_UserFilter")
             <div class="col-lg-3 col-md-4">
                 <input type="text" name="searchText" class="form-control" value="@ViewBag.SearchText" placeholder="Rec ID, txn ID, number, user" />
             </div>
@@ -43,6 +44,20 @@
             </div>
         </div>
     </form>
+
+    <!-- Bulk manual status change for the ticked rows -->
+    <div class="history-filter mt-3 d-flex flex-wrap align-items-center gap-2" id="bulkBar">
+        <span class="fw-semibold me-1"><i class="fas fa-list-check me-1 text-accent"></i>Bulk change (<span class="js-selcount">0</span> ticked):</span>
+        <select id="bulkStatus" class="form-select" style="width:auto;">
+            <option value="">Set status…</option>
+            <option value="1">Success</option>
+            <option value="2">Failed (refund)</option>
+        </select>
+        <input type="text" id="bulkMsg" class="form-control" style="max-width:320px;" maxlength="150" placeholder="Reason (optional)" />
+        <button type="button" class="btn btn-dark" id="btnBulkApply" disabled>
+            <i class="fas fa-check-double me-1"></i> Apply to ticked
+        </button>
+    </div>
 
     <div id="checkSummary" class="alert alert-info mt-3 mb-0 d-none"></div>
 
@@ -99,9 +114,15 @@
                         <td class="js-status"><span class="status-badge status-pending">Pending</span></td>
                         <td class="js-msg" style="max-width:260px;"><small>@r.StatusMsg</small></td>
                         <td>
-                            <button type="button" class="btn btn-sm btn-outline-primary js-one" title="Status check this recharge">
-                                <i class="fas fa-rotate"></i>
-                            </button>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary js-one" title="Status check this recharge">
+                                    <i class="fas fa-rotate"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-light js-manual" title="Change status manually"
+                                        data-number="@r.Number" data-amount="@r.Amount.ToString("0.00")" data-apitxn="@r.ApiTxnId">
+                                    <i class="fas fa-pen-to-square"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 }
@@ -117,6 +138,47 @@
     </div>
 </div>
 
+<!-- Manual status change (one recharge) -->
+<div class="modal fade" id="manualModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="manualForm">
+            <div class="modal-header">
+                <h5 class="modal-title">Change status · Recharge #<span id="mRecId"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3" id="mInfo"></p>
+                <div class="mb-3">
+                    <label class="form-label" for="mStatus">New status</label>
+                    <select id="mStatus" class="form-select" required>
+                        <option value="1">Success</option>
+                        <option value="2">Failed (amount refunded to user)</option>
+                    </select>
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="mOpt">Operator ref</label>
+                        <input type="text" id="mOpt" class="form-control" maxlength="50" placeholder="Operator txn id" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label" for="mApi">Vendor txn id</label>
+                        <input type="text" id="mApi" class="form-control" maxlength="50" />
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label" for="mMsg">Reason</label>
+                    <input type="text" id="mMsg" class="form-control" maxlength="150" placeholder="e.g. Confirmed on vendor panel" />
+                </div>
+                <div class="form-text mt-2">Failed refunds the user and cannot be undone. API users get their callback.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-success" id="mSave">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 @Html.Partial("_HistoryStyles")
 
 @section Scripts {
@@ -127,8 +189,9 @@
 
             function refreshCount() {
                 var n = $('.js-chk:checked').length;
-                $('#selCount').text(n);
+                $('#selCount, .js-selcount').text(n);
                 btnSel.prop('disabled', n === 0);
+                $('#btnBulkApply').prop('disabled', n === 0);
                 var all = $('.js-chk').length;
                 $('#chkAll').prop('checked', all > 0 && n === all).prop('indeterminate', n > 0 && n < all);
             }
@@ -146,7 +209,7 @@
                    .text(message || '').toggleClass('text-danger', !ok);
                 if (status === 'Success' || status === 'Failed') {
                     row.find('.js-chk').prop('checked', false).prop('disabled', true);
-                    row.find('.js-one').prop('disabled', true);
+                    row.find('.js-one, .js-manual').prop('disabled', true);
                     row.css('opacity', .6);
                 }
             }
@@ -174,6 +237,75 @@
 
             $(document).on('click', '.js-one', function () {
                 check($(this).closest('tr').data('recid')).then(refreshCount);
+            });
+
+            // ── Manual change: one recharge ─────────────────────────────────
+            var manualUrl = '@Url.Action("ManualStatus", "Transaction")';
+            var mModal = new bootstrap.Modal(document.getElementById('manualModal'));
+            var mRow = null;
+
+            function setManual(recId, statusId, extra) {
+                var row = $('#procTable tr[data-recid="' + recId + '"]');
+                return $.post(manualUrl, $.extend({ recId: recId, statusId: statusId }, extra))
+                    .then(function (res) { setStatus(row, res.status, res.message, res.ok); return res; },
+                          function (xhr) {
+                              var res = { ok: false, status: 'Pending', message: 'Server error (' + xhr.status + ')' };
+                              setStatus(row, res.status, res.message, false);
+                              return $.Deferred().resolve(res);
+                          });
+            }
+
+            $(document).on('click', '.js-manual', function () {
+                mRow = $(this).closest('tr');
+                var b = $(this);
+                $('#mRecId').text(mRow.data('recid'));
+                $('#mInfo').text('Number ' + b.data('number') + ' • Amount ₹' + b.data('amount'));
+                $('#mStatus').val('1'); $('#mOpt').val(''); $('#mApi').val(b.data('apitxn') || ''); $('#mMsg').val('');
+                mModal.show();
+            });
+
+            $('#manualForm').on('submit', function (e) {
+                e.preventDefault();
+                var statusId = $('#mStatus').val();
+                var label = statusId === '2' ? 'FAILED and refund the user' : 'SUCCESS';
+                if (!confirm('Mark recharge #' + mRow.data('recid') + ' as ' + label + '?')) return;
+                $('#mSave').prop('disabled', true);
+                setManual(mRow.data('recid'), statusId, { optTxnId: $('#mOpt').val(), apiTxnId: $('#mApi').val(), statusMsg: $('#mMsg').val() })
+                    .then(function (res) {
+                        $('#mSave').prop('disabled', false);
+                        if (res.ok) mModal.hide(); else alert(res.message);
+                        refreshCount();
+                    });
+            });
+
+            // ── Bulk change: ticked rows, one after another ──────────────────
+            $('#btnBulkApply').on('click', function () {
+                var statusId = $('#bulkStatus').val();
+                var ids = $('.js-chk:checked').map(function () { return this.value; }).get();
+                if (!ids.length) return;
+                if (!statusId) { alert('Choose Success or Failed first.'); return; }
+                var label = statusId === '2' ? 'FAILED (each user is refunded)' : 'SUCCESS';
+                if (!confirm('Mark ' + ids.length + ' recharge(s) as ' + label + '?\n\nThis cannot be undone.')) return;
+
+                var btn = $(this).prop('disabled', true);
+                btnSel.prop('disabled', true);
+                var done = 0, failed = [];
+                var box = $('#checkSummary').removeClass('d-none alert-success').addClass('alert-info');
+
+                (function next(i) {
+                    if (i >= ids.length) {
+                        refreshCount();
+                        box.removeClass('alert-info').addClass(failed.length ? 'alert-warning' : 'alert-success')
+                           .text(done + ' of ' + ids.length + ' updated to ' + (statusId === '2' ? 'Failed' : 'Success') + '.' +
+                                 (failed.length ? ' Not changed: ' + failed.join(' | ') : ''));
+                        return;
+                    }
+                    box.text('Updating ' + (i + 1) + ' of ' + ids.length + '…');
+                    setManual(ids[i], statusId, { statusMsg: $('#bulkMsg').val() }).then(function (res) {
+                        if (res.ok) done++; else failed.push(res.message);
+                        next(i + 1);
+                    });
+                })(0);
             });
 
             // Ticked rows one after another, so vendors are not flooded

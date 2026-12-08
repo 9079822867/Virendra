@@ -35,11 +35,7 @@ namespace VIRENDRA.Data
                 return c.Query<LookupItem>("SELECT Id, ApiName AS Name FROM ApiSource ORDER BY ApiName").ToList();
         }
 
-        public List<LookupItem> GetUsers()
-        {
-            using (var c = new SqlConnection(_conn))
-                return c.Query<LookupItem>("SELECT Id, Username AS Name FROM [User] ORDER BY Username").ToList();
-        }
+        public List<LookupItem> GetUsers() => UserDisplay.GetUserItems();   // "Name - Company - Id"
 
         public List<LookupItem> GetTxnTypes()
         {
@@ -92,7 +88,7 @@ namespace VIRENDRA.Data
                     w.Remark,
                     w.ApiClBal,
                     ISNULL(w.ClBalDiff, 0)       AS ClBalDiff,
-                    COALESCE(ru.Username, wu.Username) AS UserName,
+                    CASE WHEN ru.Id IS NOT NULL THEN CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(rup.FullName)), ''), ru.Username), CASE WHEN NULLIF(LTRIM(RTRIM(rup.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(rup.ORGName)) END, ' - ', ru.Id) WHEN wu.Id IS NOT NULL THEN CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(wup.FullName)), ''), wu.Username), CASE WHEN NULLIF(LTRIM(RTRIM(wup.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(wup.ORGName)) END, ' - ', wu.Id) END AS UserName,
                     ab.Username                  AS AddedBy
                 FROM ApiWalletTxn w
                 LEFT JOIN ApiSource a  ON a.Id  = w.ApiId
@@ -102,6 +98,8 @@ namespace VIRENDRA.Data
                 LEFT JOIN [User]    ru ON ru.Id = r.UserId
                 LEFT JOIN [User]    wu ON wu.Id = w.UserId
                 LEFT JOIN [User]    ab ON ab.Id = w.AddedById
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = ru.Id) rup
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = wu.Id) wup
                 WHERE w.TxnDate >= @FromDate
                   AND w.TxnDate <  DATEADD(DAY, 1, @ToDate)
                   AND (@RecId     IS NULL OR w.RecId     = @RecId)

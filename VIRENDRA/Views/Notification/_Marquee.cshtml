@@ -1,0 +1,45 @@
+@model List<VIRENDRA.Models.PortalNotification>
+@using VIRENDRA.Models
+@*
+    Scrolling ticker under the top bar (rendered by _LayoutDashboard via Html.Action("Marquee", "Notification")).
+    The item list is written twice so the CSS loop is seamless; speed follows the text length.
+    Hover pauses it; the X hides it until the browser tab is closed (sessionStorage).
+*@
+@if (Model != null && Model.Any())
+{
+    int chars   = Model.Sum(n => (n.Title ?? "").Length + (n.Message ?? "").Length + 8);
+    int seconds = Math.Max(18, Math.Min(150, chars / 5));   // ~5 characters per second
+    string key  = "notifMarqueeHidden_" + string.Join("-", Model.Select(n => n.Id));
+
+    <div class="app-marquee" id="appMarquee" data-key="@key" role="region" aria-label="Announcements">
+        <span class="app-marquee-label"><i class="fas fa-bullhorn"></i><span class="d-none d-sm-inline ms-1">Updates</span></span>
+        <div class="app-marquee-viewport">
+            <div class="app-marquee-track" style="animation-duration:@(seconds)s;">
+                @for (int copy = 0; copy < 2; copy++)
+                {
+                    <span class="app-marquee-group" @(copy == 1 ? Html.Raw("aria-hidden=\"true\"") : null)>
+                        @foreach (var n in Model)
+                        {
+                            <a class="app-marquee-item mq-@n.NotifyType" href="@Url.Action("Mine", "Notification")">
+                                <i class="fas @PortalNotification.TypeIcon(n.NotifyType)"></i>
+                                <strong>@n.Title</strong>
+                                <span>@n.Message.Replace("\r", " ").Replace("\n", " ")</span>
+                            </a>
+                        }
+                    </span>
+                }
+            </div>
+        </div>
+        <button type="button" class="app-marquee-close" title="Hide" aria-label="Hide announcements"><i class="fas fa-xmark"></i></button>
+    </div>
+    <script>
+        (function () {
+            var bar = document.getElementById('appMarquee');
+            try { if (sessionStorage.getItem(bar.getAttribute('data-key'))) { bar.remove(); return; } } catch (e) { }
+            bar.querySelector('.app-marquee-close').addEventListener('click', function () {
+                try { sessionStorage.setItem(bar.getAttribute('data-key'), '1'); } catch (e) { }
+                bar.remove();
+            });
+        })();
+    </script>
+}

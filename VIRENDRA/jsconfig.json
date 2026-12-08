@@ -1,0 +1,14 @@
+{
+  "//": "Editor-only. Plain JavaScript in the .cshtml views is not type-checked, so Visual Studio's JS/TypeScript language service stops showing TS7006 / TS7005 / TS2339 'any' errors. Not part of the build or the published site.",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [ "ES2017", "DOM", "DOM.Iterable" ],
+    "allowJs": true,
+    "checkJs": false,
+    "strict": false,
+    "noImplicitAny": false,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "exclude": [ "bin", "obj", "packages", "node_modules", "Content/js", "Scripts" ]
+}

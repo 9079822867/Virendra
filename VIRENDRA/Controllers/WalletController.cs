@@ -29,7 +29,7 @@ namespace VIRENDRA.Controllers
                                        string selectedWalletType   = "Main")
         {
             ViewBag.UserList = new SelectList(
-                _userRepo.GetAllUsers(), "Id", "Username", selectedUserId);
+                UserDisplay.GetUsers(), "Id", "Name", selectedUserId);
 
             ViewBag.BankAccountList = new SelectList(
                 _walletRepo.GetAllBankAccounts(), "Id", "HolderName", selectedBankId);

@@ -133,8 +133,7 @@ namespace VIRENDRA.Data
         {
             const string sql = @"
                 SELECT cp.Id, ISNULL(cp.RecId, 0) AS RecId,
-                       CASE WHEN cp.ComplaintById = r.UserId THEN cb.Username
-                            ELSE ISNULL(cb.Username, 'Admin') END AS ComplaintBy,
+                       CASE WHEN cb.Id IS NULL THEN 'Admin' ELSE CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(cbp.FullName)), ''), cb.Username), CASE WHEN NULLIF(LTRIM(RTRIM(cbp.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(cbp.ORGName)) END, ' - ', cb.Id) END AS ComplaintBy,
                        cp.ComplaintDate, ISNULL(cp.StatusId, 0) AS StatusId,
                        cp.Remark, cp.Comment, ISNULL(cp.IsRefund, 0) AS IsRefund,
                        cp.ResolvedDate, rb.Username AS ResolvedBy, cp.ApiResponse,
@@ -145,6 +144,7 @@ namespace VIRENDRA.Data
                 INNER JOIN Recharge r       ON r.Id  = cp.RecId
                 LEFT JOIN [User] cb         ON cb.Id = cp.ComplaintById
                 LEFT JOIN [User] rb         ON rb.Id = cp.ResolvedById
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = cb.Id) cbp
                 LEFT JOIN [Operator] o      ON o.Id  = r.OpId
                 LEFT JOIN ApiSource a       ON a.Id  = r.ApiId
                 WHERE cp.ComplaintDate >= @FromDate

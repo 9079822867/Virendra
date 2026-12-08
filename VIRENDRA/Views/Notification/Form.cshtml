@@ -1,0 +1,168 @@
+@model VIRENDRA.Models.PortalNotification
+@using VIRENDRA.Models
+@{
+    bool isNew = Model.Id == 0;
+    ViewBag.Title = isNew ? "New Notification" : "Edit Notification";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var roles = ViewBag.Roles as List<LookupOption> ?? new List<LookupOption>();
+    var users = ViewBag.Users as List<LookupOption> ?? new List<LookupOption>();
+    string Dt(DateTime? d) => d.HasValue ? d.Value.ToString("yyyy-MM-ddTHH:mm") : "";
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">@ViewBag.Title</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Index")">Notifications</a></li>
+                <li class="breadcrumb-item active">@(isNew ? "New" : "Edit")</li>
+            </ol>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-body">
+                    @using (Html.BeginForm(isNew ? "Create" : "Edit", "Notification", isNew ? null : new { id = Model.Id }, FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                @Html.LabelFor(m => m.Title, "Title *", new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Title, new { @class = "form-control", maxlength = "150", id = "nTitle" })
+                                @Html.ValidationMessageFor(m => m.Title, "", new { @class = "text-danger" })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.NotifyType, new { @class = "form-label" })
+                                <select name="NotifyType" id="nType" class="form-select">
+                                    @foreach (var t in PortalNotification.Types)
+                                    {
+                                        <option value="@t" @(Model.NotifyType == t ? "selected" : "")>@(char.ToUpper(t[0]) + t.Substring(1))</option>
+                                    }
+                                </select>
+                                @Html.ValidationMessageFor(m => m.NotifyType, "", new { @class = "text-danger" })
+                            </div>
+                            <div class="col-12">
+                                @Html.LabelFor(m => m.Message, "Message *", new { @class = "form-label" })
+                                @Html.TextAreaFor(m => m.Message, 5, 0, new { @class = "form-control", maxlength = "2000", id = "nMsg" })
+                                @Html.ValidationMessageFor(m => m.Message, "", new { @class = "text-danger" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.TargetRoleId, new { @class = "form-label" })
+                                <select name="TargetRoleId" class="form-select">
+                                    <option value="">All roles</option>
+                                    @foreach (var r in roles)
+                                    {
+                                        <option value="@r.Id" @(Model.TargetRoleId == r.Id ? "selected" : "")>@r.Name</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.TargetUserId, new { @class = "form-label" })
+                                <input type="text" class="form-control" id="nUserPick" list="nUserList" autocomplete="off"
+                                       placeholder="Everyone - or type name, company or ID"
+                                       value="@(Model.TargetUserId.HasValue ? (users.FirstOrDefault(u => u.Id == Model.TargetUserId)?.Name ?? Model.TargetUserId.ToString()) : "")" />
+                                <input type="hidden" name="TargetUserId" id="nUserId" value="@Model.TargetUserId" />
+                                <datalist id="nUserList">
+                                    @foreach (var u in users)
+                                    {
+                                        <option value="@u.Name" data-id="@u.Id"></option>
+                                    }
+                                </datalist>
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.StartDate, new { @class = "form-label" })
+                                <input type="datetime-local" name="StartDate" class="form-control" value="@Dt(Model.StartDate)" />
+                                <div class="form-text">Empty = from now</div>
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.EndDate, new { @class = "form-label" })
+                                <input type="datetime-local" name="EndDate" class="form-control" value="@Dt(Model.EndDate)" />
+                                <div class="form-text">Empty = no end</div>
+                                @Html.ValidationMessageFor(m => m.EndDate, "", new { @class = "text-danger" })
+                            </div>
+                            <div class="col-12 d-flex flex-wrap gap-4">
+                                <div class="form-check form-switch">
+                                    @Html.CheckBoxFor(m => m.IsActive, new { @class = "form-check-input" })
+                                    @Html.LabelFor(m => m.IsActive, new { @class = "form-check-label" })
+                                </div>
+                                <div class="form-check form-switch">
+                                    @Html.CheckBoxFor(m => m.IsPopup, new { @class = "form-check-input" })
+                                    @Html.LabelFor(m => m.IsPopup, "Show as pop-up after login (until closed)", new { @class = "form-check-label" })
+                                </div>
+                                <div class="form-check form-switch">
+                                    @Html.CheckBoxFor(m => m.IsMarquee, new { @class = "form-check-input" })
+                                    @Html.LabelFor(m => m.IsMarquee, "Scrolling ticker (marquee) on every page", new { @class = "form-check-label" })
+                                </div>
+                                @if (!isNew)
+                                {
+                                    <div class="form-check form-switch">
+                                        <input type="checkbox" name="resetReads" value="true" class="form-check-input" id="resetReads" />
+                                        <label class="form-check-label" for="resetReads">Show again as new to everyone</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-12 d-flex gap-2">
+                                <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane me-1"></i> @(isNew ? "Publish" : "Save")</button>
+                                <a href="@Url.Action("Index")" class="btn btn-light">Cancel</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="text-muted text-uppercase small fw-semibold mb-3">Preview</h6>
+                    <div class="alert mb-0 d-flex gap-2" id="nPreview">
+                        <i class="fas fa-circle-info mt-1" id="nPrevIcon"></i>
+                        <div>
+                            <div class="fw-semibold" id="nPrevTitle"></div>
+                            <div class="small" id="nPrevMsg" style="white-space:pre-line;"></div>
+                        </div>
+                    </div>
+                    <p class="small text-muted mt-3 mb-0">
+                        Users see it in the <i class="fas fa-bell"></i> bell at the top. With pop-up on, it also opens
+                        once on their next page until they close it. With marquee on, it scrolls in a ticker bar
+                        above every page for as long as it is live.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var icons = { info: 'fa-circle-info', success: 'fa-circle-check', warning: 'fa-triangle-exclamation', danger: 'fa-circle-exclamation' };
+            var t = document.getElementById('nTitle'), m = document.getElementById('nMsg'), ty = document.getElementById('nType');
+            function preview() {
+                document.getElementById('nPreview').className = 'alert mb-0 d-flex gap-2 alert-' + ty.value;
+                document.getElementById('nPrevIcon').className = 'fas mt-1 ' + icons[ty.value];
+                document.getElementById('nPrevTitle').textContent = t.value || 'Title';
+                document.getElementById('nPrevMsg').textContent = m.value || 'Message';
+            }
+            [t, m, ty].forEach(function (el) { el.addEventListener('input', preview); el.addEventListener('change', preview); });
+            preview();
+
+            // Target user: pick "Name - Company - Id" from the list (or type an id); empty = everyone
+            var pick = document.getElementById('nUserPick'), hid = document.getElementById('nUserId'), list = document.getElementById('nUserList');
+            function sync() {
+                var v = pick.value.trim(), id = '';
+                if (v) {
+                    for (var i = 0; i < list.options.length; i++)
+                        if (list.options[i].value === v) { id = list.options[i].getAttribute('data-id'); break; }
+                    if (!id) { var mm = /(?:^|-\s*)(\d+)$/.exec(v); if (mm) id = mm[1]; }
+                }
+                hid.value = id;
+            }
+            pick.addEventListener('input', sync); pick.addEventListener('change', sync);
+        })();
+    </script>
+}

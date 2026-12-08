@@ -1,0 +1,63 @@
+@using VIRENDRA.Models
+@*
+    Report "User" filter: one searchable box listing every user as "Name - Company - Id";
+    posts the picked id as "userId" (empty = all users).
+
+    The list comes from either
+      - ViewBag.UserList (List<SelectListItem>, the selected item is pre-filled), or
+      - ViewData["UserOptions"] (List<LookupOption>) + ViewData["UserSelected"] (int?).
+    ViewData["UserFilterBare"] = true renders only the box (the caller supplies the column/label);
+    otherwise it is wrapped in a column div, class ViewData["UserFilterCol"] (default col-lg-3 col-md-6).
+    Renders nothing when there is no list (non-admin roles).
+*@
+@{
+    var users = ViewBag.UserList as List<SelectListItem>;
+    if (users == null && ViewData["UserOptions"] is List<LookupOption> opts)
+    {
+        int? sel = ViewData["UserSelected"] as int?;
+        users = opts.Select(o => new SelectListItem { Value = o.Id.ToString(), Text = o.Name, Selected = o.Id == sel }).ToList();
+    }
+    var picked   = users == null ? null : users.FirstOrDefault(u => u.Selected);
+    bool bare    = ViewData["UserFilterBare"] is bool b && b;
+    var colClass = ViewData["UserFilterCol"] as string ?? "col-lg-3 col-md-6";
+    string listId = "userList_" + Guid.NewGuid().ToString("N").Substring(0, 8);
+}
+@if (users != null)
+{
+    if (!bare)
+    {
+        @:<div class="@colClass">
+    }
+    <div class="user-filter">
+        <input type="text" class="form-control js-user-pick" list="@listId" autocomplete="off"
+               placeholder="All users - type name, company or ID" value="@(picked == null ? "" : picked.Text)" />
+        <input type="hidden" name="userId" class="js-user-id" value="@(picked == null ? "" : picked.Value)" />
+        <datalist id="@listId">
+            @foreach (var u in users)
+            {
+                <option value="@u.Text" data-id="@u.Value"></option>
+            }
+        </datalist>
+    </div>
+    <script>
+        (function () {
+            var wrap = document.currentScript.previousElementSibling;   // the .user-filter div above
+            var box  = wrap.querySelector('.js-user-pick'), hid = wrap.querySelector('.js-user-id'), list = wrap.querySelector('datalist');
+            function sync() {
+                var v = box.value.trim(), id = '';
+                if (v) {
+                    for (var i = 0; i < list.options.length; i++)
+                        if (list.options[i].value === v) { id = list.options[i].getAttribute('data-id'); break; }
+                    if (!id) { var m = /(?:^|-\s*)(\d+)$/.exec(v); if (m) id = m[1]; }   // typed "... - 42" or just "42"
+                }
+                hid.value = id;
+            }
+            box.addEventListener('input', sync);
+            box.addEventListener('change', sync);
+        })();
+    </script>
+    if (!bare)
+    {
+        @:</div>
+    }
+}

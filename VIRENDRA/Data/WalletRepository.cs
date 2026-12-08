@@ -144,10 +144,11 @@ namespace VIRENDRA.Data
                        w.Chequeno, w.PaymentRemark, w.Comment, w.TrTypeId,
                        w.BankAccountId, w.PaymentDate, w.AddedDate, w.AddedById,
                        w.UpdatedDate, w.UpdatedById,
-                       u.Username AS UserName,
+                       CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
                        b.HolderName AS BankAccountName
                 FROM WalletRequest w
                 LEFT JOIN [User] u ON u.Id = w.UserId
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
                 LEFT JOIN BankAccount b ON b.Id = w.BankAccountId
                 WHERE (@UserId   IS NULL OR w.UserId   = @UserId)
                   AND (@StatusId IS NULL OR w.StatusId = @StatusId)
@@ -164,10 +165,11 @@ namespace VIRENDRA.Data
                        w.Chequeno, w.PaymentRemark, w.Comment, w.TrTypeId,
                        w.BankAccountId, w.PaymentDate, w.AddedDate, w.AddedById,
                        w.UpdatedDate, w.UpdatedById,
-                       u.Username AS UserName,
+                       CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
                        b.HolderName AS BankAccountName
                 FROM WalletRequest w
                 LEFT JOIN [User] u ON u.Id = w.UserId
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
                 LEFT JOIN BankAccount b ON b.Id = w.BankAccountId
                 WHERE w.Id = @Id";
 

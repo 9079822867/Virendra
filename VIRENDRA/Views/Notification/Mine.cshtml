@@ -1,0 +1,51 @@
+@model List<VIRENDRA.Models.PortalNotification>
+@using VIRENDRA.Models
+@{
+    ViewBag.Title = "My Notifications";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Notifications</h4>
+        @if (Model.Any(n => !n.IsRead))
+        {
+            <button type="button" class="btn btn-sm btn-outline-primary js-notif-readall"><i class="fas fa-check-double me-1"></i> Mark all as read</button>
+        }
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    @if (!Model.Any())
+    {
+        <div class="card"><div class="card-body text-center text-muted py-5"><i class="fas fa-bell-slash fa-2x mb-2 d-block"></i>No notifications right now.</div></div>
+    }
+
+    <div class="d-flex flex-column gap-2">
+        @foreach (var n in Model)
+        {
+            <div class="card notif-card @(n.IsRead ? "" : "notif-unread")" data-id="@n.Id">
+                <div class="card-body d-flex gap-3">
+                    <span class="notif-ico notif-@n.NotifyType"><i class="fas @PortalNotification.TypeIcon(n.NotifyType)"></i></span>
+                    <div class="flex-grow-1">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <span class="fw-semibold">@n.Title @if (!n.IsRead) { <span class="badge text-bg-primary ms-1 js-new">New</span> }</span>
+                            <span class="small text-muted">@((n.StartDate ?? n.AddedDate).ToString("dd MMM yyyy, hh:mm tt"))</span>
+                        </div>
+                        <div class="mt-1" style="white-space:pre-line;">@n.Message</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Opening this page counts as reading everything listed
+        $(function () { if ($('.notif-unread').length) window.notifMarkRead && window.notifMarkRead(null); });
+    </script>
+}

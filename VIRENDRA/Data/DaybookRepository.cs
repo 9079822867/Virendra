@@ -40,9 +40,9 @@ namespace VIRENDRA.Data
             }
             if (mode != DaybookMode.Vendor)
             {
-                select.Add("R.UserId, ISNULL(u.Username, '-') AS UserName");
-                group.Add("R.UserId, u.Username");
-                order.Add("u.Username");
+                select.Add("R.UserId, ISNULL(CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id), '-') AS UserName");
+                group.Add("R.UserId, u.Id, u.Username, up.FullName, up.ORGName");
+                order.Add("UserName");
             }
             if (mode == DaybookMode.UserOperator || mode == DaybookMode.VendorUserOperator)
             {
@@ -88,6 +88,7 @@ namespace VIRENDRA.Data
                 LEFT JOIN UL           ON UL.RecId = R.Id
                 LEFT JOIN VL           ON VL.RecId = R.Id
                 LEFT JOIN [User]    u  ON u.Id = R.UserId
+                OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
                 LEFT JOIN ApiSource a  ON a.Id = R.ApiId
                 LEFT JOIN [Operator] o ON o.Id = R.OpId
                 GROUP BY " + string.Join(", ", group) + @"
@@ -109,12 +110,7 @@ namespace VIRENDRA.Data
             }
         }
 
-        public List<LookupOption> GetUsers()
-        {
-            using (var c = new SqlConnection(_conn))
-                return c.Query<LookupOption>(
-                    "SELECT Id, Username AS Name FROM [User] WHERE IsDeleted = 0 ORDER BY Username").ToList();
-        }
+        public List<LookupOption> GetUsers() => UserDisplay.GetUsers();   // "Name - Company - Id"
 
         public List<LookupOption> GetVendors()
         {

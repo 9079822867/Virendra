@@ -33,8 +33,9 @@ namespace VIRENDRA.Data
                     new { UserId = userId });
         }
 
-        /// <summary>Updates the UserProfile row, or creates it when the user has none yet.</summary>
-        public void SaveProfile(int userId, UserProfileViewModel m)
+        /// <summary>Updates the UserProfile row, or creates it when the user has none yet.
+        /// <paramref name="byUserId"/> = who saved it (an admin on Add/Edit Member); defaults to the user.</summary>
+        public void SaveProfile(int userId, UserProfileViewModel m, int? byUserId = null)
         {
             using (var c = new SqlConnection(_conn))
                 c.Execute(@"
@@ -44,7 +45,7 @@ namespace VIRENDRA.Data
                             PhoneNumber = @Contactno, ORGName = @ORGName, GSTNumber = @GSTNo,
                             GSTRegAddress = @GSTADDRESS, Address = @Address, StateID = @StateID,
                             City = @City, Pincode = @Pincode,
-                            UpdatedDate = GETDATE(), UpdatedById = @UserId
+                            UpdatedDate = GETDATE(), UpdatedById = @ById
                         WHERE UserId = @UserId
                     ELSE
                         INSERT INTO UserProfile
@@ -52,10 +53,11 @@ namespace VIRENDRA.Data
                              GSTRegAddress, Address, StateID, City, Pincode, AddedDate, AddedById, UserBalLock)
                         VALUES
                             (@UserId, @Name, @EmailID, @Mobileno, @Contactno, @ORGName, @GSTNo,
-                             @GSTADDRESS, @Address, @StateID, @City, @Pincode, GETDATE(), @UserId, 0)",
+                             @GSTADDRESS, @Address, @StateID, @City, @Pincode, GETDATE(), @ById, 0)",
                     new
                     {
                         UserId     = userId,
+                        ById       = byUserId ?? userId,
                         Name       = Clean(m.Name),
                         EmailID    = Clean(m.EmailID),
                         Mobileno   = Clean(m.Mobileno),

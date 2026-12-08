@@ -1,0 +1,134 @@
+@model List<VIRENDRA.Models.PortalNotification>
+@using VIRENDRA.Models
+@{
+    ViewBag.Title = "Notifications";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var now    = DateTime.Now;
+    string status = ViewBag.Status as string;
+    int live    = Model.Count(n => n.IsLive(now));
+    int popups  = Model.Count(n => n.IsPopup && n.IsLive(now));
+    int marquee = Model.Count(n => n.IsMarquee && n.IsLive(now));
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Notifications</h4>
+        <div class="page-title-right d-flex align-items-center gap-2">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Setup</a></li>
+                <li class="breadcrumb-item active">Notifications</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <span class="badge rounded-pill text-bg-light border px-3 py-2">Total <strong>@Model.Count</strong></span>
+        <span class="badge rounded-pill text-bg-success px-3 py-2">Live now <strong>@live</strong></span>
+        <span class="badge rounded-pill text-bg-info px-3 py-2">Live pop-ups <strong>@popups</strong></span>
+        <span class="badge rounded-pill text-bg-warning px-3 py-2">Live marquee <strong>@marquee</strong></span>
+        <a href="@Url.Action("Create")" class="btn btn-primary btn-sm ms-auto"><i class="fas fa-plus me-1"></i> New notification</a>
+    </div>
+
+    <form class="history-filter" method="get" action="@Url.Action("Index")">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-3 col-md-4">
+                <select name="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="live" @(status == "live" ? "selected" : "")>Live now</option>
+                    <option value="inactive" @(status == "inactive" ? "selected" : "")>Inactive</option>
+                    <option value="expired" @(status == "expired" ? "selected" : "")>Expired</option>
+                </select>
+            </div>
+            <div class="col-lg-5 col-md-8">
+                <input type="text" name="searchText" class="form-control" value="@ViewBag.SearchText" placeholder="Title or message" />
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-2 col-md-3">
+                <a href="@Url.Action("Index")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="table-responsive history-table-wrap">
+        <table class="table history-table mb-0 align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th style="min-width:260px;">Notification</th>
+                    <th>Type</th>
+                    <th>Show to</th>
+                    <th>Window</th>
+                    <th>Pop-up</th>
+                    <th>Marquee</th>
+                    <th>Status</th>
+                    <th class="text-end">Read by</th>
+                    <th>Added</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="11" class="text-center text-muted py-4">No notifications yet. Click <strong>New notification</strong> to send one.</td></tr>
+                }
+                @foreach (var n in Model)
+                {
+                    string state = !n.IsActive ? "Inactive"
+                                 : n.EndDate.HasValue && n.EndDate < now ? "Expired"
+                                 : n.StartDate.HasValue && n.StartDate > now ? "Scheduled"
+                                 : "Live";
+                    string stateCls = state == "Live" ? "success" : state == "Scheduled" ? "info" : state == "Expired" ? "warning" : "secondary";
+                    <tr>
+                        <td>@n.Id</td>
+                        <td>
+                            <div class="fw-semibold">@n.Title</div>
+                            <div class="text-muted small text-truncate" style="max-width:380px;" title="@n.Message">@n.Message</div>
+                        </td>
+                        <td><span class="badge text-bg-@n.NotifyType"><i class="fas @PortalNotification.TypeIcon(n.NotifyType) me-1"></i>@n.NotifyType</span></td>
+                        <td class="small">
+                            @if (n.TargetUserId.HasValue) { <span><i class="fas fa-user me-1"></i>@(n.UserName ?? "#" + n.TargetUserId)</span> }
+                            else if (n.TargetRoleId.HasValue) { <span><i class="fas fa-users me-1"></i>@(n.RoleName ?? "Role " + n.TargetRoleId)</span> }
+                            else { <span><i class="fas fa-globe me-1"></i>Everyone</span> }
+                        </td>
+                        <td class="small text-nowrap">
+                            @(n.StartDate.HasValue ? n.StartDate.Value.ToString("dd-MMM-yy HH:mm") : "Now")
+                            &rarr;
+                            @(n.EndDate.HasValue ? n.EndDate.Value.ToString("dd-MMM-yy HH:mm") : "No end")
+                        </td>
+                        <td>@(n.IsPopup ? Html.Raw("<i class=\"fas fa-check text-success\"></i>") : Html.Raw("<span class=\"text-muted\">-</span>"))</td>
+                        <td>@(n.IsMarquee ? Html.Raw("<i class=\"fas fa-check text-success\"></i>") : Html.Raw("<span class=\"text-muted\">-</span>"))</td>
+                        <td><span class="badge text-bg-@stateCls">@state</span></td>
+                        <td class="text-end">@n.ReadCount</td>
+                        <td class="small text-nowrap">@n.AddedDate.ToString("dd-MMM-yy HH:mm")<br /><span class="text-muted">@n.AddedBy</span></td>
+                        <td class="text-end text-nowrap">
+                            <a href="@Url.Action("Edit", new { id = n.Id })" class="btn btn-sm btn-outline-primary" title="Edit"><i class="fas fa-pen"></i></a>
+                            @using (Html.BeginForm("Toggle", "Notification", new { id = n.Id }, FormMethod.Post, new { @class = "d-inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm @(n.IsActive ? "btn-outline-warning" : "btn-outline-success")" title="@(n.IsActive ? "Deactivate" : "Activate")">
+                                    <i class="fas @(n.IsActive ? "fa-pause" : "fa-play")"></i>
+                                </button>
+                            }
+                            @using (Html.BeginForm("Delete", "Notification", new { id = n.Id }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Delete this notification for everyone?');" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete"><i class="fas fa-trash"></i></button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -129,7 +129,7 @@ namespace VIRENDRA.Data
             }
         }
 
-        public void CreateUser(User user)
+        public int CreateUser(User user)
         {
             using (IDbConnection db = new SqlConnection(_connectionString))
             {
@@ -147,8 +147,9 @@ namespace VIRENDRA.Data
                                     @AddedById, @CallbackURL, @ResetCode, @PackageId, @UserBal, @ParentID,
                                     @UserPin, @AppToken, @Firebasetoken, @ComplainCallbackURL,
                                     @UserOutStandingBal, @IsComm, @IsOtpCheck, @IsJioActiveHigh
-                                )";
-                db.Execute(query, user);
+                                );
+                                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+                return db.ExecuteScalar<int>(query, user);
             }
         }
 

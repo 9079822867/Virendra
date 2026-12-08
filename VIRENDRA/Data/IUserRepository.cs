@@ -13,7 +13,8 @@ namespace VIRENDRA.Data
         User GetUserByUsername(string username);
         User GetUserById(int id);
         List<ParentUserOption> GetParentUserOptions(byte[] parentRoleIds);
-        void CreateUser(User user);
+        /// <summary>Inserts the user and returns the new Id.</summary>
+        int CreateUser(User user);
         void UpdateUser(User user);
         void DeleteUser(int id);
         void UpdateLoginIP(int userId, string ipAddress);

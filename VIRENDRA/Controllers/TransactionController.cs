@@ -33,7 +33,7 @@ namespace VIRENDRA.Controllers
         // Processing (Pending) recharges with a vendor Status Check — SuperAdmin / Admin only.
         [HttpGet]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult ProcessingReport(int? vendorId, string searchText)
+        public ActionResult ProcessingReport(int? vendorId, string searchText, int? userId)
         {
             int? vId = vendorId > 0 ? vendorId : null;
             ViewBag.VendorList = _txnRepo.GetVendorLookup()
@@ -42,7 +42,8 @@ namespace VIRENDRA.Controllers
             ViewBag.SearchText = searchText;
 
             var rows = new System.Collections.Generic.List<RechargeHistoryItem>();
-            try { rows = _txnRepo.GetProcessingRecharges(vId, searchText); }
+            int? uFilter = UserFilter(userId);
+            try { rows = _txnRepo.GetProcessingRecharges(vId, searchText, uFilter); }
             catch (Exception ex) { TempData["ErrorMessage"] = "Failed to load: " + ex.GetBaseException().Message; }
 
             return View(rows);
@@ -73,15 +74,13 @@ namespace VIRENDRA.Controllers
         }
 
         [HttpGet]
-        public ActionResult RechargeHistory(DateTime? fromDate, DateTime? toDate, string status, string searchText)
+        public ActionResult RechargeHistory(DateTime? fromDate, DateTime? toDate, string status, string searchText, int? userId)
         {
             DateTime from = fromDate ?? DateTime.Today;
             DateTime to   = toDate   ?? DateTime.Today;
 
-            // Non-admin roles see only their own transactions
-            int? userId = GetScopedUserId();
-
-            var rows = _txnRepo.GetRechargeHistory(userId, from, to, status, searchText);
+            // Non-admin roles see only their own transactions; admins may pick one user
+            var rows = _txnRepo.GetRechargeHistory(UserFilter(userId), from, to, status, searchText);
 
             bool isAdmin = IsAdmin();
             ViewBag.CanChangeStatus = isAdmin;
@@ -108,14 +107,12 @@ namespace VIRENDRA.Controllers
         }
 
         [HttpGet]
-        public ActionResult TransactionHistory(DateTime? fromDate, DateTime? toDate, string type, string searchText)
+        public ActionResult TransactionHistory(DateTime? fromDate, DateTime? toDate, string type, string searchText, int? userId)
         {
             DateTime from = fromDate ?? DateTime.Today;
             DateTime to   = toDate   ?? DateTime.Today;
 
-            int? userId = GetScopedUserId();
-
-            var rows = _txnRepo.GetTransactionHistory(userId, from, to, type, searchText);
+            var rows = _txnRepo.GetTransactionHistory(UserFilter(userId), from, to, type, searchText);
             ViewBag.ShowUser = IsAdmin();   // whose entry — admins see every user
 
             var model = new TransactionHistoryViewModel
@@ -144,24 +141,11 @@ namespace VIRENDRA.Controllers
             if (to < from) { var t = from; from = to; to = t; }
 
             bool isAdmin   = IsAdmin();
-            int? scopedId  = GetScopedUserId();
-            int? filterId  = isAdmin ? (userId > 0 ? userId : null) : scopedId;
+            int? filterId  = UserFilter(userId);
 
             var rows = _txnRepo.GetOutStandingReport(filterId, from, to,
                 txnTypeId > 0 ? txnTypeId : null, amtTypeId > 0 ? amtTypeId : null, searchText);
 
-            if (isAdmin)
-            {
-                ViewBag.UserList = _userRepo.GetAllUsers()
-                    .Where(u => !u.IsDeleted)
-                    .OrderBy(u => u.Username)
-                    .Select(u => new SelectListItem
-                    {
-                        Value    = u.Id.ToString(),
-                        Text     = u.Username + (string.IsNullOrEmpty(u.RoleName) ? "" : " (" + u.RoleName + ")"),
-                        Selected = u.Id == filterId
-                    }).ToList();
-            }
             ViewBag.TxnTypeList = _txnRepo.GetTxnTypes()
                 .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == txnTypeId }).ToList();
             ViewBag.AmtTypeList = _txnRepo.GetAmtTypes()
@@ -197,31 +181,41 @@ namespace VIRENDRA.Controllers
                 ? (ActionResult)Redirect(returnUrl)
                 : RedirectToAction("RechargeHistory");
 
+            var r = ApplyManualStatus(recId, statusId, apiTxnId, null, statusMsg);
+            TempData[r.Ok ? "SuccessMessage" : "ErrorMessage"] = r.Message;
+            return back;
+        }
+
+        // Manual / bulk status change from the Processing page — one recharge per call (the page loops).
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public JsonResult ManualStatus(long recId, int statusId, string apiTxnId, string optTxnId, string statusMsg)
+        {
+            if (statusId != RechargeStatusCodes.SUCCESS && statusId != RechargeStatusCodes.FAILED)
+                return Json(new { ok = false, status = "Pending", message = "Choose Success or Failed." });
+
+            var r = ApplyManualStatus(recId, statusId, apiTxnId, optTxnId, statusMsg);
+            int now = (r.Ok ? statusId : (_rechargeRepo.GetRechargeStatusId(recId) ?? RechargeStatusCodes.PENDING));
+            return Json(new { ok = r.Ok, status = StatusName(now), message = r.Message });
+        }
+
+        // Shared rules for every manual change. usp_UpdateRechargeStatus applies the ledger side
+        // (refund on Failed, commission on Success); API users get their webhook on a final status.
+        private (bool Ok, string Message) ApplyManualStatus(long recId, int statusId,
+            string apiTxnId, string optTxnId, string statusMsg)
+        {
             if (statusId != RechargeStatusCodes.SUCCESS &&
                 statusId != RechargeStatusCodes.PENDING &&
                 statusId != RechargeStatusCodes.FAILED)
-            {
-                TempData["ErrorMessage"] = "Invalid status selected.";
-                return back;
-            }
+                return (false, "Invalid status selected.");
 
             int? current = _rechargeRepo.GetRechargeStatusId(recId);
-            if (current == null)
-            {
-                TempData["ErrorMessage"] = "Recharge not found.";
-                return back;
-            }
-            if (current == statusId)
-            {
-                TempData["ErrorMessage"] = "Recharge already has this status.";
-                return back;
-            }
+            if (current == null)       return (false, "Recharge #" + recId + " not found.");
+            if (current == statusId)   return (false, "Recharge #" + recId + " is already " + StatusName(statusId) + ".");
             if (current == RechargeStatusCodes.FAILED)
-            {
                 // Failed recharges are already refunded; changing them would need a fresh debit
-                TempData["ErrorMessage"] = "Failed recharge is final and cannot be changed.";
-                return back;
-            }
+                return (false, "Recharge #" + recId + " is Failed (refunded) and cannot be changed.");
 
             try
             {
@@ -229,20 +223,31 @@ namespace VIRENDRA.Controllers
                 string msg = string.IsNullOrWhiteSpace(statusMsg)
                     ? "Manual status change by " + by
                     : statusMsg.Trim() + " (by " + by + ")";
+                if (msg.Length > 200) msg = msg.Substring(0, 200);
 
                 _rechargeRepo.UpdateRechargeStatus(recId, 0, statusId,
-                    apiTxnId?.Trim(), string.Empty, msg, "Manual-" + by,
+                    apiTxnId?.Trim(), optTxnId?.Trim(), msg, "Manual-" + by,
                     out bool isDownline, out bool isRefund, out string spLog);
 
-                TempData["SuccessMessage"] = "Recharge #" + recId + " updated to " + StatusName(statusId) +
-                    (statusId == RechargeStatusCodes.FAILED ? (isRefund ? ". Amount refunded." : ". Refund not reported by SP.") : ".");
+                if (statusId != RechargeStatusCodes.PENDING)
+                {
+                    try
+                    {
+                        var rc = _rechargeRepo.GetStatusCheckTarget(recId);
+                        if (rc != null)
+                            CallbackController.QueueUserCallback(rc, statusId,
+                                string.IsNullOrWhiteSpace(optTxnId) ? rc.OptTxnId : optTxnId.Trim(), msg);
+                    }
+                    catch { /* webhook is best-effort */ }
+                }
+
+                return (true, "Recharge #" + recId + " updated to " + StatusName(statusId) +
+                    (statusId == RechargeStatusCodes.FAILED ? (isRefund ? ". Amount refunded." : ". Refund not reported by SP.") : "."));
             }
             catch (Exception ex)
             {
-                TempData["ErrorMessage"] = "Status update failed: " + ex.GetBaseException().Message;
+                return (false, "Recharge #" + recId + ": status update failed: " + ex.GetBaseException().Message);
             }
-
-            return back;
         }
 
         // Raw vendor request/response log (RequestResponse table) for one recharge — SuperAdmin / Admin only.
@@ -275,7 +280,7 @@ namespace VIRENDRA.Controllers
         [HttpGet]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
         public ActionResult RequestResponseReport(DateTime? fromDate, DateTime? toDate, int? vendorId,
-            int? urlTypeId, string searchText)
+            int? urlTypeId, string searchText, int? userId)
         {
             const int maxRows = 500;   // request/response text is large: cap the page
 
@@ -303,7 +308,7 @@ namespace VIRENDRA.Controllers
 
             try
             {
-                model.Items = _txnRepo.GetRequestResponseReport(from, to, vId, uId, searchText, maxRows);
+                model.Items = _txnRepo.GetRequestResponseReport(from, to, vId, uId, searchText, maxRows, UserFilter(userId));
             }
             catch (Exception ex)
             {
@@ -355,7 +360,7 @@ namespace VIRENDRA.Controllers
 
         // Dispute / complaint report. Admins see every user's complaints; others only their own.
         [HttpGet]
-        public ActionResult ComplaintReport(DateTime? fromDate, DateTime? toDate, int? statusId, string searchText)
+        public ActionResult ComplaintReport(DateTime? fromDate, DateTime? toDate, int? statusId, string searchText, int? userId)
         {
             DateTime to   = toDate   ?? DateTime.Today;
             DateTime from = fromDate ?? to.AddDays(-30);
@@ -367,7 +372,7 @@ namespace VIRENDRA.Controllers
                 StatusId   = statusId,
                 SearchText = searchText,
                 IsAdmin    = IsAdmin(),
-                Items      = _complaintRepo.GetComplaintReport(GetScopedUserId(), from, to, statusId, searchText)
+                Items      = _complaintRepo.GetComplaintReport(UserFilter(userId), from, to, statusId, searchText)
             };
 
             return View(model);
@@ -403,6 +408,20 @@ namespace VIRENDRA.Controllers
         public ActionResult Details()
         {
             return RedirectToAction("TransactionHistory");
+        }
+
+        // Report user filter: admins get ViewBag.UserList ("Name - Company - Id") and may pick one user
+        // (none = all users); every other role is always fixed to its own records.
+        private int? UserFilter(int? userId)
+        {
+            if (!IsAdmin()) return GetScopedUserId();
+
+            int? id = userId > 0 ? userId : null;
+            ViewBag.UserId   = id;
+            ViewBag.UserList = UserDisplay.GetUsers()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == id })
+                .ToList();
+            return id;
         }
 
         // SuperAdmin and Admin see all users; others see only their own records

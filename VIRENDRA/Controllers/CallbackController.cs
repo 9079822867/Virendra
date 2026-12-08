@@ -29,7 +29,9 @@ namespace VIRENDRA.Controllers
         {
             "reqid", "req_id", "requestid", "request_id", "clientid", "client_id", "clientrefid",
             "client_ref_id", "agentid", "agent_id", "refid", "ref_id", "reference", "yourref",
-            "usertxnid", "user_txn_id", "merchantrefno", "uniqueid", "orderid", "order_id"
+            "usertxnid", "user_txn_id", "merchantrefno", "uniqueid", "orderid", "order_id",
+            "yourtxnid", "your_txn_id", "yourrefid", "your_ref_id", "clienttxnid", "client_txn_id",
+            "partnertxnid", "partner_txn_id", "agenttxnid", "agent_txn_id", "mytxnid", "ourtxnid"
         };
         private static readonly string[] ApiTxnKeys =
         {
@@ -82,6 +84,17 @@ namespace VIRENDRA.Controllers
                 string opRef = First(fields, OperatorRefKeys);
                 string msg   = First(fields, MessageKeys);
                 int status   = MapStatus(First(fields, StatusKeys), raw);
+
+                // Vendor > Edit > Callback URL > Response Setting: when tags are set they decide
+                // (e.g. Status= … & with SUCCESS "1" / FAILED "2"), overriding the built-in guess.
+                var tagged = ReadByTags(api, raw);
+                if (tagged.HasValue)
+                {
+                    status = tagged.Value.StatusId;
+                    if (!string.IsNullOrWhiteSpace(tagged.Value.OperatorTxnId)) opRef = tagged.Value.OperatorTxnId;
+                    if (!string.IsNullOrWhiteSpace(tagged.Value.Message))       msg   = tagged.Value.Message;
+                    log.Append("tags, ");
+                }
 
                 // Match recharge: our ref / user txn id first, then the vendor txn id
                 foreach (string r in All(fields, RefKeys))
@@ -161,9 +174,28 @@ namespace VIRENDRA.Controllers
             return true;   // processing → success/failed, success → failed (vendor reversal)
         }
 
+        private (int StatusId, string OperatorTxnId, string Message)? ReadByTags(CallbackApiInfo api, string raw)
+        {
+            if (api == null || (api.UrlId ?? 0) <= 0) return null;
+            try
+            {
+                if (_rcRepo.GetTagValues(api.ApiId, api.UrlId.Value).Count == 0) return null;
+                var p = new Services.RechargeService(_rcRepo).ParseVendorStatus(api.ApiId, api.UrlId.Value, api.ResType, raw);
+                return (p.StatusId, p.OperatorTxnId, p.Message);
+            }
+            catch { return null; }
+        }
+
         private static int MapStatus(string value, string raw)
         {
             string v = (value ?? string.Empty).Trim().ToLowerInvariant();
+
+            // Numeric codes, same convention as this platform (and most recharge APIs):
+            // 1 = Success, 2 = Failed, anything else (3 = pending, 0, …) = no change.
+            // A vendor with other numbers: set Response Setting tags on its Callback URL.
+            if (v == "1") return RechargeStatusCodes.SUCCESS;
+            if (v == "2") return RechargeStatusCodes.FAILED;
+            if (v.Length > 0 && v.All(char.IsDigit)) return RechargeStatusCodes.PENDING;
 
             if (v == "success" || v == "successful" || v == "succeeded" || v == "completed" || v == "ok")
                 return RechargeStatusCodes.SUCCESS;
