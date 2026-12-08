@@ -227,6 +227,11 @@
     <Compile Include="Controllers\VendorController.cs" />
     <Compile Include="Data\DashboardRepository.cs" />
     <Compile Include="Data\DaybookRepository.cs" />
+    <Compile Include="Data\BalanceSheetRepository.cs" />
+    <Compile Include="Controllers\BalanceSheetController.cs" />
+    <Compile Include="Controllers\RolePermissionController.cs" />
+    <Compile Include="Infrastructure\Permissions.cs" />
+    <Compile Include="Models\RolePermissionModels.cs" />
     <Compile Include="Data\ActivityLogRepository.cs" />
     <Compile Include="Controllers\ActivityLogController.cs" />
     <Compile Include="Infrastructure\ActivityLogAttribute.cs" />
@@ -269,6 +274,7 @@
     <Compile Include="Models\ComplaintModels.cs" />
     <Compile Include="Models\DashboardModels.cs" />
     <Compile Include="Models\DaybookModels.cs" />
+    <Compile Include="Models\BalanceSheetModels.cs" />
     <Compile Include="Models\LoginModel.cs" />
     <Compile Include="Models\LookupModels.cs" />
     <Compile Include="Models\Operator.cs" />
@@ -459,6 +465,8 @@
     <Content Include="Database\AddSmsGateway.sql" />
     <Content Include="Database\AddSupportSetting.sql" />
     <Content Include="Database\AddBatchC.sql" />
+    <Content Include="Database\AddBalanceSheet.sql" />
+    <Content Include="Database\AddRolePermission.sql" />
     <Content Include="Database\AlterRecharge_RangeMargin_CircleCode.sql" />
     <Content Include="Database\Backup_usp_RechargeCreate_20261208.sql" />
     <Content Include="Database\Backup_SP_RechargeRequestValidation_20261208.sql" />
@@ -474,6 +482,8 @@
     <Content Include="Views\Reports\OperatorwiseReport.cshtml" />
     <Content Include="Views\Reports\UserPackageReport.cshtml" />
     <Content Include="Views\Reports\Daybook.cshtml" />
+    <Content Include="Views\BalanceSheet\Index.cshtml" />
+    <Content Include="Views\RolePermission\Index.cshtml" />
     <Content Include="Views\ActivityLog\Index.cshtml" />
     <Content Include="Views\ActivityLog\Report.cshtml" />
     <Content Include="Database\CreateActivityLogTable.sql" />

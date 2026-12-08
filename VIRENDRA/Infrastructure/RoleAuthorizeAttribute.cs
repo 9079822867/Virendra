@@ -26,16 +26,47 @@ namespace VIRENDRA.Infrastructure
                 return false;
 
             byte roleId = (byte)session["RoleId"];
+            bool codeAllows = false;
             foreach (byte allowed in _allowedRoles)
             {
-                if (roleId == allowed)
-                    return true;
+                if (roleId == allowed) { codeAllows = true; break; }
             }
-            return false;
+
+            // Role Permission setting (client #22): a saved row can block a module the code allows,
+            // or open one to a staff role it lists as grantable. Nothing saved = code rule only.
+            string controller = httpContext.Items[ItemController] as string;
+            string action     = httpContext.Items[ItemAction] as string;
+            return Permissions.Authorize(roleId, controller, action,
+                string.Equals(httpContext.Request.HttpMethod, "POST", System.StringComparison.OrdinalIgnoreCase),
+                codeAllows);
+        }
+
+        private const string ItemController = "__perm_controller";
+        private const string ItemAction     = "__perm_action";
+
+        public override void OnAuthorization(AuthorizationContext filterContext)
+        {
+            // AuthorizeCore only gets the HttpContext; hand it this action's names (child actions included).
+            var items = filterContext.HttpContext.Items;
+            items[ItemController] = filterContext.ActionDescriptor.ControllerDescriptor.ControllerName;
+            items[ItemAction]     = filterContext.ActionDescriptor.ActionName;
+            base.OnAuthorization(filterContext);
         }
 
         protected override void HandleUnauthorizedRequest(AuthorizationContext filterContext)
         {
+            if (filterContext.HttpContext.User.Identity.IsAuthenticated &&
+                filterContext.HttpContext.Session?["RoleId"] != null &&
+                filterContext.HttpContext.Request.IsAjaxRequest())
+            {
+                filterContext.Result = new JsonResult
+                {
+                    Data = new { success = false, message = "You do not have permission for this action." },
+                    JsonRequestBehavior = JsonRequestBehavior.AllowGet
+                };
+                return;
+            }
+
             var session = filterContext.HttpContext.Session;
             if (filterContext.HttpContext.User.Identity.IsAuthenticated &&
                 (session == null || session["RoleId"] == null))

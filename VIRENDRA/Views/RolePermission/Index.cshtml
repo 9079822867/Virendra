@@ -1,0 +1,156 @@
+@model VIRENDRA.Models.RolePermissionViewModel
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "Role & Permission";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    string roleName = Permissions.RoleName(Model.RoleId);
+}
+
+<div class="page-content rp-page">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                    <h4 class="mb-sm-0 font-size-18">Role &amp; Permission</h4>
+                    <div class="page-title-right">
+                        <ol class="breadcrumb m-0">
+                            <li class="breadcrumb-item"><a href="javascript:void(0);">Setup</a></li>
+                            <li class="breadcrumb-item active">Role &amp; Permission</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible mb-3" style="border-radius:10px;">
+                <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible mb-3" style="border-radius:10px;">
+                <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <ul class="nav nav-pills mb-3">
+            @foreach (var r in Permissions.ManagedRoles)
+            {
+                <li class="nav-item">
+                    <a class="nav-link @(r == Model.RoleId ? "active" : "")" href="@Url.Action("Index", "RolePermission", new { roleId = r })">@Permissions.RoleName(r)</a>
+                </li>
+            }
+        </ul>
+
+        <div class="alert alert-light border small mb-3">
+            <b>View</b> = the screen shows in the menu and opens. <b>Add / Edit / Delete</b> = the role can also save changes on it
+            (approve, add, edit, delete, status change). Super Admin always has full access.
+            @if (!Model.AnySaved)
+            {
+                <br /><span class="text-primary">Nothing saved for @roleName yet: the ticks below are the current default access.</span>
+            }
+        </div>
+
+        <form method="post" action="@Url.Action("Save", "RolePermission")" id="rpForm">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="roleId" value="@Model.RoleId" />
+
+            <div class="card">
+                <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <span class="fw-semibold">@roleName &mdash; @Model.Rows.Count screens</span>
+                    <span class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-rp-all="1">Tick all</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-rp-all="0">Untick all</button>
+                    </span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Screen</th>
+                                <th class="text-center" style="width:110px">View</th>
+                                <th class="text-center" style="width:160px">Add / Edit / Delete</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var g in Model.Rows.GroupBy(x => x.Module.Group))
+                            {
+                                <tr class="rp-group"><td colspan="3">@g.Key</td></tr>
+                                foreach (var row in g)
+                                {
+                                    string k = row.Module.Key;
+                                    <tr>
+                                        <td>
+                                            @row.Module.Name
+                                            @if (row.IsExtra && !row.IsDefault)
+                                            {
+                                                <span class="badge bg-info-subtle text-info ms-1" title="Not given to this role by default">extra</span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <input type="checkbox" class="form-check-input rp-view" name="view" value="@k" id="v_@k" @(row.CanView ? "checked" : "") />
+                                        </td>
+                                        <td class="text-center">
+                                            @if (row.Module.HasEdit)
+                                            {
+                                                <input type="checkbox" class="form-check-input rp-edit" name="edit" value="@k" data-view="v_@k" @(row.CanEdit ? "checked" : "") />
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">view only</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer d-flex justify-content-between">
+                    <button type="submit" form="rpReset" class="btn btn-outline-danger btn-sm" @(Model.AnySaved ? "" : "disabled")
+                            onclick="return confirm('Remove saved permissions of @roleName and go back to the default access?');">
+                        Reset to default
+                    </button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save @roleName permissions</button>
+                </div>
+            </div>
+        </form>
+
+        <form method="post" action="@Url.Action("Reset", "RolePermission")" id="rpReset">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="roleId" value="@Model.RoleId" />
+        </form>
+    </div>
+</div>
+
+<style>
+    .rp-page .rp-group td { background: rgba(85,110,230,.08); font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+    .rp-page .form-check-input { width: 1.2em; height: 1.2em; cursor: pointer; }
+</style>
+
+<script>
+    (function () {
+        var form = document.getElementById('rpForm');
+        // Edit needs View: ticking Edit ticks View, unticking View unticks Edit.
+        form.addEventListener('change', function (e) {
+            var t = e.target;
+            if (t.classList.contains('rp-edit') && t.checked) {
+                document.getElementById(t.getAttribute('data-view')).checked = true;
+            }
+            if (t.classList.contains('rp-view') && !t.checked) {
+                var ed = form.querySelector('.rp-edit[data-view="' + t.id + '"]');
+                if (ed) ed.checked = false;
+            }
+        });
+        form.querySelectorAll('[data-rp-all]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var on = b.getAttribute('data-rp-all') === '1';
+                form.querySelectorAll('.rp-view, .rp-edit').forEach(function (c) { c.checked = on; });
+            });
+        });
+    })();
+</script>

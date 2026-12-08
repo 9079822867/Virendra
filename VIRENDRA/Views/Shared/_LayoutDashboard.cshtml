@@ -7,6 +7,7 @@
         public string Icon   { get; set; }
         public string Url    { get; set; }
         public bool   Active { get; set; }
+        public bool   Hidden { get; set; }        // Role & Permission setting took this screen away
         public bool   IsHeader => Url == null;   // sub-heading inside a group, not a link
     }
 
@@ -58,7 +59,8 @@
     // ── Menu (role rules live here only) ────────────────────────────────
     var menu = new List<NavGroup>();
     Func<string, string, string, string, bool, NavItem> item = (text, icon, action, controller, active) =>
-        new NavItem { Text = text, Icon = icon, Url = Url.Action(action, controller), Active = active };
+        new NavItem { Text = text, Icon = icon, Url = Url.Action(action, controller), Active = active,
+                      Hidden = !VIRENDRA.Infrastructure.Permissions.CanSee(roleId, controller, action) };
     Func<string, NavItem> header = text => new NavItem { Text = text };
 
     if (kycLocked)
@@ -69,7 +71,7 @@
     {
         var main = new NavGroup();
         main.Items.Add(item("Dashboard", "fa-gauge-high", "Dashboard", "Home", on("Home", null)));
-        if (isRetailer)
+        if (isRetailer || isApiUser)   // API users only when the Role Permission setting gives it
         {
             main.Items.Add(item("New Recharge", "fa-mobile-screen", "Index", "Recharge", on("Recharge", null)));
         }
@@ -137,6 +139,7 @@
         if (isAdminRole)
         {
             reports.Items.Add(header("Daybook"));
+            reports.Items.Add(item("Balance Sheet", "fa-scale-balanced", "Index", "BalanceSheet", on("BalanceSheet", null)));
             reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
             reports.Items.Add(item("User Operator Package", "fa-user-tag", "UserPackageReport", "Reports", on("Reports", "UserPackageReport")));
             reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));
@@ -188,7 +191,8 @@
                     item("Route Settings", "fa-route", "Index", "CommonRouting", on("CommonRouting", null)),
                     item("Switch Settings", "fa-shuffle", "OperatorSwitch", "Switch", on("Switch", null)),
                     // "/Services" alone hits the Services code folder (IIS 403.14), so link the action explicitly
-                    new NavItem { Text = "Services", Icon = "fa-mobile", Url = Url.Content("~/Services/Index"), Active = on("Services", null) }
+                    new NavItem { Text = "Services", Icon = "fa-mobile", Url = Url.Content("~/Services/Index"), Active = on("Services", null),
+                                  Hidden = !VIRENDRA.Infrastructure.Permissions.CanSee(roleId, "Services", "Index") }
                 }
             });
         }
@@ -205,7 +209,28 @@
                 }
             });
         }
+
+        if (isSuperAdmin)
+        {
+            menu.Add(new NavGroup
+            {
+                Title = "Access", Icon = "fa-user-shield",
+                Items = { item("Role & Permission", "fa-user-shield", "Index", "RolePermission", on("RolePermission", null)) }
+            });
+        }
     }
+
+    // Drop screens the Role & Permission setting took away, then sub-headings and groups left empty.
+    foreach (var g in menu)
+    {
+        g.Items.RemoveAll(i => i.Hidden);
+        for (int i = g.Items.Count - 1; i >= 0; i--)
+        {
+            bool nextIsLink = i + 1 < g.Items.Count && !g.Items[i + 1].IsHeader;
+            if (g.Items[i].IsHeader && !nextIsLink) { g.Items.RemoveAt(i); }
+        }
+    }
+    menu.RemoveAll(g => g.Items.Count == 0);
 }
 <html lang="en">
 <head>

@@ -1,0 +1,376 @@
+﻿@model VIRENDRA.Models.BalanceSheetViewModel
+@{
+    ViewBag.Title = "Balance Sheet";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+
+    string fromStr = Model.FromDate.ToString("yyyy-MM-dd");
+    string toStr   = Model.ToDate.ToString("yyyy-MM-dd");
+    bool oneDay    = Model.FromDate == Model.ToDate;
+    string period  = oneDay ? Model.FromDate.ToString("dd MMM yyyy")
+                            : Model.FromDate.ToString("dd MMM yyyy") + " to " + Model.ToDate.ToString("dd MMM yyyy");
+    string openLbl = "Opening (" + Model.FromDate.AddDays(-1).ToString("dd MMM") + " close)";
+    string closeLbl = "Closing (" + Model.ToDate.ToString("dd MMM") + ")";
+
+    Func<decimal, IHtmlString> money = v => new HtmlString("&#8377; " + v.ToString("N2"));
+    Func<decimal, string> signCls = v => v < 0 ? "text-danger" : (v > 0 ? "text-success" : "");
+    var today = DateTime.Today;
+    var monthStart = new DateTime(today.Year, today.Month, 1);
+}
+
+<div class="page-content bs-page">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                    <h4 class="mb-sm-0 font-size-18">Balance Sheet</h4>
+                    <div class="page-title-right">
+                        <ol class="breadcrumb m-0">
+                            <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                            <li class="breadcrumb-item active">Balance Sheet</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible mb-3" style="border-radius:10px;">
+                <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible mb-3" style="border-radius:10px;">
+                <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <form class="card card-body py-2 mb-3" method="get" action="@Url.Action("Index", "BalanceSheet")">
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">From</label>
+                    <input type="date" name="fromDate" class="form-control" value="@fromStr" max="@today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-1">To</label>
+                    <input type="date" name="toDate" class="form-control" value="@toStr" max="@today.ToString("yyyy-MM-dd")" />
+                </div>
+                <div class="col-4 col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">Search</button>
+                </div>
+                <div class="col-4 col-md-1">
+                    <a class="btn btn-outline-secondary w-100" href="@Url.Action("Index", "BalanceSheet")">Today</a>
+                </div>
+                <div class="col-4 col-md-2">
+                    <a class="btn btn-outline-secondary w-100"
+                       href="@Url.Action("Index", "BalanceSheet", new { fromDate = monthStart.ToString("yyyy-MM-dd"), toDate = today.ToString("yyyy-MM-dd") })">This month</a>
+                </div>
+                <div class="col-12 col-md text-md-end small text-muted">Period: <b>@period</b></div>
+            </div>
+        </form>
+
+        @* ── Headline tiles ─────────────────────────────────────────── *@
+        <div class="row g-2 mb-3">
+            <div class="col-6 col-lg-2"><div class="bs-tile"><span>Vendor Closing Balance</span><b>@money(Model.VendorClosing)</b></div></div>
+            <div class="col-6 col-lg-2"><div class="bs-tile"><span>Bank Closing Balance</span><b>@money(Model.BankClosing)</b>
+                @if (Model.BankMissing) { <small class="text-warning">some banks not entered</small> }</div></div>
+            <div class="col-6 col-lg-2"><div class="bs-tile"><span>User Outstanding (Credit)</span><b>@money(Model.UsersClosing.OutstandingBalance)</b></div></div>
+            <div class="col-6 col-lg-2"><div class="bs-tile"><span>User Closing Balance</span><b class="text-danger">@money(Model.UsersClosing.WalletBalance)</b></div></div>
+            <div class="col-6 col-lg-2"><div class="bs-tile strong"><span>Total Difference</span><b class="@signCls(Model.ClosingDifference)">@money(Model.ClosingDifference)</b></div></div>
+            <div class="col-6 col-lg-2"><div class="bs-tile @(Model.DifferenceMargin == 0 ? "" : "warn")"><span>Difference Margin</span><b class="@signCls(Model.DifferenceMargin)">@money(Model.DifferenceMargin)</b></div></div>
+        </div>
+
+        <div class="row g-3">
+            @* ── Position: what we hold vs what we owe ──────────────── *@
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold">Closing Position</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 bs-table">
+                            <thead class="table-light">
+                                <tr><th></th><th class="text-end">@openLbl</th><th class="text-end">@closeLbl</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Vendor closing balance <span class="text-muted small">(+)</span></td>
+                                    <td class="text-end">@money(Model.VendorOpening)</td><td class="text-end">@money(Model.VendorClosing)</td></tr>
+                                <tr><td>Bank closing balance <span class="text-muted small">(+)</span></td>
+                                    <td class="text-end">@money(Model.BankOpening)@if (Model.BankOpeningMissing) {<sup class="text-warning">*</sup>}</td>
+                                    <td class="text-end">@money(Model.BankClosing)@if (Model.BankMissing) {<sup class="text-warning">*</sup>}</td></tr>
+                                <tr><td>User outstanding / credit given <span class="text-muted small">(+)</span></td>
+                                    <td class="text-end">@money(Model.UsersOpening.OutstandingBalance)</td><td class="text-end">@money(Model.UsersClosing.OutstandingBalance)</td></tr>
+                                <tr><td>User wallet closing balance <span class="text-muted small">(&minus;)</span></td>
+                                    <td class="text-end text-danger">@money(Model.UsersOpening.WalletBalance)</td><td class="text-end text-danger">@money(Model.UsersClosing.WalletBalance)</td></tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="fw-bold"><td>Total difference</td>
+                                    <td class="text-end @signCls(Model.OpeningDifference)">@money(Model.OpeningDifference)</td>
+                                    <td class="text-end @signCls(Model.ClosingDifference)">@money(Model.ClosingDifference)</td></tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div class="card-footer small text-muted">
+                        Total difference = vendor balance + bank balance + user credit &minus; user wallet balance (money we hold minus money we owe users).
+                        @if (Model.BankMissing || Model.BankOpeningMissing)
+                        {
+                            <br /><span class="text-warning">* A bank has no closing balance entered on or before this date; it is counted as 0.</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @* ── Period: billing, wallet, profit, expenses ──────────── *@
+            <div class="col-lg-6">
+                <div class="card h-100">
+                    <div class="card-header fw-semibold">Period Summary <span class="text-muted small fw-normal">(@period)</span></div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0 bs-table">
+                            <tbody>
+                                <tr><td>Vendor billing <span class="text-muted small">(sent + incentive &minus; received back)</span></td><td class="text-end">@money(Model.VendorBilling)</td></tr>
+                                <tr><td>Vendor balance used in recharges</td><td class="text-end">@money(Model.VendorUsed)</td></tr>
+                                <tr><td>User wallet amount added</td><td class="text-end">@money(Model.UserFlow.FundAdded)</td></tr>
+                                <tr><td>User wallet amount deducted</td><td class="text-end">@money(Model.UserFlow.FundDeducted)</td></tr>
+                                <tr class="bs-sep"><td>Successful recharges <span class="text-muted small">(@Model.Recharge.SuccessCount)</span></td><td class="text-end">@money(Model.Recharge.SuccessAmount)</td></tr>
+                                <tr><td>Pending / hold recharges <span class="text-muted small">(@Model.Recharge.PendingCount)</span></td><td class="text-end text-warning">@money(Model.Recharge.PendingAmount)</td></tr>
+                                <tr><td>Vendor commission <span class="text-muted small">(earned)</span></td><td class="text-end @signCls(Model.Recharge.VendorComm)">@money(Model.Recharge.VendorComm)</td></tr>
+                                <tr><td>User commission <span class="text-muted small">(given; minus = surcharge)</span></td><td class="text-end">@money(Model.Recharge.UserComm)</td></tr>
+                                <tr class="fw-semibold"><td>Company profit</td><td class="text-end @signCls(Model.CompanyProfit)">@money(Model.CompanyProfit)</td></tr>
+                                <tr><td>Extra expenses <span class="text-muted small">(@Model.Expenses.Count)</span></td><td class="text-end text-danger">&minus; @money(Model.TotalExpenses)</td></tr>
+                                <tr class="fw-bold bs-sep"><td>Net profit</td><td class="text-end @signCls(Model.NetProfit)">@money(Model.NetProfit)</td></tr>
+                                <tr><td>Change in total difference</td><td class="text-end @signCls(Model.DifferenceChange)">@money(Model.DifferenceChange)</td></tr>
+                                <tr class="fw-bold"><td>Difference margin <span class="text-muted small fw-normal">(change &minus; net profit)</span></td>
+                                    <td class="text-end @signCls(Model.DifferenceMargin)">@money(Model.DifferenceMargin)</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer small text-muted">
+                        If every bank balance and expense is entered, the difference margin should be close to 0. A non-zero margin is money
+                        not explained by profit and expenses (unentered bank balance or expense, pending recharges, manual wallet entries).
+                    </div>
+                </div>
+            </div>
+
+            @* ── Vendors ─────────────────────────────────────────────── *@
+            <div class="col-12">
+                <div class="card mb-0">
+                    <div class="card-header fw-semibold d-flex justify-content-between">
+                        <span>Vendor Balances &amp; Billing</span>
+                        <a class="small" href="@Url.Action("Index", "ApiWallet")">Vendor Wallet &rarr;</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 bs-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Vendor</th>
+                                    <th class="text-end">Opening</th>
+                                    <th class="text-end">Sent</th>
+                                    <th class="text-end">Incentive</th>
+                                    <th class="text-end">Received Back</th>
+                                    <th class="text-end">Billing</th>
+                                    <th class="text-end">Used in Recharge</th>
+                                    <th class="text-end">Closing</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Vendors.Count == 0)
+                                {
+                                    <tr><td colspan="8" class="text-center text-muted py-3">No vendors.</td></tr>
+                                }
+                                @foreach (var v in Model.Vendors)
+                                {
+                                    <tr>
+                                        <td>@v.VendorName</td>
+                                        <td class="text-end">@v.Opening.ToString("N2")</td>
+                                        <td class="text-end">@v.Sent.ToString("N2")</td>
+                                        <td class="text-end">@v.Incentive.ToString("N2")</td>
+                                        <td class="text-end">@v.Received.ToString("N2")</td>
+                                        <td class="text-end fw-semibold">@v.Billing.ToString("N2")</td>
+                                        <td class="text-end">@v.Used.ToString("N2")</td>
+                                        <td class="text-end fw-semibold">@v.Closing.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            @if (Model.Vendors.Count > 0)
+                            {
+                                <tfoot class="table-light fw-bold">
+                                    <tr>
+                                        <td>Total</td>
+                                        <td class="text-end">@Model.VendorOpening.ToString("N2")</td>
+                                        <td class="text-end">@Model.Vendors.Sum(v => v.Sent).ToString("N2")</td>
+                                        <td class="text-end">@Model.Vendors.Sum(v => v.Incentive).ToString("N2")</td>
+                                        <td class="text-end">@Model.Vendors.Sum(v => v.Received).ToString("N2")</td>
+                                        <td class="text-end">@Model.VendorBilling.ToString("N2")</td>
+                                        <td class="text-end">@Model.VendorUsed.ToString("N2")</td>
+                                        <td class="text-end">@Model.VendorClosing.ToString("N2")</td>
+                                    </tr>
+                                </tfoot>
+                            }
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            @* ── Banks: closing balance entry ────────────────────────── *@
+            <div class="col-lg-6">
+                <div class="card h-100 mb-0">
+                    <div class="card-header fw-semibold">Bank Closing Balance</div>
+                    <form method="post" action="@Url.Action("SaveBankBalances", "BalanceSheet")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="balDate" value="@toStr" />
+                        <input type="hidden" name="fromDate" value="@fromStr" />
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0 bs-table align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Bank</th>
+                                        <th class="text-end">Opening</th>
+                                        <th class="text-end">Closing</th>
+                                        <th style="width:170px">Enter for @Model.ToDate.ToString("dd MMM")</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.Banks.Count == 0)
+                                    {
+                                        <tr><td colspan="4" class="text-center text-muted py-3">
+                                            No bank account. <a href="@Url.Action("Create", "BankAccount")">Add one</a>.
+                                        </td></tr>
+                                    }
+                                    @foreach (var b in Model.Banks)
+                                    {
+                                        <tr>
+                                            <td>@b.AccountLabel</td>
+                                            <td class="text-end">
+                                                @(b.Opening.HasValue ? b.Opening.Value.ToString("N2") : "-")
+                                                @if (b.OpeningDate.HasValue) { <div class="text-muted small">@b.OpeningDate.Value.ToString("dd MMM yy")</div> }
+                                            </td>
+                                            <td class="text-end">
+                                                @(b.Closing.HasValue ? b.Closing.Value.ToString("N2") : "-")
+                                                @if (b.ClosingDate.HasValue && b.ClosingDate.Value.Date != Model.ToDate)
+                                                {
+                                                    <div class="text-warning small">from @b.ClosingDate.Value.ToString("dd MMM yy")</div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <input type="number" step="0.01" name="bal_@b.BankAccountId" class="form-control form-control-sm text-end"
+                                                       value="@(b.EnteredForDate.HasValue ? b.EnteredForDate.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "")"
+                                                       placeholder="@(b.Closing.HasValue ? b.Closing.Value.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) : "0.00")"
+                                                       @(Model.CanEnterBank ? "" : "disabled") />
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (Model.Banks.Count > 0)
+                        {
+                            <div class="card-footer d-flex justify-content-between align-items-center">
+                                <span class="small text-muted">Closing balance as per bank statement at the end of @Model.ToDate.ToString("dd MMM yyyy").</span>
+                                <button type="submit" class="btn btn-sm btn-primary" @(Model.CanEnterBank ? "" : "disabled")>
+                                    <i class="fas fa-save me-1"></i>Save
+                                </button>
+                            </div>
+                        }
+                    </form>
+                </div>
+            </div>
+
+            @* ── Extra expenses ──────────────────────────────────────── *@
+            <div class="col-lg-6">
+                <div class="card h-100 mb-0">
+                    <div class="card-header fw-semibold">Extra Expenses</div>
+                    <div class="card-body pb-2">
+                        <form method="post" action="@Url.Action("AddExpense", "BalanceSheet")" class="row g-2 align-items-end">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="fromDate" value="@fromStr" />
+                            <input type="hidden" name="toDate" value="@toStr" />
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small mb-1">Date</label>
+                                <input type="date" name="ExpDate" class="form-control form-control-sm" required
+                                       value="@(Model.ToDate > today ? today.ToString("yyyy-MM-dd") : toStr)" max="@today.ToString("yyyy-MM-dd")" />
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small mb-1">Expense type</label>
+                                <input type="text" name="Category" class="form-control form-control-sm" list="bsExpCats" maxlength="50" required placeholder="Server Payment" />
+                                <datalist id="bsExpCats">
+                                    @foreach (var cat in VIRENDRA.Models.BalanceSheetViewModel.ExpenseCategories) { <option value="@cat"></option> }
+                                </datalist>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small mb-1">Amount (&#8377;)</label>
+                                <input type="number" name="Amount" step="0.01" min="0.01" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small mb-1">Paid from</label>
+                                <select name="BankAccountId" class="form-select form-select-sm">
+                                    <option value="">Cash / other</option>
+                                    @foreach (var b in Model.Banks) { <option value="@b.BankAccountId">@b.AccountLabel</option> }
+                                </select>
+                            </div>
+                            <div class="col-8 col-md-6">
+                                <label class="form-label small mb-1">Remark</label>
+                                <input type="text" name="Remark" class="form-control form-control-sm" maxlength="300" />
+                            </div>
+                            <div class="col-4 col-md-2">
+                                <button type="submit" class="btn btn-sm btn-success w-100"><i class="fas fa-plus me-1"></i>Add</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0 bs-table">
+                            <thead class="table-light">
+                                <tr><th>Date</th><th>Type</th><th>Paid from</th><th class="text-end">Amount</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Expenses.Count == 0)
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted py-3">No expense in this period.</td></tr>
+                                }
+                                @foreach (var e in Model.Expenses)
+                                {
+                                    <tr>
+                                        <td class="text-nowrap">@e.ExpDate.ToString("dd MMM yy")</td>
+                                        <td>@e.Category
+                                            @if (!string.IsNullOrWhiteSpace(e.Remark)) { <div class="text-muted small">@e.Remark</div> }
+                                        </td>
+                                        <td class="small">@(e.BankName ?? "Cash / other")</td>
+                                        <td class="text-end">@e.Amount.ToString("N2")</td>
+                                        <td class="text-end">
+                                            <form method="post" action="@Url.Action("DeleteExpense", "BalanceSheet")" class="d-inline"
+                                                  onsubmit="return confirm('Remove this expense?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@e.Id" />
+                                                <input type="hidden" name="fromDate" value="@fromStr" />
+                                                <input type="hidden" name="toDate" value="@toStr" />
+                                                <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Remove"><i class="fas fa-trash"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            @if (Model.Expenses.Count > 0)
+                            {
+                                <tfoot class="table-light fw-bold">
+                                    <tr><td colspan="3">Total</td><td class="text-end">@Model.TotalExpenses.ToString("N2")</td><td></td></tr>
+                                </tfoot>
+                            }
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .bs-page .bs-tile { background: var(--bs-body-bg, #fff); border: 1px solid rgba(0,0,0,.08); border-radius: 10px; padding: 10px 12px; height: 100%; }
+    .bs-page .bs-tile span { display: block; font-size: .75rem; color: #6c757d; }
+    .bs-page .bs-tile b { display: block; font-size: 1.1rem; }
+    .bs-page .bs-tile small { display: block; font-size: .7rem; }
+    .bs-page .bs-tile.strong { border-color: #556ee6; }
+    .bs-page .bs-tile.warn { border-color: #f1b44c; }
+    .bs-page .bs-table td, .bs-page .bs-table th { white-space: nowrap; }
+    .bs-page .bs-table td:first-child { white-space: normal; }
+    .bs-page .bs-sep td { border-top: 2px solid rgba(0,0,0,.12); }
+</style>
