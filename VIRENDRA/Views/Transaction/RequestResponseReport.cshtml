@@ -1,0 +1,126 @@
+@model VIRENDRA.Models.RequestResponseReportViewModel
+@{
+    ViewBag.Title = "Request/Response Log";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var vendorList  = ViewBag.VendorList  as List<SelectListItem> ?? new List<SelectListItem>();
+    var urlTypeList = ViewBag.UrlTypeList as List<SelectListItem> ?? new List<SelectListItem>();
+}
+
+<div class="history-page">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">Request/Response Log</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Reports</a></li>
+                <li class="breadcrumb-item active">Request/Response Log</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <form class="history-filter" method="get" action="@Url.Action("RequestResponseReport", "Transaction")">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-2 col-md-4">
+                <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                @Html.DropDownList("vendorId", vendorList, "All Vendors", new { @class = "form-select" })
+            </div>
+            <div class="col-lg-2 col-md-4">
+                @Html.DropDownList("urlTypeId", urlTypeList, "All URL Types", new { @class = "form-select" })
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="Rec ID, txn ID, number, text" />
+            </div>
+            <div class="col-lg-1 col-md-2">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-1 col-md-2">
+                <a href="@Url.Action("RequestResponseReport", "Transaction")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <hr class="history-divider" />
+
+    <div class="table-responsive history-table-wrap">
+        <table class="table history-table rr-table mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Date</th>
+                    <th>Rec ID</th>
+                    <th>User / Number</th>
+                    <th>Vendor</th>
+                    <th>URL Type</th>
+                    <th>Ref / Remark</th>
+                    <th>Request</th>
+                    <th>Response</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="9" class="text-center text-muted">No request/response found.</td></tr>
+                }
+                @{ int i = 0; }
+                @foreach (var r in Model.Items)
+                {
+                    i++;
+                    <tr>
+                        <td>@i</td>
+                        <td class="text-nowrap">@(r.AddedDate?.ToString("dd MMM yyyy hh:mm:ss tt"))</td>
+                        <td>@r.RecId</td>
+                        <td>
+                            <div class="fw-semibold">@(string.IsNullOrEmpty(r.UserName) ? "-" : r.UserName)</div>
+                            @if (!string.IsNullOrEmpty(r.CustomerNo))
+                            {
+                                <small class="text-muted">@r.CustomerNo</small>
+                            }
+                        </td>
+                        <td>@r.VendorName</td>
+                        <td>@r.UrlType</td>
+                        <td>
+                            @(string.IsNullOrEmpty(r.RefId) ? "-" : r.RefId)
+                            @if (!string.IsNullOrEmpty(r.Remark))
+                            {
+                                <div><small class="text-muted">@r.Remark</small></div>
+                            }
+                        </td>
+                        <td><pre class="rr-text">@(string.IsNullOrEmpty(r.RequestTxt) ? "-" : r.RequestTxt)</pre></td>
+                        <td><pre class="rr-text">@(string.IsNullOrEmpty(r.ResponseText) ? "-" : r.ResponseText)</pre></td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="9" class="text-success fw-semibold">
+                        Row Count @Model.Items.Count
+                        @if (Model.Items.Count >= Model.MaxRows)
+                        {
+                            <span class="text-warning ms-2">Showing the newest @Model.MaxRows only. Narrow the dates or filters to see older rows.</span>
+                        }
+                    </td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+<style>
+    .rr-table td { vertical-align: top; }
+    .rr-table .rr-text {
+        margin: 0; min-width: 260px; max-width: 420px; max-height: 140px; overflow: auto;
+        white-space: pre-wrap; word-break: break-all; font-size: .75rem;
+        background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 4px; padding: 6px;
+    }
+</style>
+
+@Html.Partial("_HistoryStyles")

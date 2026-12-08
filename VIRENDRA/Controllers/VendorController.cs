@@ -16,10 +16,29 @@ namespace VIRENDRA.Controllers
     public class VendorController : Controller
     {
         private readonly IVendorRepository _vendorRepo;
+        private readonly Services.VendorBalanceService _balanceSvc;
 
-        public VendorController(IVendorRepository vendorRepo)
+        public VendorController(IVendorRepository vendorRepo, Services.VendorBalanceService balanceSvc)
         {
             _vendorRepo = vendorRepo;
+            _balanceSvc = balanceSvc;
+        }
+
+        // Calls the vendor's BalanceCheck URL and saves the reported balance as ActualBal (vBal).
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public JsonResult RefreshBalance(int id)
+        {
+            try
+            {
+                int userId = Session["UserId"] is int u ? u : 0;
+                var r = _balanceSvc.Refresh(id, userId);
+                return Json(new { success = r.Ok, message = r.Message, balance = r.Balance });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.GetBaseException().Message });
+            }
         }
 
         public ActionResult Index()

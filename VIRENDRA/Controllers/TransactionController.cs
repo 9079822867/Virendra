@@ -232,6 +232,48 @@ namespace VIRENDRA.Controllers
             }
         }
 
+        // Request/Response log report: every vendor call (RequestResponse table) in a date range — SuperAdmin / Admin only.
+        [HttpGet]
+        [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
+        public ActionResult RequestResponseReport(DateTime? fromDate, DateTime? toDate, int? vendorId,
+            int? urlTypeId, string searchText)
+        {
+            const int maxRows = 500;   // request/response text is large: cap the page
+
+            DateTime from = fromDate ?? DateTime.Today;
+            DateTime to   = toDate   ?? DateTime.Today;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            int? vId = vendorId  > 0 ? vendorId  : null;
+            int? uId = urlTypeId > 0 ? urlTypeId : null;
+
+            ViewBag.VendorList = _txnRepo.GetVendorLookup()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == vId }).ToList();
+            ViewBag.UrlTypeList = _txnRepo.GetUrlTypeLookup()
+                .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == uId }).ToList();
+
+            var model = new RequestResponseReportViewModel
+            {
+                FromDate   = from,
+                ToDate     = to,
+                VendorId   = vId,
+                UrlTypeId  = uId,
+                SearchText = searchText,
+                MaxRows    = maxRows
+            };
+
+            try
+            {
+                model.Items = _txnRepo.GetRequestResponseReport(from, to, vId, uId, searchText, maxRows);
+            }
+            catch (Exception ex)
+            {
+                TempData["ErrorMessage"] = "Failed to load log: " + ex.GetBaseException().Message;
+            }
+
+            return View(model);
+        }
+
         private static string StatusName(int statusId)
             => statusId == RechargeStatusCodes.SUCCESS ? "Success"
              : statusId == RechargeStatusCodes.FAILED  ? "Failed"

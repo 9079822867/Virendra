@@ -50,10 +50,10 @@
                     <tbody>
                         @foreach (var v in Model)
                         {
-                            <tr>
+                            <tr data-id="@v.Id" data-apibal="@v.ApiBal.ToString(System.Globalization.CultureInfo.InvariantCulture)">
                                 <td>@v.Id</td>
                                 <td>@v.ApiName</td>
-                                <td>@v.Remark</td>
+                                <td>@v.VendorNote</td>
                                 <td>
                                     <div class="form-check form-switch">
                                         <input class="form-check-input toggle-active" type="checkbox"
@@ -66,11 +66,11 @@
                                     </div>
                                 </td>
                                 <td>@v.ApiBal.ToString("0.##")</td>
-                                <td>@v.ActualBal.ToString("0.##")</td>
-                                <td>@((v.ApiBal - v.ActualBal).ToString("0.##"))</td>
+                                <td class="js-vbal">@v.ActualBal.ToString("0.##")</td>
+                                <td class="js-diff">@((v.ApiBal - v.ActualBal).ToString("0.##"))</td>
                                 <td>
                                     <div class="d-flex gap-1 flex-wrap">
-                                        <button type="button" class="btn btn-success btn-sm" title="Refresh Balance"
+                                        <button type="button" class="btn btn-success btn-sm js-refresh" title="Refresh Balance"
                                                 onclick="refreshBalance(@v.Id)">
                                             <i class="fas fa-sync-alt"></i>
                                         </button>
@@ -152,7 +152,62 @@
             new bootstrap.Modal(document.getElementById('deleteModal')).show();
         }
 
-        function refreshBalance(id) { alert('Refresh balance for API source #' + id); }
-        function refreshAll() { alert('Refresh all API source balances.'); }
+        // Calls the vendor's BalanceCheck URL on the server; resolves with { id, ok, message }.
+        // DataTables removes off-page rows from the DOM; its API still holds every row node.
+        function allRows() { return $($('#vendorTable').DataTable().rows().nodes()); }
+
+        function callRefresh(id) {
+            var row = allRows().filter('[data-id="' + id + '"]');
+            var btn = row.find('.js-refresh');
+            var icon = btn.find('i');
+            btn.prop('disabled', true);
+            icon.addClass('fa-spin');
+
+            return $.post('@Url.Action("RefreshBalance")', { id: id })
+                .then(function (res) {
+                    if (res.success) {
+                        var vbal = Number(res.balance);
+                        var apiBal = Number(row.data('apibal'));
+                        row.find('.js-vbal').text(fmt(vbal));
+                        row.find('.js-diff').text(fmt(apiBal - vbal));
+                    }
+                    return { id: id, ok: !!res.success, message: res.message };
+                }, function (xhr) {
+                    return $.Deferred().resolve({ id: id, ok: false, message: 'Server error (' + xhr.status + ')' });
+                })
+                .always(function () {
+                    btn.prop('disabled', false);
+                    icon.removeClass('fa-spin');
+                });
+        }
+
+        function fmt(n) { return (Math.round(n * 100) / 100).toString(); }
+
+        function refreshBalance(id) {
+            callRefresh(id).then(function (r) {
+                if (!r.ok) alert('Vendor #' + id + ': ' + r.message);
+            });
+        }
+
+        // One vendor at a time, so slow vendors don't pile up requests.
+        function refreshAll() {
+            var ids = allRows().map(function () { return $(this).data('id'); }).get();
+            var failed = [];
+            var allBtn = $('button[onclick="refreshAll()"]').prop('disabled', true);
+
+            (function next(i) {
+                if (i >= ids.length) {
+                    allBtn.prop('disabled', false);
+                    alert(failed.length
+                        ? 'Refreshed ' + (ids.length - failed.length) + ' of ' + ids.length + '.\n\n' + failed.join('\n')
+                        : 'All ' + ids.length + ' vendor balances refreshed.');
+                    return;
+                }
+                callRefresh(ids[i]).then(function (r) {
+                    if (!r.ok) failed.push('#' + r.id + ': ' + r.message);
+                    next(i + 1);
+                });
+            })(0);
+        }
     </script>
 }

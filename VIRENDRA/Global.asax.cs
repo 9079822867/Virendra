@@ -11,6 +11,7 @@ namespace VIRENDRA
     {
         protected void Application_Start()
         {
+            TlsConfig.Register();
             AreaRegistration.RegisterAllAreas();
             FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
 

@@ -17,6 +17,12 @@ namespace VIRENDRA.Data
 
         List<RequestResponseLogItem> GetRequestResponseLogs(long recId);
 
+        /// <summary>All RequestResponse rows in a date range (newest first, at most maxRows).</summary>
+        List<RequestResponseReportItem> GetRequestResponseReport(DateTime fromDate, DateTime toDate,
+            int? vendorId, int? urlTypeId, string searchText, int maxRows);
+        List<LookupItem> GetVendorLookup();
+        List<LookupItem> GetUrlTypeLookup();
+
         List<TransactionHistoryItem> GetTransactionHistory(
             int? userId, DateTime fromDate, DateTime toDate, string type, string searchText);
 

@@ -540,6 +540,21 @@ namespace VIRENDRA.Services
             }
         }
 
+        /// <summary>
+        /// Vendor balance from a BalanceCheck response, read with that URL's BALANCE / VENDOR_CL_BAL
+        /// TagValue row(s) — same rules as recharge responses. Null when no tag matched.
+        /// </summary>
+        internal static decimal? ParseBalanceByTags(List<TagValueRow> tagValues, string resType, string apiRes)
+        {
+            if (tagValues == null || tagValues.Count == 0 || string.IsNullOrWhiteSpace(apiRes)) return null;
+            var res = new FilterResponseModel();
+            ApplyTagValues(tagValues, resType, apiRes, res);
+            return res.VendorClBal;
+        }
+
+        internal static string CallVendor(string url, string method, string postData)
+            => MakeHttpCall(url, method, postData, null);
+
         // Tag.Name → key: "RequestTxnID" → "REQUESTTXNID", "VENDOR_CL_BAL" → "VENDORCLBAL"
         private static string NormalizeTagName(string name)
             => Regex.Replace(name ?? string.Empty, "[^A-Za-z0-9]", string.Empty).ToUpperInvariant();

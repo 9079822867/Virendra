@@ -94,7 +94,7 @@ namespace VIRENDRA.App_Start
                 return new BankAccountController(_walletRepo);
 
             if (controllerType == typeof(VendorController))
-                return new VendorController(_vendorRepo);
+                return new VendorController(_vendorRepo, new VendorBalanceService(_vendorRepo, _rechargeRepo));
 
             if (controllerType == typeof(TransactionController))
                 return new TransactionController(_txnRepo, _rechargeRepo, _complaintRepo,

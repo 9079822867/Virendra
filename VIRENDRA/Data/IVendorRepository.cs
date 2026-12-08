@@ -11,6 +11,8 @@ namespace VIRENDRA.Data
         void UpdateVendor(ApiSource vendor);
         void DeleteVendor(int id);
         void ToggleActive(int id, bool isActive);
+        /// <summary>Stores the balance the vendor itself reports (ApiSource.ActualBal, "vBal").</summary>
+        void UpdateActualBalance(int id, decimal balance);
         List<ApiUrl> GetVendorUrls(int apiSourceId);
         void SaveVendorUrls(int apiSourceId, List<ApiUrl> urls);
         ResponseSettingViewModel GetResponseSetting(int urlId);

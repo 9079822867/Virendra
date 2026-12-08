@@ -14,8 +14,10 @@ namespace VIRENDRA.Models
 
         public string  ApiUserId         { get; set; }
         public string  ApiPassword       { get; set; }
-        public string  Remark            { get; set; }
-        public bool    IsActive          { get; set; }
+        public string  Remark            { get; set; }   // holds the vendor API key / token, not a note
+        [StringLength(500)]
+        public string  VendorNote        { get; set; }   // free-text note shown in the vendor list
+        public bool    IsActive         { get; set; }
         public DateTime? AddedDate       { get; set; }
         public int?    AddedById         { get; set; }
         public bool    IsAutoStatusCheck { get; set; }

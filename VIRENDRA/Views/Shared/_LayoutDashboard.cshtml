@@ -7,6 +7,7 @@
         public string Icon   { get; set; }
         public string Url    { get; set; }
         public bool   Active { get; set; }
+        public bool   IsHeader => Url == null;   // sub-heading inside a group, not a link
     }
 
     public class NavGroup
@@ -58,6 +59,7 @@
     var menu = new List<NavGroup>();
     Func<string, string, string, string, bool, NavItem> item = (text, icon, action, controller, active) =>
         new NavItem { Text = text, Icon = icon, Url = Url.Action(action, controller), Active = active };
+    Func<string, NavItem> header = text => new NavItem { Text = text };
 
     if (kycLocked)
     {
@@ -73,28 +75,28 @@
         }
         menu.Add(main);
 
-        var reports = new NavGroup { Title = "Reports", Icon = "fa-chart-line" };
-        reports.Items.Add(item("Recharge History", "fa-clock-rotate-left", "RechargeHistory", "Transaction", on("Transaction", "RechargeHistory")));
-        reports.Items.Add(item("Ledger", "fa-receipt", "TransactionHistory", "Transaction", on("Transaction", "TransactionHistory")));
-        reports.Items.Add(item("Outstanding", "fa-scale-unbalanced", "OutStandingReport", "Transaction", on("Transaction", "OutStandingReport")));
-        reports.Items.Add(item("Complaints", "fa-flag", "ComplaintReport", "Transaction", on("Transaction", "ComplaintReport")));
-        if (isAdminRole)
-        {
-            reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
-            reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));
-            reports.Items.Add(item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")));
-            reports.Items.Add(item("User Operator Daybook", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")));
-            reports.Items.Add(item("Vendor User Operator Daybook", "fa-book-atlas", "VendorUserOperatorDaybook", "Reports", on("Reports", "VendorUserOperatorDaybook")));
-            reports.Items.Add(item("Activity Report", "fa-chart-pie", "Report", "ActivityLog", on("ActivityLog", "Report")));
-            reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", "Index")));
-        }
-        menu.Add(reports);
-
+        // 1. Users (admin)
         if (isAdminRole)
         {
             menu.Add(new NavGroup
             {
-                Title = "Money", Icon = "fa-wallet",
+                Title = "Users", Icon = "fa-users",
+                Items =
+                {
+                    item("All Users", "fa-users", "Index", "User", on("User", null) && !on("User", "Outstanding")),
+                    item("Outstanding Users", "fa-scale-unbalanced", "Outstanding", "User", on("User", "Outstanding")),
+                    item("KYC Approval", "fa-user-check", "Index", "KycAdmin", on("KycAdmin", null)),
+                    item("Website Enquiries", "fa-envelope-open-text", "Index", "Enquiry", on("Enquiry", null))
+                }
+            });
+        }
+
+        // 2. Wallet
+        if (isAdminRole)
+        {
+            menu.Add(new NavGroup
+            {
+                Title = "Wallet", Icon = "fa-wallet",
                 Items =
                 {
                     item("Payment Requests", "fa-inbox", "Index", "Wallet", on("Wallet", "Index")),
@@ -103,15 +105,51 @@
                     item("Bank Accounts", "fa-building-columns", "Index", "BankAccount", on("BankAccount", null))
                 }
             });
+        }
+        else if (isApiUser || isRetailer)
+        {
             menu.Add(new NavGroup
             {
-                Title = "Manage", Icon = "fa-sliders",
+                Title = "Wallet", Icon = "fa-wallet",
                 Items =
                 {
-                    item("Users", "fa-users", "Index", "User", on("User", null) && !on("User", "Outstanding")),
-                    item("Outstanding Users", "fa-scale-unbalanced", "Outstanding", "User", on("User", "Outstanding")),
-                    item("KYC Approval", "fa-user-check", "Index", "KycAdmin", on("KycAdmin", null)),
-                    item("Website Enquiries", "fa-envelope-open-text", "Index", "Enquiry", on("Enquiry", null)),
+                    item("Request Top-up", "fa-circle-plus", "Create", "PaymentRequest", on("PaymentRequest", "Create")),
+                    item("My Requests", "fa-list-check", "Index", "PaymentRequest", on("PaymentRequest", "Index"))
+                }
+            });
+        }
+
+        // 3. Reports — split into sub-headings so the list stays readable
+        var reports = new NavGroup { Title = "Reports", Icon = "fa-chart-line" };
+        if (isAdminRole) { reports.Items.Add(header("Transactions")); }
+        reports.Items.Add(item("Recharge History", "fa-clock-rotate-left", "RechargeHistory", "Transaction", on("Transaction", "RechargeHistory")));
+        reports.Items.Add(item("Ledger", "fa-receipt", "TransactionHistory", "Transaction", on("Transaction", "TransactionHistory")));
+        reports.Items.Add(item("Outstanding", "fa-scale-unbalanced", "OutStandingReport", "Transaction", on("Transaction", "OutStandingReport")));
+        reports.Items.Add(item("Complaints", "fa-flag", "ComplaintReport", "Transaction", on("Transaction", "ComplaintReport")));
+        if (isAdminRole)
+        {
+            reports.Items.Add(header("Daybook"));
+            reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
+            reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));
+            reports.Items.Add(item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")));
+            reports.Items.Add(item("User + Operator", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")));
+            reports.Items.Add(item("Vendor + User + Operator", "fa-book-atlas", "VendorUserOperatorDaybook", "Reports", on("Reports", "VendorUserOperatorDaybook")));
+
+            reports.Items.Add(header("Logs"));
+            reports.Items.Add(item("Request/Response Log", "fa-right-left", "RequestResponseReport", "Transaction", on("Transaction", "RequestResponseReport")));
+            reports.Items.Add(item("Activity Report", "fa-chart-pie", "Report", "ActivityLog", on("ActivityLog", "Report")));
+            reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", "Index")));
+        }
+        menu.Add(reports);
+
+        // 4. Setup + Routing (admin)
+        if (isAdminRole)
+        {
+            menu.Add(new NavGroup
+            {
+                Title = "Setup", Icon = "fa-sliders",
+                Items =
+                {
                     item("Packages", "fa-layer-group", "Index", "Package", on("Package", null) || on("PackageComm", "Index")),
                     item("Operators", "fa-tower-cell", "Index", "Operator", on("Operator", null)),
                     item("Vendors", "fa-plug", "Index", "Vendor", on("Vendor", null))
@@ -125,19 +163,6 @@
                     item("Route Settings", "fa-route", "Index", "CommonRouting", on("CommonRouting", null)),
                     item("Switch Settings", "fa-shuffle", "OperatorSwitch", "Switch", on("Switch", null)),
                     item("Services", "fa-mobile", "Index", "Services", on("Services", null))
-                }
-            });
-        }
-
-        if (isApiUser || isRetailer)
-        {
-            menu.Add(new NavGroup
-            {
-                Title = "Money", Icon = "fa-wallet",
-                Items =
-                {
-                    item("Request Top-up", "fa-circle-plus", "Create", "PaymentRequest", on("PaymentRequest", "Create")),
-                    item("My Requests", "fa-list-check", "Index", "PaymentRequest", on("PaymentRequest", "Index"))
                 }
             });
         }
@@ -174,7 +199,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-    <link href="~/Content/css/app-theme.css?v=5" rel="stylesheet">
+    <link href="~/Content/css/app-theme.css?v=6" rel="stylesheet">
 </head>
 <body>
 <div class="app @(topMenu ? "menu-top" : "menu-side")" id="app">
@@ -203,6 +228,11 @@
                         <div class="app-sub">
                             @foreach (var it in g.Items)
                             {
+                                if (it.IsHeader)
+                                {
+                                    <div class="app-nav-sublabel">@it.Text</div>
+                                    continue;
+                                }
                                 <a class="app-link @(it.Active ? "active" : "")" href="@it.Url">@it.Text</a>
                             }
                         </div>
@@ -213,6 +243,11 @@
                     <div class="app-nav-label">@g.Title</div>
                     foreach (var it in g.Items)
                     {
+                        if (it.IsHeader)
+                        {
+                            <div class="app-nav-sublabel">@it.Text</div>
+                            continue;
+                        }
                         <a class="app-link @(it.Active ? "active" : "")" href="@it.Url"><i class="fas @it.Icon"></i>@it.Text</a>
                     }
                 }
@@ -256,6 +291,12 @@
                             <ul class="dropdown-menu">
                                 @foreach (var it in g.Items)
                                 {
+                                    if (it.IsHeader)
+                                    {
+                                        if (it != g.Items[0]) { <li><hr class="dropdown-divider" /></li> }
+                                        <li><h6 class="dropdown-header">@it.Text</h6></li>
+                                        continue;
+                                    }
                                     <li><a class="dropdown-item @(it.Active ? "active" : "")" href="@it.Url"><i class="fas @it.Icon"></i>@it.Text</a></li>
                                 }
                             </ul>

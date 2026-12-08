@@ -199,6 +199,67 @@ namespace VIRENDRA.Data
                 return conn.Query<RequestResponseLogItem>(sql, new { RecId = recId }).ToList();
         }
 
+        public List<RequestResponseReportItem> GetRequestResponseReport(DateTime fromDate, DateTime toDate,
+            int? vendorId, int? urlTypeId, string searchText, int maxRows)
+        {
+            // Search matches ids/numbers exactly-ish and the raw request/response text by substring.
+            const string sql = @"
+                SELECT TOP (@MaxRows)
+                    rr.Id,
+                    rr.RecId,
+                    us.Username             AS UserName,
+                    rr.CustomerNo,
+                    rr.UserTxnId,
+                    ISNULL(t.TypeName, '-') AS UrlType,
+                    ISNULL(a.ApiName, '-')  AS VendorName,
+                    rr.RefId,
+                    rr.Remark,
+                    rr.RequestTxt,
+                    rr.ResponseText,
+                    rr.AddedDate
+                FROM RequestResponse rr
+                LEFT JOIN ApiUrl     u  ON u.Id  = rr.UrlId
+                LEFT JOIN ApiUrlType t  ON t.Id  = u.UrlTypeId
+                LEFT JOIN ApiSource  a  ON a.Id  = u.ApiId
+                LEFT JOIN [User]     us ON us.Id = rr.UserId
+                WHERE rr.AddedDate >= @FromDate
+                  AND rr.AddedDate <  DATEADD(DAY, 1, @ToDate)
+                  AND (@VendorId  IS NULL OR u.ApiId     = @VendorId)
+                  AND (@UrlTypeId IS NULL OR u.UrlTypeId = @UrlTypeId)
+                  AND (@Search IS NULL OR
+                       CAST(rr.RecId AS VARCHAR(30)) = @Search OR
+                       rr.RefId        LIKE '%' + @Search + '%' OR
+                       rr.UserTxnId    LIKE '%' + @Search + '%' OR
+                       rr.CustomerNo   LIKE '%' + @Search + '%' OR
+                       us.Username     LIKE '%' + @Search + '%' OR
+                       rr.RequestTxt   LIKE '%' + @Search + '%' OR
+                       rr.ResponseText LIKE '%' + @Search + '%')
+                ORDER BY rr.AddedDate DESC, rr.Id DESC";
+
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<RequestResponseReportItem>(sql, new
+                {
+                    MaxRows   = maxRows,
+                    FromDate  = fromDate.Date,
+                    ToDate    = toDate.Date,
+                    VendorId  = vendorId,
+                    UrlTypeId = urlTypeId,
+                    Search    = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim()
+                }, commandTimeout: 120).ToList();
+        }
+
+        public List<LookupItem> GetVendorLookup()
+        {
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<LookupItem>("SELECT Id, ApiName AS Name FROM ApiSource ORDER BY ApiName").ToList();
+        }
+
+        public List<LookupItem> GetUrlTypeLookup()
+        {
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<LookupItem>("SELECT Id, TypeName AS Name FROM ApiUrlType ORDER BY Id").ToList();
+        }
+
         public List<TransactionHistoryItem> GetTransactionHistory(
             int? userId, DateTime fromDate, DateTime toDate, string type, string searchText)
         {

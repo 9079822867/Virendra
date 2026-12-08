@@ -152,6 +152,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="App_Start\BundleConfig.cs" />
+    <Compile Include="App_Start\TlsConfig.cs" />
     <Compile Include="App_Start\DependencyInjectionConfig.cs" />
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
@@ -257,6 +258,7 @@
     <Compile Include="Services\ApiTokens.cs" />
     <Compile Include="Services\ApiV3.cs" />
     <Compile Include="Services\RechargeService.cs" />
+    <Compile Include="Services\VendorBalanceService.cs" />
     <Compile Include="Services\ComplaintService.cs" />
     <Compile Include="Services\KycService.cs" />
     <Compile Include="Services\KycIdService.cs" />
@@ -405,6 +407,7 @@
     <Content Include="Views\KycAdmin\Index.cshtml" />
     <Content Include="Views\KycAdmin\Review.cshtml" />
     <Content Include="Views\Transaction\TransactionHistory.cshtml" />
+    <Content Include="Views\Transaction\RequestResponseReport.cshtml" />
     <Content Include="Views\Transaction\_HistoryStyles.cshtml" />
     <Content Include="Views\User\Index.cshtml" />
     <Content Include="Views\User\Create.cshtml" />

@@ -100,6 +100,11 @@
                         <label class="form-label" for="Remark">API key / token <span class="vx-tok">{{api_key}}</span></label>
                         @Html.TextBoxFor(m => m.Remark, new { @class = "form-control", placeholder = "Optional", autocomplete = "off" })
                     </div>
+                    <div class="col-12">
+                        <label class="form-label" for="VendorNote">Remark</label>
+                        @Html.TextAreaFor(m => m.VendorNote, 2, 0, new { @class = "form-control", placeholder = "Optional note about this vendor", maxlength = "500" })
+                        @Html.ValidationMessageFor(m => m.VendorNote, "", new { @class = "text-danger small" })
+                    </div>
                 </div>
 
                 <div class="row g-3 mt-1">

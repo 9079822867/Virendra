@@ -147,6 +147,34 @@ namespace VIRENDRA.Models
         public DateTime? AddedDate { get; set; }
     }
 
+    // One row of the Request/Response Log report (all RequestResponse rows in a date range)
+    public class RequestResponseReportItem
+    {
+        public long Id { get; set; }
+        public long? RecId { get; set; }
+        public string UserName { get; set; }       // Username of the recharge owner
+        public string CustomerNo { get; set; }
+        public string UserTxnId { get; set; }
+        public string UrlType { get; set; }        // ApiUrlType.TypeName
+        public string VendorName { get; set; }     // ApiSource.ApiName
+        public string RefId { get; set; }
+        public string Remark { get; set; }
+        public string RequestTxt { get; set; }
+        public string ResponseText { get; set; }
+        public DateTime? AddedDate { get; set; }
+    }
+
+    public class RequestResponseReportViewModel
+    {
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        public int? VendorId { get; set; }
+        public int? UrlTypeId { get; set; }
+        public string SearchText { get; set; }
+        public int MaxRows { get; set; }
+        public List<RequestResponseReportItem> Items { get; set; } = new List<RequestResponseReportItem>();
+    }
+
     public class TransactionHistoryViewModel
     {
         public DateTime FromDate { get; set; }

@@ -27,7 +27,7 @@ namespace VIRENDRA.Data
         {
             using (var conn = new SqlConnection(_connectionString))
                 return conn.Query<ApiSource>(
-                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ApiTypeId, CallbackId, AddedDate FROM ApiSource ORDER BY Id DESC"
+                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, VendorNote, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ApiTypeId, CallbackId, AddedDate FROM ApiSource ORDER BY Id DESC"
                 ).ToList();
         }
 
@@ -36,7 +36,7 @@ namespace VIRENDRA.Data
             using (var conn = new SqlConnection(_connectionString))
             {
                 var src = conn.QueryFirstOrDefault<ApiSource>(
-                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ProcessingQSize, TxnQSize, ApiTypeId, CallbackId, AddedDate FROM ApiSource WHERE Id = @Id",
+                    "SELECT Id, ApiName, ApiUserId, ApiPassword, Remark, VendorNote, IsActive, ApiBal, ActualBal, IsAutoStatusCheck, StatusCheckTime, ProcessingQSize, TxnQSize, ApiTypeId, CallbackId, AddedDate FROM ApiSource WHERE Id = @Id",
                     new { Id = id });
 
                 if (src != null)
@@ -50,11 +50,11 @@ namespace VIRENDRA.Data
         {
             const string sql = @"
                 INSERT INTO ApiSource
-                    (ApiName, ApiUserId, ApiPassword, Remark, IsActive,
+                    (ApiName, ApiUserId, ApiPassword, Remark, VendorNote, IsActive,
                      IsAutoStatusCheck, StatusCheckTime,ProcessingQSize,TxnQSize, ApiBal, ActualBal, AddedDate)
                 VALUES
-                    (@ApiName, @ApiUserId, @ApiPassword, @Remark, @IsActive,
-                     @IsAutoStatusCheck, @StatusCheckTime, @ProcessingQSize, @TxnQSize, 0, GETDATE());
+                    (@ApiName, @ApiUserId, @ApiPassword, @Remark, @VendorNote, @IsActive,
+                     @IsAutoStatusCheck, @StatusCheckTime, @ProcessingQSize, @TxnQSize, 0, 0, GETDATE());
                 SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
             using (var conn = new SqlConnection(_connectionString))
@@ -66,7 +66,7 @@ namespace VIRENDRA.Data
             const string sql = @"
                 UPDATE ApiSource SET
                     ApiName=@ApiName, ApiUserId=@ApiUserId, ApiPassword=@ApiPassword,
-                    Remark=@Remark, IsActive=@IsActive,
+                    Remark=@Remark, VendorNote=@VendorNote, IsActive=@IsActive,
                     IsAutoStatusCheck=@IsAutoStatusCheck, StatusCheckTime=@StatusCheckTime, ProcessingQSize=@ProcessingQSize, TxnQSize=@TxnQSize
                 WHERE Id=@Id";
 
@@ -84,6 +84,12 @@ namespace VIRENDRA.Data
         {
             using (var conn = new SqlConnection(_connectionString))
                 conn.Execute("UPDATE ApiSource SET IsActive = @IsActive WHERE Id = @Id", new { Id = id, IsActive = isActive });
+        }
+
+        public void UpdateActualBalance(int id, decimal balance)
+        {
+            using (var conn = new SqlConnection(_connectionString))
+                conn.Execute("UPDATE ApiSource SET ActualBal = @Bal WHERE Id = @Id", new { Id = id, Bal = balance });
         }
 
         public List<ApiUrl> GetVendorUrls(int apiSourceId)
