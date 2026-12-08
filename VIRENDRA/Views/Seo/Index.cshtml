@@ -1,0 +1,184 @@
+@model VIRENDRA.Models.SeoSettingsViewModel
+@using VIRENDRA.Models
+@using VIRENDRA.Infrastructure
+@{
+    ViewBag.Title = "SEO Settings";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    string siteUrl = Seo.BaseUrl(Request.RequestContext.HttpContext.Request);
+}
+
+<div class="container-fluid">
+    <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+        <h4 class="mb-sm-0 font-size-18">SEO Settings</h4>
+        <div class="page-title-right">
+            <ol class="breadcrumb m-0">
+                <li class="breadcrumb-item"><a href="javascript:void(0);">Setup</a></li>
+                <li class="breadcrumb-item active">SEO Settings</li>
+            </ol>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (Model.TablesMissing)
+    {
+        <div class="alert alert-warning"><i class="fas fa-triangle-exclamation me-1"></i>SEO tables are not in the database yet. Run <code>Database/AddSeoSettings.sql</code>, then save here. Until then the website uses its built-in titles and descriptions.</div>
+    }
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="@Url.Content("~/robots.txt")" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary"><i class="fas fa-robot me-1"></i>robots.txt</a>
+        <a href="@Url.Content("~/sitemap.xml")" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary"><i class="fas fa-sitemap me-1"></i>sitemap.xml</a>
+        <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="fab fa-google me-1"></i>Google Search Console</a>
+    </div>
+
+    @using (Html.BeginForm("Index", "Seo", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
+
+        <div class="card mb-3">
+            <div class="card-header fw-semibold"><i class="fas fa-globe me-1"></i>Whole website</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Setting.SiteUrl, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Setting.SiteUrl, new { @class = "form-control", placeholder = "https://www.yourdomain.com", maxlength = "200" })
+                        <div class="form-text">Used for canonical links and the sitemap. Empty = the address the page was opened with (now <code>@siteUrl</code>).</div>
+                        @Html.ValidationMessageFor(m => m.Setting.SiteUrl, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label d-block">Search engines</label>
+                        <div class="form-check form-switch mt-2">
+                            @Html.CheckBoxFor(m => m.Setting.AllowIndexing, new { @class = "form-check-input", id = "seoAllow" })
+                            <label class="form-check-label" for="seoAllow">Allow Google / Bing to list this website</label>
+                        </div>
+                        <div class="form-text">Turn off on a test / staging copy so it never shows up in search.</div>
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Setting.DefaultImage, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Setting.DefaultImage, new { @class = "form-control", placeholder = "~/Content/logo/png/skylerpe-logo.png or https://…", maxlength = "500" })
+                        <div class="form-text">Picture shown when a link is shared on WhatsApp / Facebook. Best size 1200 × 630.</div>
+                    </div>
+                    <div class="col-md-6">
+                        @Html.LabelFor(m => m.Setting.DefaultKeywords, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Setting.DefaultKeywords, new { @class = "form-control", placeholder = "mobile recharge, DTH recharge, recharge API, B2B recharge", maxlength = "500" })
+                    </div>
+                    <div class="col-md-4">
+                        @Html.LabelFor(m => m.Setting.GoogleVerification, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Setting.GoogleVerification, new { @class = "form-control font-monospace", placeholder = "content=\"…\" value only", maxlength = "200" })
+                        <div class="form-text">Search Console → Settings → Ownership → HTML tag.</div>
+                    </div>
+                    <div class="col-md-4">
+                        @Html.LabelFor(m => m.Setting.BingVerification, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Setting.BingVerification, new { @class = "form-control font-monospace", maxlength = "200" })
+                    </div>
+                    <div class="col-md-4">
+                        @Html.LabelFor(m => m.Setting.GoogleAnalyticsId, new { @class = "form-label" })
+                        @Html.TextBoxFor(m => m.Setting.GoogleAnalyticsId, new { @class = "form-control font-monospace", placeholder = "G-XXXXXXXXXX", maxlength = "30" })
+                        @Html.ValidationMessageFor(m => m.Setting.GoogleAnalyticsId, "", new { @class = "text-danger small" })
+                    </div>
+                </div>
+
+                <div class="fw-semibold small text-muted mt-4 mb-2">Social profiles (linked to your business in Google results)</div>
+                <div class="row g-3">
+                    <div class="col-md-4">@Html.TextBoxFor(m => m.Setting.FacebookUrl, new { @class = "form-control", placeholder = "https://facebook.com/…" })@Html.ValidationMessageFor(m => m.Setting.FacebookUrl, "", new { @class = "text-danger small" })</div>
+                    <div class="col-md-4">@Html.TextBoxFor(m => m.Setting.InstagramUrl, new { @class = "form-control", placeholder = "https://instagram.com/…" })@Html.ValidationMessageFor(m => m.Setting.InstagramUrl, "", new { @class = "text-danger small" })</div>
+                    <div class="col-md-4">@Html.TextBoxFor(m => m.Setting.LinkedInUrl, new { @class = "form-control", placeholder = "https://linkedin.com/company/…" })@Html.ValidationMessageFor(m => m.Setting.LinkedInUrl, "", new { @class = "text-danger small" })</div>
+                    <div class="col-md-4">@Html.TextBoxFor(m => m.Setting.TwitterUrl, new { @class = "form-control", placeholder = "https://x.com/…" })@Html.ValidationMessageFor(m => m.Setting.TwitterUrl, "", new { @class = "text-danger small" })</div>
+                    <div class="col-md-4">@Html.TextBoxFor(m => m.Setting.YouTubeUrl, new { @class = "form-control", placeholder = "https://youtube.com/@…" })@Html.ValidationMessageFor(m => m.Setting.YouTubeUrl, "", new { @class = "text-danger small" })</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header fw-semibold"><i class="fas fa-file-lines me-1"></i>Pages <span class="text-muted fw-normal small ms-1">— leave a field empty to keep the page's own text</span></div>
+            <div class="card-body">
+                <div class="accordion" id="seoPages">
+                    @for (int i = 0; i < Model.Pages.Count; i++)
+                    {
+                        var info = SeoPageInfo.All.First(x => x.Key == Model.Pages[i].PageKey);
+                        string cid = "seoPage" + i;
+                        <div class="accordion-item">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#@cid">
+                                    <span class="fw-semibold me-2">@info.Name</span>
+                                    <code class="small">@info.Path</code>
+                                    @if (Model.Pages[i].NoIndex) { <span class="badge text-bg-secondary ms-2">noindex</span> }
+                                    @if (!string.IsNullOrEmpty(Model.Pages[i].Title) || !string.IsNullOrEmpty(Model.Pages[i].Description)) { <span class="badge text-bg-info ms-2">custom</span> }
+                                </button>
+                            </h2>
+                            <div id="@cid" class="accordion-collapse collapse" data-bs-parent="#seoPages">
+                                <div class="accordion-body">
+                                    @Html.HiddenFor(m => m.Pages[i].PageKey)
+                                    <div class="row g-3">
+                                        <div class="col-12">
+                                            <label class="form-label">Title <span class="text-muted small seo-count" data-for="Pages_@(i)__Title" data-max="60"></span></label>
+                                            @Html.TextBoxFor(m => m.Pages[i].Title, new { @class = "form-control seo-field", maxlength = "150", placeholder = "e.g. " + info.Name + " | " + SiteInfo.Name })
+                                        </div>
+                                        <div class="col-12">
+                                            <label class="form-label">Description <span class="text-muted small seo-count" data-for="Pages_@(i)__Description" data-max="160"></span></label>
+                                            @Html.TextAreaFor(m => m.Pages[i].Description, 2, 0, new { @class = "form-control seo-field", maxlength = "320" })
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Keywords</label>
+                                            @Html.TextBoxFor(m => m.Pages[i].Keywords, new { @class = "form-control", maxlength = "500" })
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Share image</label>
+                                            @Html.TextBoxFor(m => m.Pages[i].Image, new { @class = "form-control", maxlength = "500", placeholder = "Empty = website share image" })
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Sitemap: change frequency</label>
+                                            <select name="Pages[@i].ChangeFreq" class="form-select">
+                                                <option value="">Default (@info.ChangeFreq)</option>
+                                                @foreach (var cf in SeoPageInfo.ChangeFreqs)
+                                                {
+                                                    <option value="@cf" @(Model.Pages[i].ChangeFreq == cf ? "selected" : "")>@cf</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Sitemap: priority</label>
+                                            @Html.TextBoxFor(m => m.Pages[i].Priority, new { @class = "form-control", type = "number", min = "0", max = "1", step = "0.1", placeholder = info.Priority.ToString("0.0") })
+                                        </div>
+                                        <div class="col-md-6 d-flex align-items-end gap-4">
+                                            <div class="form-check form-switch">
+                                                @Html.CheckBoxFor(m => m.Pages[i].InSitemap, new { @class = "form-check-input" })
+                                                <label class="form-check-label" for="Pages_@(i)__InSitemap">In sitemap</label>
+                                            </div>
+                                            <div class="form-check form-switch">
+                                                @Html.CheckBoxFor(m => m.Pages[i].NoIndex, new { @class = "form-check-input" })
+                                                <label class="form-check-label" for="Pages_@(i)__NoIndex">Hide from search (noindex)</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save SEO settings</button>
+            <a href="@Url.Content("~/")" target="_blank" rel="noopener" class="btn btn-outline-secondary"><i class="fas fa-up-right-from-square me-1"></i>Open website</a>
+        </div>
+    }
+</div>
+
+<script>
+    // Character counters: Google shows about 60 characters of a title and 160 of a description
+    document.querySelectorAll('.seo-count').forEach(function (c) {
+        var input = document.getElementById(c.getAttribute('data-for')), max = +c.getAttribute('data-max');
+        if (!input) return;
+        function show() {
+            var n = input.value.length;
+            c.textContent = n ? '(' + n + ' / ' + max + ')' : '';
+            c.classList.toggle('text-danger', n > max);
+        }
+        input.addEventListener('input', show); show();
+    });
+</script>

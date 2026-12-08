@@ -1,0 +1,89 @@
+@using System.Collections.Generic
+@using System.Linq
+@using VIRENDRA.Infrastructure
+@using Newtonsoft.Json
+@*
+    Search / social tags for the public website (_SiteLayout). Admin overrides come from
+    Setup > SEO Settings (Infrastructure\Seo); the page's own ViewBag.Title / ViewBag.Description
+    are the defaults.
+*@
+@{
+    string action  = (ViewContext.RouteData.Values["action"] ?? "").ToString();
+    var setting    = Seo.Setting;
+    var page       = Seo.Page(action);
+    var req        = Request.RequestContext.HttpContext.Request;
+
+    string baseTitle = Seo.FirstOf(page?.Title, ViewBag.Title as string);
+    string title     = string.IsNullOrEmpty(baseTitle) ? SiteInfo.Name + " | " + SiteInfo.Tagline
+                     : baseTitle.IndexOf(SiteInfo.Name, StringComparison.OrdinalIgnoreCase) >= 0 ? baseTitle
+                     : baseTitle + " | " + SiteInfo.Name;
+    string description = Seo.FirstOf(page?.Description, ViewBag.Description as string, SiteInfo.Name + " — " + SiteInfo.Tagline + ".");
+    string keywords    = Seo.FirstOf(page?.Keywords, setting.DefaultKeywords);
+    string canonical   = Seo.Canonical(req, action);
+    string image       = Seo.ShareImage(req, page);
+    string siteUrl     = Seo.BaseUrl(req);
+    bool   noIndex     = !setting.AllowIndexing || (page?.NoIndex ?? false) || ViewBag.NoIndex == true;
+    string gaId        = Seo.AnalyticsIdOrNull();
+
+    // Structured data: who runs the site (Organization) and, on the home page, the site itself
+    var org = new Dictionary<string, object>
+    {
+        ["@context"] = "https://schema.org",
+        ["@type"]    = "Organization",
+        ["name"]     = SiteInfo.Name,
+        ["legalName"] = SiteInfo.LegalName,
+        ["url"]      = siteUrl + "/",
+        ["logo"]     = Seo.Absolute(req, "~/Content/logo/png/skylerpe-logo.png")
+    };
+    if (!string.IsNullOrEmpty(SiteInfo.Phone) || !string.IsNullOrEmpty(SiteInfo.Email))
+    {
+        var cp = new Dictionary<string, object> { ["@type"] = "ContactPoint", ["contactType"] = "customer support", ["areaServed"] = "IN" };
+        if (!string.IsNullOrEmpty(SiteInfo.Phone)) { cp["telephone"] = SiteInfo.Phone; }
+        if (!string.IsNullOrEmpty(SiteInfo.Email)) { cp["email"] = SiteInfo.Email; }
+        org["contactPoint"] = cp;
+    }
+    if (!string.IsNullOrEmpty(SiteInfo.Address)) { org["address"] = new Dictionary<string, object> { ["@type"] = "PostalAddress", ["streetAddress"] = SiteInfo.Address, ["addressCountry"] = "IN" }; }
+    var social = Seo.SocialLinks().ToList();
+    if (social.Any()) { org["sameAs"] = social; }
+
+    var json = new JsonSerializerSettings { StringEscapeHandling = StringEscapeHandling.EscapeHtml };
+}
+<title>@title</title>
+<meta name="description" content="@description" />
+@if (!string.IsNullOrEmpty(keywords))
+{
+    <meta name="keywords" content="@keywords" />
+}
+<meta name="robots" content="@(noIndex ? "noindex, nofollow" : "index, follow, max-image-preview:large")" />
+<link rel="canonical" href="@canonical" />
+@if (!string.IsNullOrWhiteSpace(setting.GoogleVerification))
+{
+    <meta name="google-site-verification" content="@setting.GoogleVerification.Trim()" />
+}
+@if (!string.IsNullOrWhiteSpace(setting.BingVerification))
+{
+    <meta name="msvalidate.01" content="@setting.BingVerification.Trim()" />
+}
+
+<meta property="og:site_name" content="@SiteInfo.Name" />
+<meta property="og:locale" content="en_IN" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="@title" />
+<meta property="og:description" content="@description" />
+<meta property="og:url" content="@canonical" />
+<meta property="og:image" content="@image" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="@title" />
+<meta name="twitter:description" content="@description" />
+<meta name="twitter:image" content="@image" />
+
+<script type="application/ld+json">@Html.Raw(JsonConvert.SerializeObject(org, json))</script>
+@if (string.Equals(action, "Index", StringComparison.OrdinalIgnoreCase))
+{
+    <script type="application/ld+json">@Html.Raw(JsonConvert.SerializeObject(new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@type"] = "WebSite", ["name"] = SiteInfo.Name, ["url"] = siteUrl + "/" }, json))</script>
+}
+@if (gaId != null && !noIndex)
+{
+    <script async src="https://www.googletagmanager.com/gtag/js?id=@gaId"></script>
+    <script>window.dataLayer = window.dataLayer || []; function gtag() { dataLayer.push(arguments); } gtag('js', new Date()); gtag('config', '@gaId');</script>
+}

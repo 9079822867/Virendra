@@ -172,6 +172,7 @@
                     item("Operators", "fa-tower-cell", "Index", "Operator", on("Operator", null)),
                     item("Vendors", "fa-plug", "Index", "Vendor", on("Vendor", null)),
                     item("Notifications", "fa-bullhorn", "Index", "Notification", on("Notification", "Index") || on("Notification", "Create") || on("Notification", "Edit")),
+                    item("SEO Settings", "fa-magnifying-glass-chart", "Index", "Seo", on("Seo", null)),
                     item("Exception Log", "fa-bug", "Index", "ExceptionLog", on("ExceptionLog", null))
                 }
             });
@@ -206,6 +207,7 @@
 <head>
     <meta charset="utf-8">
     <title>@(ViewBag.Title != null ? ViewBag.Title + " · " : "")@VIRENDRA.Infrastructure.SiteInfo.Name</title>
+    <meta name="robots" content="noindex, nofollow">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @Html.Partial("_ThemeInit")
     @Html.Partial("_BrandHead")

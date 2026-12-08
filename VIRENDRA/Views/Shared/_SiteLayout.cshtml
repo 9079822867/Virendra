@@ -3,19 +3,14 @@
     string action = (ViewContext.RouteData.Values["action"] ?? "").ToString();
     Func<string, string> navCls = a => string.Equals(action, a, StringComparison.OrdinalIgnoreCase) ? "nav-link active" : "nav-link";
     bool signedIn = Session["UserId"] != null;
-    string pageTitle = string.IsNullOrEmpty(ViewBag.Title as string) ? SiteInfo.Name : ViewBag.Title + " | " + SiteInfo.Name;
-    string description = ViewBag.Description as string ?? (SiteInfo.Name + " — " + SiteInfo.Tagline + ".");
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@pageTitle</title>
-    <meta name="description" content="@description" />
-    <meta property="og:title" content="@pageTitle" />
-    <meta property="og:description" content="@description" />
-    <meta property="og:type" content="website" />
+    @* Title, description, canonical, social and structured data: Setup > SEO Settings *@
+    @Html.Partial("_SeoHead")
     @Html.Partial("_BrandHead")
     <link href="~/Content/css/bootstrap.min.css" rel="stylesheet" />
     <link href="~/Content/css/bootstrap-icons.css" rel="stylesheet" />
