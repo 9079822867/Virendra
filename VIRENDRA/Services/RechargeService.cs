@@ -685,7 +685,7 @@ namespace VIRENDRA.Services
         private static string MakeHttpCall(string url, string method, string postData, string contentType)
         {
             var request = (HttpWebRequest)WebRequest.Create(url);
-            request.Timeout   = 30000;
+            //request.Timeout   = 30000;
             request.UserAgent = "VRecharge/1.0";
 
             if (string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase)
