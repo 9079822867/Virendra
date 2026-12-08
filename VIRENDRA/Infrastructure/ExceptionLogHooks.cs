@@ -12,6 +12,11 @@ namespace VIRENDRA.Infrastructure
             if (filterContext?.Exception == null) return;
             var rd = filterContext.RouteData?.Values;
             string where = rd == null ? null : rd["controller"] + "/" + rd["action"];
+
+            // AuthController.OnException handles a stale / double-posted sign-in form itself (runs after us)
+            if (filterContext.Exception is HttpAntiForgeryException &&
+                string.Equals(rd?["controller"] as string, "Auth", StringComparison.OrdinalIgnoreCase))
+                return;
             ErrorLogger.Log(filterContext.Exception, ErrorLogger.Web, where);
         }
     }

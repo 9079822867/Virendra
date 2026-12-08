@@ -122,10 +122,14 @@ namespace VIRENDRA.Controllers
         {
             if (filterContext.Exception is HttpAntiForgeryException)
             {
+                // Usually a double-clicked Sign in: the first post signed in, the second carries the old token.
+                // Keep going to the page the user was signing in for.
+                string back = Request.Unvalidated.Form["ReturnUrl"];
+                bool safe   = LastPageAttribute.IsSafe(back, Url);
                 filterContext.ExceptionHandled = true;
                 filterContext.Result = Session != null && Session["UserId"] != null
-                    ? RedirectToAction("Dashboard", "Home")
-                    : RedirectToAction("Login");
+                    ? (safe ? (ActionResult)Redirect(back) : RedirectToAction("Dashboard", "Home"))
+                    : RedirectToAction("Login", new { returnUrl = safe ? back : null });
                 return;
             }
             base.OnException(filterContext);
