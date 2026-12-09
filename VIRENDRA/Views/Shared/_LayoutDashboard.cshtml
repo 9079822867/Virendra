@@ -49,6 +49,7 @@
     string initials = string.IsNullOrEmpty(uname) ? "U" : uname.Substring(0, 1).ToUpperInvariant();
 
     // Menu layout: the user's own choice (cookie) wins, else Web.config <add key="MenuLayout" value="side|top" />
+    // top = navy tab bar + pill sub-menu, side = left sidebar
     string layoutPref = Request.Cookies["menu_layout"]?.Value;
     if (layoutPref != "side" && layoutPref != "top")
     {
@@ -121,9 +122,8 @@
             });
         }
 
-        // 3. Reports — split into sub-headings so the list stays readable
+        // 3. Reports, then (admin) Daybook and Logs as their own menus
         var reports = new NavGroup { Title = "Reports", Icon = "fa-chart-line" };
-        if (isAdminRole) { reports.Items.Add(header("Transactions")); }
         reports.Items.Add(item("Recharge History", "fa-clock-rotate-left", "RechargeHistory", "Transaction", on("Transaction", "RechargeHistory")));
         if (isAdminRole)
         {
@@ -136,26 +136,38 @@
         {
             reports.Items.Add(item("GST Invoices", "fa-file-invoice", "Index", "Invoice", on("Invoice", "Index")));
         }
+        menu.Add(reports);
+
         if (isAdminRole)
         {
-            reports.Items.Add(header("Daybook"));
-            reports.Items.Add(item("Balance Sheet", "fa-scale-balanced", "Index", "BalanceSheet", on("BalanceSheet", null)));
-            reports.Items.Add(item("Commission Report", "fa-percent", "CommissionReport", "Reports", on("Reports", "CommissionReport")));
-            reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")));
-            reports.Items.Add(item("User Operator Package", "fa-user-tag", "UserPackageReport", "Reports", on("Reports", "UserPackageReport")));
-            reports.Items.Add(item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")));
-            reports.Items.Add(item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")));
-            reports.Items.Add(item("User + Operator", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")));
-            reports.Items.Add(item("Vendor + User + Operator", "fa-book-atlas", "VendorUserOperatorDaybook", "Reports", on("Reports", "VendorUserOperatorDaybook")));
-
-            reports.Items.Add(header("Logs"));
-            reports.Items.Add(item("Request/Response Log", "fa-right-left", "RequestResponseReport", "Transaction", on("Transaction", "RequestResponseReport")));
-            reports.Items.Add(item("Callback Report", "fa-reply-all", "CallbackReport", "Transaction", on("Transaction", "CallbackReport")));
-            reports.Items.Add(item("Manual Recharge Report", "fa-hand-pointer", "ManualStatusReport", "Transaction", on("Transaction", "ManualStatusReport")));
-            reports.Items.Add(item("Activity Report", "fa-chart-pie", "Report", "ActivityLog", on("ActivityLog", "Report")));
-            reports.Items.Add(item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", "Index")));
+            menu.Add(new NavGroup
+            {
+                Title = "Daybook", Icon = "fa-book",
+                Items =
+                {
+                    item("Balance Sheet", "fa-scale-balanced", "Index", "BalanceSheet", on("BalanceSheet", null)),
+                    item("Commission Report", "fa-percent", "CommissionReport", "Reports", on("Reports", "CommissionReport")),
+                    item("Operator Summary", "fa-chart-column", "OperatorwiseReport", "Reports", on("Reports", "OperatorwiseReport")),
+                    item("User Operator Package", "fa-user-tag", "UserPackageReport", "Reports", on("Reports", "UserPackageReport")),
+                    item("User Daybook", "fa-book", "UserDaybook", "Reports", on("Reports", "UserDaybook")),
+                    item("Vendor Daybook", "fa-book-open", "VendorDaybook", "Reports", on("Reports", "VendorDaybook")),
+                    item("User + Operator", "fa-book-bookmark", "UserOperatorDaybook", "Reports", on("Reports", "UserOperatorDaybook")),
+                    item("Vendor + User + Operator", "fa-book-atlas", "VendorUserOperatorDaybook", "Reports", on("Reports", "VendorUserOperatorDaybook"))
+                }
+            });
+            menu.Add(new NavGroup
+            {
+                Title = "Logs", Icon = "fa-clipboard-list",
+                Items =
+                {
+                    item("Request/Response Log", "fa-right-left", "RequestResponseReport", "Transaction", on("Transaction", "RequestResponseReport")),
+                    item("Callback Report", "fa-reply-all", "CallbackReport", "Transaction", on("Transaction", "CallbackReport")),
+                    item("Manual Recharge Report", "fa-hand-pointer", "ManualStatusReport", "Transaction", on("Transaction", "ManualStatusReport")),
+                    item("Activity Report", "fa-chart-pie", "Report", "ActivityLog", on("ActivityLog", "Report")),
+                    item("Activity Log", "fa-clipboard-list", "Index", "ActivityLog", on("ActivityLog", "Index"))
+                }
+            });
         }
-        menu.Add(reports);
 
         // 4. Invoices + Setup + Routing (admin)
         if (isAdminRole)
@@ -253,10 +265,10 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 
-    <link href="~/Content/css/app-theme.css?v=12" rel="stylesheet">
+    <link href="~/Content/css/app-theme.css?v=16" rel="stylesheet">
 </head>
 <body>
-<div class="app @(topMenu ? "menu-top" : "menu-side")" id="app">
+<div class="app @(topMenu ? "menu-sky" : "menu-side")" id="app">
 
     <!-- ═══════════ Sidebar (side mode; the mobile drawer in both modes) ═══════════ -->
     <aside class="app-side" aria-label="Main menu">
@@ -323,41 +335,11 @@
                 <img src="~/Content/logo/svg/skylerpe-logo-white.svg?v=2" alt="@VIRENDRA.Infrastructure.SiteInfo.Name" class="app-top-logo logo-on-dark">
             </a>
 
-            <h1 class="app-top-title">@(ViewBag.Title ?? "Dashboard")</h1>
-
-            <!-- Top-bar menu (top mode, desktop) -->
-            <nav class="app-topnav" aria-label="Main menu">
-                @foreach (var g in menu)
-                {
-                    if (g.Title == null)
-                    {
-                        foreach (var it in g.Items)
-                        {
-                            <a class="app-toplink @(it.Active ? "active" : "")" href="@it.Url"><i class="fas @it.Icon"></i>@it.Text</a>
-                        }
-                    }
-                    else
-                    {
-                        <div class="dropdown">
-                            <a href="#" class="app-toplink dropdown-toggle @(g.Active ? "active" : "")" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="fas @g.Icon"></i>@g.Title
-                            </a>
-                            <ul class="dropdown-menu">
-                                @foreach (var it in g.Items)
-                                {
-                                    if (it.IsHeader)
-                                    {
-                                        if (it != g.Items[0]) { <li><hr class="dropdown-divider" /></li> }
-                                        <li><h6 class="dropdown-header">@it.Text</h6></li>
-                                        continue;
-                                    }
-                                    <li><a class="dropdown-item @(it.Active ? "active" : "")" href="@it.Url"><i class="fas @it.Icon"></i>@it.Text</a></li>
-                                }
-                            </ul>
-                        </div>
-                    }
-                }
-            </nav>
+            @if (!topMenu)
+            {
+                <h1 class="app-top-title">@(ViewBag.Title ?? "Dashboard")</h1>
+            }
+            <div class="sky-top-gap"></div>
 
             @if (Session["UserId"] != null)
             {
@@ -420,7 +402,45 @@
                     <li><a class="dropdown-item text-danger" href="@Url.Action("Logout","Auth")"><i class="fas fa-arrow-right-from-bracket text-danger"></i>Sign out</a></li>
                 </ul>
             </div>
+            <a class="btn btn-sm sky-logout" href="@Url.Action("Logout","Auth")">Logout</a>
         </header>
+
+        @if (topMenu)
+        {
+        <!-- Main menu bar: one tab per group; the open group's screens show as pills underneath -->
+        <nav class="sky-nav" aria-label="Main menu">
+            @foreach (var g in menu)
+            {
+                if (g.Title == null)
+                {
+                    foreach (var it in g.Items)
+                    {
+                        <a class="@(it.Active ? "on" : "")" href="@it.Url"><i class="fas @it.Icon"></i><span>@it.Text</span></a>
+                    }
+                }
+                else
+                {
+                    var first = g.Items.FirstOrDefault(i => !i.IsHeader);
+                    <a class="@(g.Active ? "on" : "")" href="@(first != null ? first.Url : "#")"><i class="fas @g.Icon"></i><span>@g.Title</span></a>
+                }
+            }
+        </nav>
+        var openGroup = menu.FirstOrDefault(g => g.Title != null && g.Active);
+        if (openGroup != null)
+        {
+            <div class="sky-sub">
+                @foreach (var it in openGroup.Items)
+                {
+                    if (it.IsHeader)
+                    {
+                        <span class="sky-sub-label">@it.Text</span>
+                        continue;
+                    }
+                    <a class="@(it.Active ? "on" : "")" href="@it.Url">@it.Text</a>
+                }
+            </div>
+        }
+        }
 
         @if (Session["UserId"] != null)
         {

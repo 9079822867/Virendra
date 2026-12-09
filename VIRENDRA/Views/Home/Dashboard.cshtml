@@ -20,18 +20,31 @@
 
 <style>
     .dash-hero { display:grid; grid-template-columns: 1.4fr 1fr; gap:16px; margin-bottom:16px; }
-    .dash-balance { background:var(--side-bg); color:#e2e8f0; border-radius:var(--radius); padding:22px 24px; position:relative; overflow:hidden; }
-    .dash-balance::after { content:""; position:absolute; right:-40px; bottom:-40px; width:180px; height:180px; border-radius:50%; border:28px solid rgba(94,234,212,.08); }
-    .dash-balance .lbl { font-size:.74rem; text-transform:uppercase; letter-spacing:.08em; color:#94a3b8; }
-    .dash-balance .amt { font-size:2.2rem; font-weight:800; color:#fff; letter-spacing:-.03em; margin:4px 0 10px; }
-    .dash-balance .row-mini { display:flex; gap:28px; font-size:.8rem; color:#94a3b8; }
-    .dash-balance .row-mini b { display:block; color:#e2e8f0; font-size:.95rem; }
-    .dash-delta { font-size:.78rem; font-weight:700; padding:2px 8px; border-radius:999px; }
-    .dash-delta.up { background:rgba(34,197,94,.15); color:#4ade80; }
-    .dash-delta.down { background:rgba(248,113,113,.15); color:#f87171; }
-    .dash-rate { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:20px 22px; display:flex; flex-direction:column; justify-content:space-between; }
-    .rate-bar { height:10px; border-radius:999px; background:var(--bad-soft); overflow:hidden; display:flex; }
-    .rate-bar span { background:var(--ok); }
+    .dash-balance { background:var(--sky-wal); color:#fff; border-radius:var(--radius); padding:20px 22px; position:relative; overflow:hidden; }
+    .dash-balance::after { content:""; position:absolute; right:-40px; bottom:-40px; width:180px; height:180px; border-radius:50%; border:28px solid rgba(255,255,255,.07); }
+    .dash-balance .lbl { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:rgba(255,255,255,.85); font-weight:600; }
+    .dash-balance .amt { font-size:2.75rem; font-weight:800; color:#fff; letter-spacing:-.03em; margin:4px 0 12px; }
+    .dash-balance .row-mini { display:flex; gap:26px; flex-wrap:wrap; font-size:.8rem; color:rgba(255,255,255,.85); }
+    .dash-balance .row-mini b { display:block; color:#fff; font-size:.95rem; }
+    .dash-delta { font-size:.75rem; font-weight:700; padding:5px 12px; border-radius:20px; color:#fff; }
+    .dash-delta.up { background:#18a967; }
+    .dash-delta.down { background:#e5484d; }
+    .dash-rate { background:var(--surface); border-radius:var(--radius); box-shadow:var(--sky-shadow); padding:20px 22px; display:flex; flex-direction:column; justify-content:space-between; }
+    .dash-rate .stat-value { font-size:2.6rem; }
+    .rate-bar { height:12px; border-radius:8px; background:#e3ebf2; overflow:hidden; display:flex; }
+    [data-theme="dark"] .rate-bar { background:var(--soft); }
+    .rate-bar span { background:linear-gradient(90deg,#17c3a0,#2ecc71); }
+    .dash-tile { border-radius:var(--radius); padding:16px; height:100%; }
+    .dash-tile h6 { margin:0 0 8px; font-weight:700; font-size:.82rem; display:flex; gap:8px; align-items:center; text-transform:uppercase; }
+    .dash-tile .v { font-size:1.6rem; font-weight:800; color:var(--ink); }
+    .dash-tile small { color:var(--muted); }
+    .dash-tile.s1 { background:#dcf8ee; } .dash-tile.s2 { background:#fde5e5; } .dash-tile.s3 { background:#fff0d9; } .dash-tile.s4 { background:#ebe5fb; }
+    [data-theme="dark"] .dash-tile { background:var(--surface); border:1px solid var(--line); }
+    .quick.sc { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+    .quick.sc a { flex-direction:column; justify-content:center; text-align:center; gap:6px; background:var(--soft); border:0; border-radius:12px; padding:14px 8px; }
+    .quick.sc a i { font-size:1.25rem; }
+    .quick.sc a:hover { background:#dff3f0; }
+    [data-theme="dark"] .quick.sc a:hover { background:var(--accent-soft); }
     .rate-legend { display:flex; gap:16px; font-size:.76rem; color:var(--muted); }
     .rate-legend i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:5px; }
     .quick a { display:flex; align-items:center; gap:10px; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); color:var(--ink); text-decoration:none; font-weight:600; font-size:.84rem; }
@@ -99,31 +112,31 @@
 
 <div class="row g-3 mb-3">
     <div class="col-xl-3 col-sm-6">
-        <div class="stat">
-            <div class="d-flex justify-content-between"><span class="stat-label">Successful</span><span class="stat-ic ok"><i class="fas fa-check"></i></span></div>
-            <div class="stat-value">&#8377;@stats.SuccessAmount.ToString("N2")</div>
-            <div class="stat-note">@stats.SuccessCount recharge(s)</div>
+        <div class="dash-tile s1">
+            <h6><i class="fas fa-circle-check text-success"></i>Successful</h6>
+            <div class="v">&#8377;@stats.SuccessAmount.ToString("N2")</div>
+            <small>@stats.SuccessCount recharge(s)</small>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
-        <div class="stat">
-            <div class="d-flex justify-content-between"><span class="stat-label">Failed</span><span class="stat-ic bad"><i class="fas fa-xmark"></i></span></div>
-            <div class="stat-value">&#8377;@stats.FailedAmount.ToString("N2")</div>
-            <div class="stat-note">@stats.FailedCount recharge(s), refunded to wallet</div>
+        <div class="dash-tile s2">
+            <h6><i class="fas fa-circle-xmark text-danger"></i>Failed</h6>
+            <div class="v">&#8377;@stats.FailedAmount.ToString("N2")</div>
+            <small>@stats.FailedCount recharge(s), refunded to wallet</small>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
-        <div class="stat">
-            <div class="d-flex justify-content-between"><span class="stat-label">Refunds</span><span class="stat-ic warn"><i class="fas fa-rotate-left"></i></span></div>
-            <div class="stat-value">&#8377;@stats.RefundAmount.ToString("N2")</div>
-            <div class="stat-note">Credited back today</div>
+        <div class="dash-tile s3">
+            <h6><i class="fas fa-rotate-left text-warning"></i>Refunds</h6>
+            <div class="v">&#8377;@stats.RefundAmount.ToString("N2")</div>
+            <small>Credited back today</small>
         </div>
     </div>
     <div class="col-xl-3 col-sm-6">
-        <div class="stat">
-            <div class="d-flex justify-content-between"><span class="stat-label">Commission</span><span class="stat-ic"><i class="fas fa-percent"></i></span></div>
-            <div class="stat-value">&#8377;@stats.TodayEarning.ToString("N2")</div>
-            <div class="stat-note">@(isAdmin ? "Paid to users on today's recharges" : "On today's successful recharges")</div>
+        <div class="dash-tile s4">
+            <h6><i class="fas fa-percent" style="color:#6d4fd1"></i>Commission</h6>
+            <div class="v">&#8377;@stats.TodayEarning.ToString("N2")</div>
+            <small>@(isAdmin ? "Paid to users on today's recharges" : "On today's successful recharges")</small>
         </div>
     </div>
 </div>
@@ -199,7 +212,7 @@
     <div class="col-xl-3">
         <div class="card">
             <div class="card-header">Shortcuts</div>
-            <div class="card-body quick d-grid gap-2">
+            <div class="card-body quick sc">
                 @if (isRetailer)
                 {
                     <a href="@Url.Action("Index","Recharge")"><i class="fas fa-bolt"></i>New recharge</a>
