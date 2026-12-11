@@ -22,12 +22,14 @@ namespace VIRENDRA.Infrastructure
         public byte[] ExtraRoles { get; }
         /// <summary>false = a read-only screen, so the page shows no Add/Edit/Delete tick.</summary>
         public bool HasEdit { get; }
+        /// <summary>Always available to the roles that have it (dashboard, profile, KYC ...): listed on the page so every screen shows, but it cannot be switched off.</summary>
+        public bool AlwaysOn { get; }
 
         public PermissionModule(string key, string group, string name, string[] routes,
-            byte[] defaultRoles, byte[] extraRoles = null, bool hasEdit = true)
+            byte[] defaultRoles, byte[] extraRoles = null, bool hasEdit = true, bool alwaysOn = false)
         {
             Key = key; Group = group; Name = name; Routes = routes;
-            DefaultRoles = defaultRoles; ExtraRoles = extraRoles ?? new byte[0]; HasEdit = hasEdit;
+            DefaultRoles = defaultRoles; ExtraRoles = extraRoles ?? new byte[0]; HasEdit = hasEdit; AlwaysOn = alwaysOn;
         }
 
         public bool Manages(byte roleId) => DefaultRoles.Contains(roleId) || ExtraRoles.Contains(roleId);
@@ -73,7 +75,18 @@ namespace VIRENDRA.Infrastructure
 
         public static readonly IReadOnlyList<PermissionModule> Modules = new List<PermissionModule>
         {
-            // Main
+            // Main — every role's own pages (client change #21: every screen is listed)
+            new PermissionModule("dashboard", "Main", "Dashboard",
+                new[] { "Home/*" }, Everyone, hasEdit: false, alwaysOn: true),
+            new PermissionModule("my_profile", "Main", "My Profile / Change Password / Menu Layout",
+                new[] { "Setting/UserProfile", "Setting/ChangePassword", "Setting/MenuLayout" }, Everyone, hasEdit: false, alwaysOn: true),
+            new PermissionModule("kyc", "Main", "My KYC",
+                new[] { "Kyc/*" }, new[] { S, U, R }, hasEdit: false, alwaysOn: true),
+            new PermissionModule("my_notifications", "Main", "My Notifications / Banners / Marquee",
+                new[] { "Notification/Mine", "Notification/MarkRead", "Notification/Bell", "Notification/Banners", "Notification/Marquee" },
+                Everyone, hasEdit: false, alwaysOn: true),
+            new PermissionModule("support_page", "Main", "Support page (contact details; Admin edits them)",
+                new[] { "Setting/Support" }, Everyone, hasEdit: false),
             new PermissionModule("recharge", "Main", "New Recharge",
                 new[] { "Recharge/*" }, new[] { R }, new[] { U }),
 
@@ -185,6 +198,10 @@ namespace VIRENDRA.Infrastructure
                 new[] { "ApiSettings/*" }, new[] { U }),
             new PermissionModule("api_docs", "Developer", "API Docs",
                 new[] { "ApiDocument/*" }, new[] { U }),
+
+            // Access
+            new PermissionModule("role_permission", "Access", "Role & Permission (Super Admin only)",
+                new[] { "RolePermission/*" }, new byte[0], hasEdit: false, alwaysOn: true),
         };
 
         private static readonly Dictionary<string, PermissionModule> ByRoute = BuildRouteIndex();
@@ -222,7 +239,7 @@ namespace VIRENDRA.Infrastructure
         {
             if (roleId == RoleConstants.SuperAdmin) return null;
             var m = Find(controller, action);
-            if (m == null || !m.Manages(roleId)) return null;
+            if (m == null || !m.Manages(roleId) || m.AlwaysOn) return null;
 
             var p = Get(roleId, m.Key);
             if (p == null) return null;

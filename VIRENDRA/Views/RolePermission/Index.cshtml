@@ -61,7 +61,7 @@
 
             <div class="card">
                 <div class="card-header d-flex flex-wrap gap-2 justify-content-between align-items-center">
-                    <span class="fw-semibold">@roleName &mdash; @Model.Rows.Count screens</span>
+                    <span class="fw-semibold">@roleName &mdash; @(Model.Rows.Count(r => r.Grantable)) of @(Model.Rows.Count) screens can be changed</span>
                     <span class="d-flex gap-2">
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-rp-all="1">Tick all</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" data-rp-all="0">Untick all</button>
@@ -83,21 +83,40 @@
                                 foreach (var row in g)
                                 {
                                     string k = row.Module.Key;
-                                    <tr>
+                                    <tr class="@(row.Grantable ? "" : "rp-locked")">
                                         <td>
                                             @row.Module.Name
                                             @if (row.IsExtra && !row.IsDefault)
                                             {
                                                 <span class="badge bg-info-subtle text-info ms-1" title="Not given to this role by default">extra</span>
                                             }
+                                            @if (row.Module.AlwaysOn && row.Module.Manages(Model.RoleId))
+                                            {
+                                                <span class="badge bg-success-subtle text-success ms-1" title="Every @roleName needs this page, so it can't be switched off">always on</span>
+                                            }
+                                            else if (!row.Grantable)
+                                            {
+                                                <span class="badge bg-secondary-subtle text-secondary ms-1" title="This screen is not for the @roleName role and can't be given to it">not for @roleName</span>
+                                            }
                                         </td>
                                         <td class="text-center">
-                                            <input type="checkbox" class="form-check-input rp-view" name="view" value="@k" id="v_@k" @(row.CanView ? "checked" : "") />
+                                            @if (row.Grantable)
+                                            {
+                                                <input type="checkbox" class="form-check-input rp-view" name="view" value="@k" id="v_@k" @(row.CanView ? "checked" : "") />
+                                            }
+                                            else
+                                            {
+                                                <input type="checkbox" class="form-check-input" disabled @(row.CanView ? "checked" : "") />
+                                            }
                                         </td>
                                         <td class="text-center">
-                                            @if (row.Module.HasEdit)
+                                            @if (row.Module.HasEdit && row.Grantable)
                                             {
                                                 <input type="checkbox" class="form-check-input rp-edit" name="edit" value="@k" data-view="v_@k" @(row.CanEdit ? "checked" : "") />
+                                            }
+                                            else if (row.Module.HasEdit)
+                                            {
+                                                <input type="checkbox" class="form-check-input" disabled @(row.CanEdit ? "checked" : "") />
                                             }
                                             else
                                             {
@@ -130,6 +149,8 @@
 <style>
     .rp-page .rp-group td { background: rgba(85,110,230,.08); font-weight: 700; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
     .rp-page .form-check-input { width: 1.2em; height: 1.2em; cursor: pointer; }
+    .rp-page tr.rp-locked td { color: var(--muted); }
+    .rp-page tr.rp-locked .form-check-input { cursor: not-allowed; opacity: .5; }
 </style>
 
 <script>

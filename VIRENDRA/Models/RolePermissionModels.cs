@@ -12,6 +12,8 @@ namespace VIRENDRA.Models
         public bool IsDefault { get; set; }
         /// <summary>Not given by default, but may be given (staff extra access).</summary>
         public bool IsExtra   { get; set; }
+        /// <summary>false = shown for completeness only: always on, or never given to this role (admin-only / user-only screen).</summary>
+        public bool Grantable { get; set; } = true;
     }
 
     public class RolePermissionViewModel

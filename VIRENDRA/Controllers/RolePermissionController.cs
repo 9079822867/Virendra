@@ -31,7 +31,7 @@ namespace VIRENDRA.Controllers
                 RoleId   = role,
                 AnySaved = anySaved,
                 Rows = Permissions.Modules
-                    .Where(m => m.Manages(role))
+                    // Every screen is listed; ones the role can't be given, or that are always on, show greyed out
                     .Select(m =>
                     {
                         saved.TryGetValue(role + ":" + m.Key, out var p);
@@ -42,7 +42,8 @@ namespace VIRENDRA.Controllers
                             CanView   = p?.CanView ?? def,
                             CanEdit   = m.HasEdit && (p == null ? def : p.CanView && p.CanEdit),
                             IsDefault = def,
-                            IsExtra   = m.ExtraRoles.Contains(role)
+                            IsExtra   = m.ExtraRoles.Contains(role),
+                            Grantable = m.Manages(role) && !m.AlwaysOn
                         };
                     }).ToList()
             };
@@ -62,7 +63,7 @@ namespace VIRENDRA.Controllers
             var editSet = new HashSet<string>(edit ?? new string[0], StringComparer.OrdinalIgnoreCase);
 
             var rows = Permissions.Modules
-                .Where(m => m.Manages(roleId))
+                .Where(m => m.Manages(roleId) && !m.AlwaysOn)
                 .Select(m => new RolePermissionRow
                 {
                     RoleId    = roleId,
