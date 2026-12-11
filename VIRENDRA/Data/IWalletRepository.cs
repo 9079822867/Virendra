@@ -20,8 +20,8 @@ namespace VIRENDRA.Data
         WalletRequest GetWalletRequestById(int id);
         void UpdateWalletRequest(WalletRequest req);
         void DeleteWalletRequest(int id);
-        void UpdateRequestStatus(int id, int statusId, int updatedById);
-        (bool Success, string Error) ApproveRequest(int id, int approvedById);
-        (bool Success, string Error) ClearCredit(int id, int approvedById);
+        void UpdateRequestStatus(int id, int statusId, int updatedById, string comment = null);
+        (bool Success, string Error) ApproveRequest(int id, int approvedById, string remark = null);
+        (bool Success, string Error) ClearCredit(int id, int approvedById, string remark = null);
     }
 }

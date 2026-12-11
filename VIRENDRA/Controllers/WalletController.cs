@@ -272,15 +272,23 @@ namespace VIRENDRA.Controllers
         private const int StatusApproved = 6;
         private const int StatusRejected = 7;
 
+        /// <summary>Admin's remark on approve / reject / credit clear (optional, max 200 chars); the user sees it in My Requests.</summary>
+        private static string CleanRemark(string remark)
+        {
+            if (string.IsNullOrWhiteSpace(remark)) return null;
+            remark = remark.Trim();
+            return remark.Length > 200 ? remark.Substring(0, 200) : remark;
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult Approve(int id)
+        public JsonResult Approve(int id, string remark)
         {
             try
             {
                 int userId = (int)(Session["UserId"] ?? 0);
                 // Credits the wallet through sp_AddUserWallet; only then is the request Approved
-                var (ok, error) = _walletRepo.ApproveRequest(id, userId);
+                var (ok, error) = _walletRepo.ApproveRequest(id, userId, CleanRemark(remark));
                 return Json(ok
                     ? new { success = true,  message = "Request approved and wallet credited." }
                     : new { success = false, message = error });
@@ -296,12 +304,12 @@ namespace VIRENDRA.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public JsonResult ClearCredit(int id)
+        public JsonResult ClearCredit(int id, string remark)
         {
             try
             {
                 int userId = (int)(Session["UserId"] ?? 0);
-                var (ok, error) = _walletRepo.ClearCredit(id, userId);
+                var (ok, error) = _walletRepo.ClearCredit(id, userId, CleanRemark(remark));
                 return Json(ok
                     ? new { success = true,  message = "Request approved as credit clear: the user's outstanding was reduced (wallet balance unchanged)." }
                     : new { success = false, message = error });
@@ -315,7 +323,7 @@ namespace VIRENDRA.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult Reject(int id)
+        public JsonResult Reject(int id, string remark)
         {
             try
             {
@@ -326,7 +334,7 @@ namespace VIRENDRA.Controllers
                     return Json(new { success = false, message = "Approved requests can't be rejected." });
 
                 int userId = (int)(Session["UserId"] ?? 0);
-                _walletRepo.UpdateRequestStatus(id, StatusRejected, userId);
+                _walletRepo.UpdateRequestStatus(id, StatusRejected, userId, CleanRemark(remark));
                 return Json(new { success = true, message = "Request rejected." });
             }
             catch (Exception ex)

@@ -252,7 +252,7 @@ namespace VIRENDRA.Data
         /// the user's TxnLedger (+ package flat commission) and sets the request to 6 = Approved.
         /// SP error codes: 2 duplicate cheque/ref, 3 not on hold (already approved), 4 already in ledger.
         /// </summary>
-        public (bool Success, string Error) ApproveRequest(int id, int approvedById)
+        public (bool Success, string Error) ApproveRequest(int id, int approvedById, string remark = null)
         {
             var req = GetWalletRequestById(id);
             if (req == null) return (false, "Request not found.");
@@ -265,7 +265,7 @@ namespace VIRENDRA.Data
             p.Add("@IsCredit",      "No");
             p.Add("@UserId",        req.UserId);
             p.Add("@Amount",        req.Amount);
-            p.Add("@Remark",        req.Comment ?? "Approved");
+            p.Add("@Remark",        remark ?? req.Comment ?? "Approved");
             p.Add("@AddedById",     approvedById);
             p.Add("@WRID",          id.ToString());
             p.Add("@IsCreditClear", "0");
@@ -283,7 +283,12 @@ namespace VIRENDRA.Data
             string error = p.Get<string>("@error") ?? "0";
             switch (error)
             {
-                case "0": return (true, null);
+                case "0":
+                    // Admin's remark on approve: shown to the user in My Requests
+                    if (!string.IsNullOrWhiteSpace(remark))
+                        using (var conn = new SqlConnection(_connectionString))
+                            conn.Execute("UPDATE WalletRequest SET Comment = @C WHERE Id = @Id", new { Id = id, C = remark });
+                    return (true, null);
                 case "2": return (false, "Duplicate cheque/ref number.");
                 case "3": return (false, "Only requests on Hold can be approved (or it is already approved).");
                 case "4": return (false, "This request is already credited in the ledger.");
@@ -297,7 +302,7 @@ namespace VIRENDRA.Data
         /// sp_AddUserWallet (IsDebit = 'Yes', error 6 = done, 5 = outstanding too low). On failure the
         /// request goes back to its old status.
         /// </summary>
-        public (bool Success, string Error) ClearCredit(int id, int approvedById)
+        public (bool Success, string Error) ClearCredit(int id, int approvedById, string remark = null)
         {
             var req = GetWalletRequestById(id);
             if (req == null) return (false, "Request not found.");
@@ -314,7 +319,8 @@ namespace VIRENDRA.Data
                     return (false, "Request amount " + req.Amount.ToString("0.00") + " is more than the user's outstanding "
                                    + outstanding.ToString("0.00") + ". Approve it normally, or edit the amount.");
 
-                string note = "Credit clear: WR" + id + (string.IsNullOrWhiteSpace(req.Comment) ? "" : " - " + req.Comment.Trim());
+                string adminNote = remark ?? req.Comment;
+                string note = "Credit clear: WR" + id + (string.IsNullOrWhiteSpace(adminNote) ? "" : " - " + adminNote.Trim());
                 if (note.Length > 200) note = note.Substring(0, 200);
 
                 int claimed = conn.Execute(@"
@@ -366,13 +372,14 @@ namespace VIRENDRA.Data
         private static void RestoreStatus(SqlConnection conn, int id, int? oldStatus)
             => conn.Execute("UPDATE WalletRequest SET StatusId = @S WHERE Id = @Id", new { Id = id, S = oldStatus });
 
-        public void UpdateRequestStatus(int id, int statusId, int updatedById)
+        public void UpdateRequestStatus(int id, int statusId, int updatedById, string comment = null)
         {
             using (var conn = new SqlConnection(_connectionString))
                 conn.Execute(@"UPDATE WalletRequest
-                               SET StatusId = @StatusId, UpdatedDate = GETDATE(), UpdatedById = @UpdatedById
+                               SET StatusId = @StatusId, UpdatedDate = GETDATE(), UpdatedById = @UpdatedById,
+                                   Comment = ISNULL(@Comment, Comment)
                                WHERE Id = @Id",
-                    new { Id = id, StatusId = statusId, UpdatedById = updatedById });
+                    new { Id = id, StatusId = statusId, UpdatedById = updatedById, Comment = comment });
         }
     }
 }
