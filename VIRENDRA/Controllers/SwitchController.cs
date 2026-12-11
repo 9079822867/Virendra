@@ -274,6 +274,7 @@ namespace VIRENDRA.Controllers
             ViewBag.Operators = _repo.GetOperators();
             ViewBag.Circles   = _repo.GetCircles();
             ViewBag.Users     = _repo.GetUsers();
+            ViewBag.UserRoles = _repo.GetUserRoles();
         }
 
         private static int At(int[] a, int i) => a != null && i < a.Length ? a[i] : 0;

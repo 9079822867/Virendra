@@ -44,6 +44,14 @@ namespace VIRENDRA.Data
 
         public List<LookupItem> GetUsers() => UserDisplay.GetUserItems();   // "Name - Company - Id"
 
+        /// <summary>User id → role id (3 API User, 4 Retailer), for the Retailer / API User filter on switch screens.</summary>
+        public Dictionary<int, int> GetUserRoles()
+        {
+            using (var c = new SqlConnection(_conn))
+                return c.Query("SELECT Id, CAST(ISNULL(RoleId, 0) AS INT) AS RoleId FROM [User] WHERE IsDeleted = 0")
+                        .ToDictionary(x => (int)x.Id, x => (int)x.RoleId);
+        }
+
         public List<LookupItem> GetSwitchTypes()
         {
             using (var c = new SqlConnection(_conn))

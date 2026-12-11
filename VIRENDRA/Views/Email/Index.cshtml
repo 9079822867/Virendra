@@ -1,0 +1,181 @@
+@model VIRENDRA.Models.EmailSettingsViewModel
+@{
+    ViewBag.Title = "Email Settings";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var s = Model.Setting;
+}
+
+<div class="container-fluid">
+    <div class="page-head">
+        <div>
+            <h4>Email Settings</h4>
+            <div class="text-muted small">The mail account the portal sends emails from (SMTP). Works with Gmail, Zoho, SendGrid, Brevo and most providers.</div>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible"><i class="fas fa-check-circle me-1"></i>@TempData["SuccessMessage"]<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>@TempData["ErrorMessage"]</div>
+    }
+    @if (Model.TablesMissing)
+    {
+        <div class="alert alert-warning"><i class="fas fa-triangle-exclamation me-1"></i>Email tables are not in the database yet. Run <code>Database/AddEmailSetting.sql</code>, then save here.</div>
+    }
+
+    <div class="row g-3">
+        <div class="col-xl-8">
+            @using (Html.BeginForm("Index", "Email", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(false, "", new { @class = "text-danger mb-3" })
+
+                <div class="card mb-3">
+                    <div class="card-header d-flex align-items-center">
+                        <span class="fw-semibold"><i class="fas fa-envelope me-1"></i>Mail server</span>
+                        <div class="form-check form-switch ms-auto mb-0">
+                            @Html.CheckBoxFor(m => m.Setting.IsEnabled, new { @class = "form-check-input", id = "emOn" })
+                            <label class="form-check-label fw-semibold" for="emOn">Send emails</label>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label" for="emPreset">Provider</label>
+                                <select id="emPreset" name="Setting.Provider" class="form-select">
+                                    @foreach (var p in new[] { "Gmail", "Zoho", "SendGrid", "Brevo", "Outlook", "Custom" })
+                                    {
+                                        <option value="@p" @(string.Equals(s.Provider, p, StringComparison.OrdinalIgnoreCase) ? "selected" : "")>@p</option>
+                                    }
+                                </select>
+                                <div class="form-text">Changing this fills in that provider's host and port.</div>
+                            </div>
+                            <div class="col-md-5">
+                                @Html.LabelFor(m => m.Setting.SmtpHost, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.SmtpHost, new { @class = "form-control", id = "emHost", placeholder = "smtp.gmail.com" })
+                            </div>
+                            <div class="col-md-3">
+                                @Html.LabelFor(m => m.Setting.SmtpPort, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.SmtpPort, new { @class = "form-control", id = "emPort", type = "number", min = "1", max = "65535" })
+                                <div class="form-check mt-1">
+                                    @Html.CheckBoxFor(m => m.Setting.UseSsl, new { @class = "form-check-input", id = "emSsl" })
+                                    <label class="form-check-label small" for="emSsl">Use SSL / TLS</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.Setting.Username, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.Username, new { @class = "form-control", autocomplete = "off", placeholder = "Login / API user (e.g. apikey for SendGrid)" })
+                            </div>
+                            <div class="col-md-6">
+                                @Html.LabelFor(m => m.Setting.Password, new { @class = "form-label" })
+                                <input type="password" name="Setting.Password" class="form-control" autocomplete="new-password"
+                                       placeholder="@(Model.HasPassword ? "Saved — leave empty to keep it" : "App password or API key")" />
+                                @if (Model.HasPassword)
+                                {
+                                    <div class="form-check mt-1">
+                                        <input type="checkbox" class="form-check-input" name="clearPassword" value="true" id="emClear" />
+                                        <label class="form-check-label small" for="emClear">Remove the saved password</label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.Setting.FromEmail, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.FromEmail, new { @class = "form-control", type = "email", placeholder = "noreply@yourdomain.com" })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.Setting.FromName, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.FromName, new { @class = "form-control", placeholder = VIRENDRA.Infrastructure.SiteInfo.Name })
+                            </div>
+                            <div class="col-md-4">
+                                @Html.LabelFor(m => m.Setting.ReplyTo, new { @class = "form-label" })
+                                @Html.TextBoxFor(m => m.Setting.ReplyTo, new { @class = "form-control", type = "email", placeholder = "Optional" })
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer text-end">
+                        <button type="submit" class="btn btn-primary px-4"><i class="fas fa-save me-1"></i>Save</button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="col-xl-4">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold"><i class="fas fa-paper-plane me-1"></i>Send a test</div>
+                <div class="card-body">
+                    @using (Html.BeginForm("Test", "Email", FormMethod.Post))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="email" name="testEmail" class="form-control mb-2" placeholder="you@example.com" required />
+                        <button type="submit" class="btn btn-outline-primary w-100">Send test email</button>
+                        <div class="form-text">Uses the saved settings, even while sending is switched off.</div>
+                    }
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-body small text-muted">
+                    <b>Gmail:</b> turn on 2-step verification and use an <i>App password</i>, host smtp.gmail.com, port 587.<br />
+                    <b>SendGrid:</b> username <code>apikey</code>, password = your API key, host smtp.sendgrid.net, port 587.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-header fw-semibold"><i class="fas fa-list me-1"></i>Recent emails</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th>When</th><th>To</th><th>Subject</th><th>Purpose</th><th>Result</th><th class="text-end">ms</th></tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Log.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-3">No emails sent yet.</td></tr>
+                        }
+                        @foreach (var l in Model.Log)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@l.AddedDate.ToString("dd MMM yyyy HH:mm")</td>
+                                <td>@l.ToEmail</td>
+                                <td>@l.Subject</td>
+                                <td>@l.Purpose</td>
+                                <td>
+                                    <span class="badge @(l.IsSent ? "bg-success" : "bg-danger")">@(l.IsSent ? "Sent" : "Failed")</span>
+                                    <span class="small text-muted">@l.Response</span>
+                                </td>
+                                <td class="text-end">@l.DurationMs</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var presets = {
+                Gmail:    ['smtp.gmail.com', 587, true],
+                Zoho:     ['smtp.zoho.in', 587, true],
+                SendGrid: ['smtp.sendgrid.net', 587, true],
+                Brevo:    ['smtp-relay.brevo.com', 587, true],
+                Outlook:  ['smtp.office365.com', 587, true]
+            };
+            var sel = document.getElementById('emPreset');
+            sel.addEventListener('change', function () {
+                var p = presets[sel.value];
+                if (!p) return;
+                document.getElementById('emHost').value = p[0];
+                document.getElementById('emPort').value = p[1];
+                document.getElementById('emSsl').checked = p[2];
+            });
+        })();
+    </script>
+}

@@ -7,6 +7,8 @@
     var circles = ViewBag.Circles   as List<VIRENDRA.Models.LookupItem> ?? new List<VIRENDRA.Models.LookupItem>();
     var users   = ViewBag.Users     as List<VIRENDRA.Models.LookupItem> ?? new List<VIRENDRA.Models.LookupItem>();
     var edit    = ViewBag.Edit as VIRENDRA.Models.BlockRouteRow;
+    var roles   = ViewBag.UserRoles as Dictionary<int, int> ?? new Dictionary<int, int>();
+    Func<int, int> roleOf = id => roles.TryGetValue(id, out var rr) ? rr : 0;
 
     var selOps     = IdFilter.Ids(edit?.OpFilter);
     var selCircles = IdFilter.Ids(edit?.CircleFilter);
@@ -47,10 +49,17 @@
                         </select>
                     </div>
                     <div class="col-lg-3 col-md-6">
-                        <label class="form-label small fw-semibold">Users</label>
-                        <select name="userIds" class="form-select form-select-sm" multiple size="6">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-semibold mb-0">Users</label>
+                            <select id="brRole" class="form-select form-select-sm" style="width:auto;" title="Retailer / API User filter">
+                                <option value="">All roles</option>
+                                <option value="4">Retailers</option>
+                                <option value="3">API Users</option>
+                            </select>
+                        </div>
+                        <select name="userIds" id="brUsers" class="form-select form-select-sm" multiple size="6">
                             <option value="0" @(selUsers.Contains(0) ? "selected" : "")>All</option>
-                            @foreach (var u in users) { <option value="@u.Id" @(selUsers.Contains(u.Id) ? "selected" : "")>@u.Name</option> }
+                            @foreach (var u in users) { <option value="@u.Id" data-role="@roleOf(u.Id)" @(selUsers.Contains(u.Id) ? "selected" : "")>@u.Name</option> }
                         </select>
                     </div>
                     <div class="col-lg-3 col-md-6">
@@ -113,3 +122,28 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // Retailer / API User filter: shows only that role in the Users list and offers "select all shown"
+        (function () {
+            var role = document.getElementById('brRole'), list = document.getElementById('brUsers');
+            if (!role || !list) return;
+            var all = document.createElement('button');
+            all.type = 'button'; all.className = 'btn btn-link btn-sm p-0 mt-1 d-none'; all.textContent = 'Select all shown';
+            list.parentNode.insertBefore(all, list.nextSibling);
+            role.addEventListener('change', function () {
+                var r = role.value;
+                Array.prototype.forEach.call(list.options, function (o) {
+                    var show = o.value === '0' ? !r : (!r || o.getAttribute('data-role') === r);
+                    o.hidden = !show;
+                    if (!show) o.selected = false;
+                });
+                all.classList.toggle('d-none', !r);
+            });
+            all.addEventListener('click', function () {
+                Array.prototype.forEach.call(list.options, function (o) { if (!o.hidden && o.value !== '0') o.selected = true; });
+            });
+        })();
+    </script>
+}

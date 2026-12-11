@@ -167,6 +167,8 @@ namespace VIRENDRA.Infrastructure
                 new[] { "Seo/*" }, AdminOnly, SupportExtra),
             new PermissionModule("sms", "Setup", "SMS Settings",
                 new[] { "Sms/*" }, AdminOnly, SupportExtra),
+            new PermissionModule("email", "Setup", "Email Settings",
+                new[] { "Email/*" }, AdminOnly, SupportExtra),
             new PermissionModule("exception_log", "Setup", "Exception Log",
                 new[] { "ExceptionLog/*" }, AdminOnly, SupportExtra),
 
