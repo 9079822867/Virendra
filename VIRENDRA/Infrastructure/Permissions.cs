@@ -150,6 +150,8 @@ namespace VIRENDRA.Infrastructure
                 new[] { "Transaction/CallbackReport" }, AdminOnly, SupportExtra),
             new PermissionModule("manual_report", "Reports", "Manual Recharge Report",
                 new[] { "Transaction/ManualStatusReport" }, AdminOnly, SupportExtra),
+            new PermissionModule("reconcile", "Reports", "Vendor Reconciliation (compare with vendor report)",
+                new[] { "Reconcile/*" }, AdminOnly, SupportExtra, hasEdit: false),
             new PermissionModule("activity_log", "Reports", "Activity Report / Log",
                 new[] { "ActivityLog/*" }, Staff),
 

@@ -211,12 +211,15 @@
     <Compile Include="Controllers\SeoController.cs" />
     <Compile Include="Models\SmsModels.cs" />
     <Compile Include="Models\EmailModels.cs" />
+    <Compile Include="Models\ReconcileModels.cs" />
     <Compile Include="Data\SmsRepository.cs" />
     <Compile Include="Data\EmailRepository.cs" />
     <Compile Include="Services\SmsService.cs" />
     <Compile Include="Services\EmailService.cs" />
+    <Compile Include="Services\ReconcileService.cs" />
     <Compile Include="Controllers\SmsController.cs" />
     <Compile Include="Controllers\EmailController.cs" />
+    <Compile Include="Controllers\ReconcileController.cs" />
     <Compile Include="Models\ProfileProgressModels.cs" />
     <Compile Include="Services\ProfileProgressService.cs" />
     <Compile Include="Models\ProfileModels.cs" />
@@ -455,6 +458,7 @@
     <Content Include="Views\Shared\_SeoHead.cshtml" />
     <Content Include="Views\Sms\Index.cshtml" />
     <Content Include="Views\Email\Index.cshtml" />
+    <Content Include="Views\Reconcile\Index.cshtml" />
     <Content Include="Views\Shared\_ProfileProgress.cshtml" />
     <Content Include="Views\Notification\Form.cshtml" />
     <Content Include="Views\Notification\_Banners.cshtml" />

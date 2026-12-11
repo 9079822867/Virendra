@@ -1,0 +1,130 @@
+@model VIRENDRA.Models.ReconcileViewModel
+@{
+    ViewBag.Title = "Vendor Reconciliation";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    var res = Model.Result;
+    string[] order = { "Status mismatch", "Amount mismatch", "Not in our system", "Not in vendor report", "Matched" };
+    Func<string, string> cls = r => r == "Matched" ? "bg-success" : r == "Status mismatch" || r == "Amount mismatch" ? "bg-danger" : "bg-warning text-dark";
+}
+
+<div class="container-fluid">
+    <div class="page-head">
+        <div>
+            <h4>Vendor Reconciliation</h4>
+            <div class="text-muted small">Compare our recharges with the vendor's report. Nothing is changed &mdash; fix differences from Recharge History.</div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            @using (Html.BeginForm("Index", "Reconcile", FormMethod.Post, new { enctype = "multipart/form-data", id = "rcForm" }))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(false, "", new { @class = "alert alert-danger py-2" })
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label">Vendor</label>
+                        <select name="apiId" class="form-select" required>
+                            <option value="">Choose vendor</option>
+                            @foreach (var v in Model.Vendors)
+                            {
+                                <option value="@v.Id" @(Model.ApiId == v.Id ? "selected" : "")>@v.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-6">
+                        <label class="form-label">From</label>
+                        <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-lg-2 col-md-3 col-6">
+                        <label class="form-label">To</label>
+                        <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-lg-3 col-md-8">
+                        <label class="form-label">Vendor report (CSV)</label>
+                        <input type="file" name="file" class="form-control" accept=".csv,.txt" required />
+                    </div>
+                    <div class="col-lg-2 col-md-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1"><i class="fas fa-scale-balanced me-1"></i>Compare</button>
+                    </div>
+                </div>
+                <div class="form-text mt-2">
+                    The first row must be headers. Columns are found by name: vendor <b>Txn Id</b>, your <b>Ref / Request Id</b>,
+                    <b>Mobile / Number</b>, <b>Amount</b>, <b>Status</b>. Excel files: File &gt; Save As &gt; CSV.
+                    Use the same date range as the vendor's report.
+                </div>
+                if (res != null && res.Error == null)
+                {
+                    <div class="mt-2"><button type="submit" name="export" value="xlsx" class="btn btn-sm btn-outline-success" title="Choose the same file again, then click"><i class="fas fa-file-excel me-1"></i>Export result to Excel (re-select the file)</button></div>
+                }
+            }
+        </div>
+    </div>
+
+    @if (res != null)
+    {
+        if (res.Error != null)
+        {
+            <div class="alert alert-warning">@res.Error</div>
+        }
+        else
+        {
+            <div class="row g-2 mb-3">
+                <div class="col-6 col-md"><div class="stat"><span class="stat-label">Our recharges</span><div class="stat-value">@res.OurCount</div></div></div>
+                <div class="col-6 col-md"><div class="stat"><span class="stat-label">Vendor rows</span><div class="stat-value">@res.VendorCount</div></div></div>
+                @foreach (var r in order)
+                {
+                    <div class="col-6 col-md"><div class="stat"><span class="stat-label">@r</span><div class="stat-value">@res.Count(r)</div></div></div>
+                }
+            </div>
+            <div class="small text-muted mb-2">Columns used &mdash; @res.Columns</div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Differences first</span>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="rcShowMatched" />
+                        <label class="form-check-label small" for="rcShowMatched">Show matched rows</label>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Result</th><th>Rec Id</th><th>Date</th><th>Number</th><th>Vendor Txn / Ref</th>
+                                <th class="text-end">Our amt</th><th class="text-end">Vendor amt</th><th>Our status</th><th>Vendor status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in res.Lines.OrderBy(x => Array.IndexOf(order, x.Result)).ThenBy(x => x.Date))
+                            {
+                                <tr class="@(l.Result == "Matched" ? "rc-matched d-none" : "")">
+                                    <td><span class="badge @cls(l.Result)">@l.Result</span></td>
+                                    <td>@l.RecId</td>
+                                    <td class="text-nowrap">@(l.Date?.ToString("dd MMM HH:mm"))</td>
+                                    <td>@l.Number</td>
+                                    <td class="small"><div>@l.VendorTxnId</div><div class="text-muted">@l.VendorRef</div></td>
+                                    <td class="text-end">@(l.OurAmount?.ToString("0.00"))</td>
+                                    <td class="text-end">@(l.VendorAmount?.ToString("0.00"))</td>
+                                    <td>@l.OurStatus</td>
+                                    <td>@(l.VendorStatus ?? l.VendorStatusRaw)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var t = document.getElementById('rcShowMatched');
+            if (t) t.addEventListener('change', function () {
+                document.querySelectorAll('.rc-matched').forEach(function (r) { r.classList.toggle('d-none', !t.checked); });
+            });
+        })();
+    </script>
+}
