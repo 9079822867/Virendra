@@ -31,13 +31,24 @@
             <div class="col-lg-3 col-md-4">
                 <input type="text" name="searchText" class="form-control" value="@ViewBag.SearchText" placeholder="Rec ID, txn ID, number, user" />
             </div>
+            <div class="col-lg-2 col-md-4">
+                <div class="input-group">
+                    <input type="number" name="minAmount" class="form-control" min="0" step="1" placeholder="Min &#8377;" value="@ViewBag.MinAmount" />
+                    <input type="number" name="maxAmount" class="form-control" min="0" step="1" placeholder="Max &#8377;" value="@ViewBag.MaxAmount" />
+                </div>
+            </div>
             <div class="col-lg-1 col-md-2">
                 <button type="submit" class="btn btn-history-search w-100">Search</button>
             </div>
             <div class="col-lg-1 col-md-2">
                 <a href="@Url.Action("ProcessingReport", "Transaction")" class="btn btn-history-reset w-100">Reset</a>
             </div>
-            <div class="col-lg-4 text-lg-end">
+            <div class="col-lg-2 col-md-3">
+                <button type="submit" name="export" value="xlsx" class="btn btn-outline-success w-100">
+                    <i class="fas fa-file-excel me-1"></i>Export to Excel
+                </button>
+            </div>
+            <div class="col-lg-12 text-lg-end">
                 <button type="button" class="btn btn-success" id="btnCheckSelected" disabled>
                     <i class="fas fa-rotate me-1"></i> Status Check (<span id="selCount">0</span>)
                 </button>

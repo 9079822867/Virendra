@@ -66,4 +66,48 @@
             </div>
         }
     }
+
+    @{ var ranges = ViewBag.Ranges as List<VIRENDRA.Models.PackageCommRangeRow> ?? new List<VIRENDRA.Models.PackageCommRangeRow>(); }
+    <div class="card mb-3">
+        <div class="card-header fw-bold">
+            <i class="fas fa-ruler-horizontal me-1"></i> Range Margin
+            <span class="small text-muted fw-normal ms-1">&mdash; for these amounts this margin is used instead of the operator rate above</span>
+        </div>
+        <div class="card-body p-0">
+            @if (!ranges.Any())
+            {
+                <div class="text-center text-muted py-4">No range margin is set on your package.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Operator</th>
+                                <th>Circle</th>
+                                <th class="text-end">Amount from</th>
+                                <th class="text-end">Amount to</th>
+                                <th class="text-center">Margin</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in ranges)
+                            {
+                                <tr>
+                                    <td>@(r.OperatorName ?? "All operators")</td>
+                                    <td>@(r.CircleName ?? "All circles")</td>
+                                    <td class="text-end">&#8377; @r.MinVal</td>
+                                    <td class="text-end">&#8377; @r.MaxVal</td>
+                                    <td class="text-center">
+                                        <span class="badge @(r.AmtTypeId == 4 ? "bg-danger" : "bg-success") fs-6">@r.MarginText</span>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
 </div>

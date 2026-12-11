@@ -15,15 +15,24 @@ namespace VIRENDRA.Controllers
     public class ReportsController : Controller
     {
         [HttpGet]
-        public ActionResult OperatorwiseReport(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, DateTime? reportDate, int? opId)
+        public ActionResult OperatorwiseReport(DateTime? fromDate, DateTime? toDate, int? userId, int? apiId, DateTime? reportDate, int? opId,
+                                               decimal? minAmount, decimal? maxAmount)
         {
             // reportDate kept so old single-day links still work.
             DateTime from = (fromDate ?? reportDate ?? DateTime.Today).Date;
             DateTime to   = (toDate ?? reportDate ?? from).Date;
-            if (to < from) { var t = from; from = to; to = t; }
+            return View(BuildOperatorwise(from, to, userId > 0 ? userId : null, apiId > 0 ? apiId : null, opId, minAmount, maxAmount, true));
+        }
 
+        /// <summary>Operator Summary model; also used by MyReports/OperatorSummary with the user's own id (no user / vendor lists).</summary>
+        public static OperatorwiseReportViewModel BuildOperatorwise(DateTime from, DateTime to, int? userId, int? apiId, int? opId,
+                                                                    decimal? minAmount, decimal? maxAmount, bool adminLists)
+        {
+            if (to < from) { var t = from; from = to; to = t; }
             opId = opId > 0 ? opId : null;
-            List<OperatorwiseReportItem> rows = GetOperatorwiseReport(from, to, userId, apiId, opId);
+            minAmount = minAmount > 0 ? minAmount : null;
+            maxAmount = maxAmount > 0 ? maxAmount : null;
+            List<OperatorwiseReportItem> rows = GetOperatorwiseReport(from, to, userId, apiId, opId, minAmount, maxAmount);
             var repo = new DaybookRepository();
 
             var model = new OperatorwiseReportViewModel
@@ -33,8 +42,10 @@ namespace VIRENDRA.Controllers
                 UserId = userId,
                 ApiId = apiId,
                 OpId = opId,
-                Users = repo.GetUsers(),
-                Vendors = repo.GetVendors(),
+                MinAmount = minAmount,
+                MaxAmount = maxAmount,
+                Users = adminLists ? repo.GetUsers() : new List<LookupOption>(),
+                Vendors = adminLists ? repo.GetVendors() : new List<LookupOption>(),
                 Operators = repo.GetOperators(),
                 Items = rows,
                 Total = new OperatorwiseReportItem
@@ -55,7 +66,7 @@ namespace VIRENDRA.Controllers
                 }
             };
 
-            return View(model);
+            return model;
         }
 
         // ── User-wise operator package (client item #7) ──────────────────────
@@ -178,7 +189,8 @@ namespace VIRENDRA.Controllers
         // All recharges in the range grouped by operator, split by status
         // (1 Success, 2 Failed + 4 Refund, 3 Processing, 5 Hold).
         // Commission/surcharge only from successful rows; a negative Recharge_Commision is a surcharge.
-        private static List<OperatorwiseReportItem> GetOperatorwiseReport(DateTime from, DateTime to, int? userId, int? apiId, int? opId)
+        private static List<OperatorwiseReportItem> GetOperatorwiseReport(DateTime from, DateTime to, int? userId, int? apiId, int? opId,
+            decimal? minAmount = null, decimal? maxAmount = null)
         {
             const string sql = @"
                 SELECT
@@ -201,6 +213,9 @@ namespace VIRENDRA.Controllers
                 WHERE r.RequestTime >= @From AND r.RequestTime < DATEADD(DAY, 1, @To)
                   AND (@UserId IS NULL OR r.UserId = @UserId)
                   AND (@ApiId  IS NULL OR r.ApiId  = @ApiId)
+                  AND (@OpId   IS NULL OR r.OpId   = @OpId)
+                  AND (@MinAmt IS NULL OR r.Amount >= @MinAmt)
+                  AND (@MaxAmt IS NULL OR r.Amount <= @MaxAmt)
                 GROUP BY o.Name
                 ORDER BY SUM(r.Amount) DESC";
 
@@ -208,7 +223,7 @@ namespace VIRENDRA.Controllers
                 ?? throw new ConfigurationErrorsException("sqlconn connection string is missing in Web.config");
 
             using (var c = new SqlConnection(cs))
-                return c.Query<OperatorwiseReportItem>(sql, new { From = from, To = to, UserId = userId, ApiId = apiId, OpId = opId }).ToList();
+                return c.Query<OperatorwiseReportItem>(sql, new { From = from, To = to, UserId = userId, ApiId = apiId, OpId = opId, MinAmt = minAmount, MaxAmt = maxAmount }).ToList();
         }
     }
 }

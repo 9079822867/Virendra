@@ -89,6 +89,9 @@ namespace VIRENDRA.Models
         public int? UserId { get; set; }
         public int? ApiId { get; set; }
         public int? OpId { get; set; }
+        public decimal? MinAmount { get; set; }
+        public decimal? MaxAmount { get; set; }
+        public bool OwnOnly { get; set; }          // MyReports: the user's own recharges (no user / vendor filters)
         public List<LookupOption> Users { get; set; } = new List<LookupOption>();
         public List<LookupOption> Vendors { get; set; } = new List<LookupOption>();
         public List<LookupOption> Operators { get; set; } = new List<LookupOption>();
@@ -126,6 +129,8 @@ namespace VIRENDRA.Models
         public int? OpId { get; set; }
         public int? CircleId { get; set; }
         public int? VendorId { get; set; }             // admins only
+        public decimal? MinAmount { get; set; }        // amount-wise filter
+        public decimal? MaxAmount { get; set; }
         public List<LookupItem> Operators { get; set; } = new List<LookupItem>();
         public List<LookupItem> Circles { get; set; } = new List<LookupItem>();
         public List<LookupItem> Vendors { get; set; } = new List<LookupItem>();

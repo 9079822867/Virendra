@@ -22,6 +22,15 @@ namespace VIRENDRA.Data
                 ?? throw new ConfigurationErrorsException("sqlconn missing in Web.config");
         }
 
+        /// <summary>Range margins of the package given to this user (for the user's own My Commission page).</summary>
+        public List<PackageCommRangeRow> GetByUser(int userId)
+        {
+            int? packId;
+            using (var c = new SqlConnection(_conn))
+                packId = c.ExecuteScalar<int?>("SELECT PackageId FROM [User] WHERE Id = @Id", new { Id = userId });
+            return packId.HasValue ? GetByPackage(packId.Value) : new List<PackageCommRangeRow>();
+        }
+
         public List<PackageCommRangeRow> GetByPackage(int packId)
         {
             using (var c = new SqlConnection(_conn))

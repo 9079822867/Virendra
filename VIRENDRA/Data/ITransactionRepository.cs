@@ -14,7 +14,8 @@ namespace VIRENDRA.Data
 
         List<RechargeHistoryItem> GetRechargeHistory(
             int? userId, DateTime fromDate, DateTime toDate, string status, string searchText,
-            int? opId = null, int? circleId = null, int? vendorId = null);
+            int? opId = null, int? circleId = null, int? vendorId = null,
+            decimal? minAmount = null, decimal? maxAmount = null);
 
         List<LookupItem> GetOperatorLookup();
         List<LookupItem> GetCircleLookup();

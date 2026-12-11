@@ -115,6 +115,8 @@ namespace VIRENDRA.Controllers
             if (Session["UserId"] is int userId)
             {
                 var list = _repo.GetCommissionsByUser(userId);
+                // Client change #16: users also see their range-wise margin
+                ViewBag.Ranges = new VIRENDRA.Data.PackageRangeRepository().GetByUser(userId);
                 return View(list);
             }
             return RedirectToAction("Login", "Auth");

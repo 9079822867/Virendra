@@ -1,0 +1,83 @@
+@model List<VIRENDRA.Models.DepositAccount>
+@{
+    ViewBag.Title = "Company bank details";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+}
+
+<style>
+    .bd-card { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); padding:16px 18px; height:100%; }
+    .bd-head { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+    .bd-mark { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent-ink); font-size:1.1rem; }
+    .bd-row { display:flex; justify-content:space-between; gap:12px; font-size:.86rem; padding:7px 0; border-top:1px dashed var(--line); }
+    .bd-row span { color:var(--muted); }
+    .bd-row b { font-family:var(--mono); font-weight:600; word-break:break-all; text-align:right; }
+    .bd-copy { border:0; background:none; color:var(--muted); padding:0 0 0 6px; }
+    .bd-copy:hover { color:var(--accent-ink); }
+</style>
+
+<div class="page-head">
+    <div>
+        <h4>Company bank details</h4>
+        <div class="text-muted small">Pay into any of these accounts, then send a top-up request with the UTR.</div>
+    </div>
+    <a href="@Url.Action("Create")" class="btn btn-primary"><i class="fas fa-circle-plus me-1"></i>Request top-up</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card"><div class="card-body text-center text-muted py-5">
+        <i class="fas fa-building-columns fa-2x mb-2 d-block opacity-50"></i>
+        No account is open for deposits right now. Please contact your admin.
+    </div></div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var a in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <div class="bd-card">
+                    <div class="bd-head">
+                        <span class="bd-mark"><i class="fas fa-building-columns"></i></span>
+                        <div>
+                            <div class="fw-bold">@a.BankName</div>
+                            <div class="small text-muted">@a.HolderName</div>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(a.HolderName))
+                    {
+                        <div class="bd-row"><span>Account holder</span><b style="font-family:var(--font);">@a.HolderName</b></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.AccountNo))
+                    {
+                        <div class="bd-row"><span>Account no</span><b>@a.AccountNo<button type="button" class="bd-copy" data-copy="@a.AccountNo" title="Copy"><i class="far fa-copy"></i></button></b></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.IFSCCode))
+                    {
+                        <div class="bd-row"><span>IFSC</span><b>@a.IFSCCode<button type="button" class="bd-copy" data-copy="@a.IFSCCode" title="Copy"><i class="far fa-copy"></i></button></b></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.UpiAdress))
+                    {
+                        <div class="bd-row"><span>UPI ID</span><b>@a.UpiAdress<button type="button" class="bd-copy" data-copy="@a.UpiAdress" title="Copy"><i class="far fa-copy"></i></button></b></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(a.BranchName))
+                    {
+                        <div class="bd-row"><span>Branch</span><b style="font-family:var(--font);">@a.BranchName</b></div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.bd-copy').forEach(function (b) {
+            b.addEventListener('click', function () {
+                if (navigator.clipboard) navigator.clipboard.writeText(b.getAttribute('data-copy'));
+                b.innerHTML = '<i class="fas fa-check"></i>';
+                setTimeout(function () { b.innerHTML = '<i class="far fa-copy"></i>'; }, 1200);
+            });
+        });
+    </script>
+}

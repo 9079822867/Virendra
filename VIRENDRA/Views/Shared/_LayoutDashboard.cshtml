@@ -117,7 +117,8 @@
                 Items =
                 {
                     item("Request Top-up", "fa-circle-plus", "Create", "PaymentRequest", on("PaymentRequest", "Create")),
-                    item("My Requests", "fa-list-check", "Index", "PaymentRequest", on("PaymentRequest", "Index"))
+                    item("My Requests", "fa-list-check", "Index", "PaymentRequest", on("PaymentRequest", "Index")),
+                    item("Bank Details", "fa-building-columns", "BankDetails", "PaymentRequest", on("PaymentRequest", "BankDetails"))
                 }
             });
         }
@@ -135,6 +136,8 @@
         if (!isAdminRole)
         {
             reports.Items.Add(item("GST Invoices", "fa-file-invoice", "Index", "Invoice", on("Invoice", "Index")));
+            reports.Items.Add(item("Operator Summary", "fa-chart-column", "OperatorSummary", "MyReports", on("MyReports", "OperatorSummary")));
+            reports.Items.Add(item("Commission & Range Margin", "fa-percent", "MyCommission", "PackageComm", on("PackageComm", "MyCommission")));
         }
         menu.Add(reports);
 

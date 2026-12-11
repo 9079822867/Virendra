@@ -111,6 +111,13 @@ namespace VIRENDRA.Controllers
             }
         }
 
+        // Client change #9: company bank details (the accounts users can pay into), read-only
+        [HttpGet]
+        public ActionResult BankDetails()
+        {
+            return View(_repo.GetDepositAccounts());
+        }
+
         private void LoadLists()
         {
             ViewBag.Accounts      = _repo.GetDepositAccounts();

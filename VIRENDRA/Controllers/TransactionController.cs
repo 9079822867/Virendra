@@ -33,20 +33,52 @@ namespace VIRENDRA.Controllers
         // Processing (Pending) recharges with a vendor Status Check — SuperAdmin / Admin only.
         [HttpGet]
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult ProcessingReport(int? vendorId, string searchText, int? userId)
+        public ActionResult ProcessingReport(int? vendorId, string searchText, int? userId,
+                                             decimal? minAmount, decimal? maxAmount, string export)
         {
             int? vId = vendorId > 0 ? vendorId : null;
             ViewBag.VendorList = _txnRepo.GetVendorLookup()
                 .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == vId }).ToList();
             ViewBag.VendorId   = vId;
             ViewBag.SearchText = searchText;
+            decimal? minAmt = minAmount > 0 ? minAmount : null;
+            decimal? maxAmt = maxAmount > 0 ? maxAmount : null;
+            ViewBag.MinAmount = minAmt;
+            ViewBag.MaxAmount = maxAmt;
 
             var rows = new System.Collections.Generic.List<RechargeHistoryItem>();
             int? uFilter = UserFilter(userId);
             try { rows = _txnRepo.GetProcessingRecharges(vId, searchText, uFilter); }
             catch (Exception ex) { TempData["ErrorMessage"] = "Failed to load: " + ex.GetBaseException().Message; }
 
+            if (minAmt.HasValue) rows = rows.Where(r => r.Amount >= minAmt.Value).ToList();
+            if (maxAmt.HasValue) rows = rows.Where(r => r.Amount <= maxAmt.Value).ToList();
+
+            if (export == "xlsx")
+                return ExportRecharges("ProcessingReport_" + DateTime.Now.ToString("yyyy-MM-dd_HHmm"), "Processing", rows, true);
+
             return View(rows);
+        }
+
+        // "Export to Excel" for Recharge History / Processing: same rows the page shows.
+        // Vendor columns only for admins (the caller has already blanked them for others).
+        private ActionResult ExportRecharges(string fileName, string sheet,
+            System.Collections.Generic.List<RechargeHistoryItem> rows, bool isAdmin)
+        {
+            var headers = new System.Collections.Generic.List<string>
+                { "Sr", "Date", "Rec Id", "Txn Id", "User Txn Id", "Number", "Operator", "Circle", "Amount", "Commission", "Status", "Operator Ref", "Message" };
+            if (isAdmin) headers.InsertRange(2, new[] { "User", "User Mobile", "Vendor", "Vendor Txn Id" });
+
+            int i = 0;
+            var data = rows.Select(r =>
+            {
+                var cells = new System.Collections.Generic.List<object>
+                    { ++i, r.Date, r.RecId, r.OurRefTxnId ?? r.TxnId, r.UserTxnId, r.Number, r.Operator, r.CircleName,
+                      r.Amount, r.Commission, r.Status, r.OptTxnId, r.StatusMsg };
+                if (isAdmin) cells.InsertRange(2, new object[] { r.UserName, r.UserMobile, r.VendorName, r.ApiTxnId });
+                return cells.ToArray();
+            });
+            return XlsxWriter.File(fileName, sheet, headers, data);
         }
 
         // One recharge per call; the page loops over the ticked rows.
@@ -76,7 +108,8 @@ namespace VIRENDRA.Controllers
 
         [HttpGet]
         public ActionResult RechargeHistory(DateTime? fromDate, DateTime? toDate, string status, string searchText, int? userId,
-                                            int? opId, int? circleId, int? vendorId)
+                                            int? opId, int? circleId, int? vendorId,
+                                            decimal? minAmount, decimal? maxAmount, string export)
         {
             DateTime from = fromDate ?? DateTime.Today;
             DateTime to   = toDate   ?? DateTime.Today;
@@ -85,9 +118,12 @@ namespace VIRENDRA.Controllers
             int? op  = opId     > 0 ? opId     : null;
             int? cir = circleId > 0 ? circleId : null;
             int? ven = isAdmin && vendorId > 0 ? vendorId : null;   // vendor filter is admin-only
+            decimal? minAmt = minAmount > 0 ? minAmount : null;
+            decimal? maxAmt = maxAmount > 0 ? maxAmount : null;
+            if (minAmt.HasValue && maxAmt.HasValue && maxAmt < minAmt) { var t = minAmt; minAmt = maxAmt; maxAmt = t; }
 
             // Non-admin roles see only their own transactions; admins may pick one user
-            var rows = _txnRepo.GetRechargeHistory(UserFilter(userId), from, to, status, searchText, op, cir, ven);
+            var rows = _txnRepo.GetRechargeHistory(UserFilter(userId), from, to, status, searchText, op, cir, ven, minAmt, maxAmt);
 
             ViewBag.CanChangeStatus = isAdmin;
 
@@ -96,6 +132,10 @@ namespace VIRENDRA.Controllers
             ViewBag.ShowUser   = isAdmin;   // whose recharge — admins see every user
             if (!isAdmin)
                 rows.ForEach(r => { r.VendorName = null; r.ApiTxnId = null; });
+
+            if (export == "xlsx")
+                return ExportRecharges("RechargeReport_" + from.ToString("yyyy-MM-dd") + "_to_" + to.ToString("yyyy-MM-dd"),
+                                       "Recharge Report", rows, isAdmin);
 
             var model = new RechargeHistoryViewModel
             {
@@ -106,6 +146,8 @@ namespace VIRENDRA.Controllers
                 OpId            = op,
                 CircleId        = cir,
                 VendorId        = ven,
+                MinAmount       = minAmt,
+                MaxAmount       = maxAmt,
                 Operators       = _txnRepo.GetOperatorLookup(),
                 Circles         = _txnRepo.GetCircleLookup(),
                 Vendors         = isAdmin ? _txnRepo.GetVendorLookup() : new System.Collections.Generic.List<LookupItem>(),

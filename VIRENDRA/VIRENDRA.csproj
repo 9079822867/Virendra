@@ -60,6 +60,7 @@
       <HintPath>..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath>
     </Reference>
     <Reference Include="System.Data" />
+    <Reference Include="System.IO.Compression" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Memory, Version=4.0.1.2, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>..\packages\System.Memory.4.5.5\lib\net461\System.Memory.dll</HintPath>
@@ -191,6 +192,7 @@
     <Compile Include="Controllers\InvoiceController.cs" />
     <Compile Include="Models\InvoiceModels.cs" />
     <Compile Include="Infrastructure\AmountInWords.cs" />
+    <Compile Include="Infrastructure\XlsxWriter.cs" />
     <Compile Include="Infrastructure\LastPageAttribute.cs" />
     <Compile Include="Infrastructure\ClientAddress.cs" />
     <Compile Include="Infrastructure\LoginRateLimiter.cs" />
@@ -216,6 +218,7 @@
     <Compile Include="Controllers\CommonRoutingController.cs" />
     <Compile Include="Controllers\RechargeController.cs" />
     <Compile Include="Controllers\ReportsController.cs" />
+    <Compile Include="Controllers\MyReportsController.cs" />
     <Compile Include="Controllers\ServicesController.cs" />
     <Compile Include="Controllers\TransactionController.cs" />
     <Compile Include="Controllers\UserController.cs" />
@@ -480,6 +483,7 @@
     <Content Include="Views\Services\Edit.cshtml" />
     <Content Include="Views\PaymentRequest\Create.cshtml" />
     <Content Include="Views\PaymentRequest\Index.cshtml" />
+    <Content Include="Views\PaymentRequest\BankDetails.cshtml" />
     <Content Include="Views\Recharge\Index.cshtml" />
     <Content Include="Views\Recharge\Receipt.cshtml" />
     <Content Include="Views\Reports\OperatorwiseReport.cshtml" />

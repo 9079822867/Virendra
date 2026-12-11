@@ -59,7 +59,14 @@
                     <option value="Pending" @(Model.Status == "Pending" ? "selected" : "")>Pending</option>
                     <option value="Hold" @(Model.Status == "Hold" ? "selected" : "")>Hold</option>
                     <option value="Failed" @(Model.Status == "Failed" ? "selected" : "")>Failed</option>
+                    <option value="FailedToSuccess" @(Model.Status == "FailedToSuccess" ? "selected" : "")>Failed &rarr; Success</option>
                 </select>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <div class="input-group">
+                    <input type="number" name="minAmount" class="form-control" min="0" step="1" placeholder="Min &#8377;" value="@Model.MinAmount" />
+                    <input type="number" name="maxAmount" class="form-control" min="0" step="1" placeholder="Max &#8377;" value="@Model.MaxAmount" />
+                </div>
             </div>
             <div class="col-lg-2 col-md-4">
                 <select name="opId" class="form-select">
@@ -100,6 +107,11 @@
             </div>
             <div class="col-lg-1 col-md-3">
                 <a href="@Url.Action("RechargeHistory", "Transaction")" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <button type="submit" name="export" value="xlsx" class="btn btn-success w-100" title="Download these results as an Excel file">
+                    <i class="fas fa-file-excel me-1"></i>Export to Excel
+                </button>
             </div>
         </div>
     </form>

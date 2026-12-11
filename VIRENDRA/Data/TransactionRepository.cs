@@ -126,7 +126,8 @@ namespace VIRENDRA.Data
 
         public List<RechargeHistoryItem> GetRechargeHistory(
             int? userId, DateTime fromDate, DateTime toDate, string status, string searchText,
-            int? opId = null, int? circleId = null, int? vendorId = null)
+            int? opId = null, int? circleId = null, int? vendorId = null,
+            decimal? minAmount = null, decimal? maxAmount = null)
         {
             const string sql = @"
                 SELECT
@@ -164,7 +165,13 @@ namespace VIRENDRA.Data
                   AND (@OpId     IS NULL OR r.OpId     = @OpId)
                   AND (@CircleId IS NULL OR r.CircleId = @CircleId)
                   AND (@VendorId IS NULL OR r.ApiId    = @VendorId)
+                  AND (@MinAmt IS NULL OR r.Amount >= @MinAmt)
+                  AND (@MaxAmt IS NULL OR r.Amount <= @MaxAmt)
                   AND (@Status IS NULL OR
+                       -- Failed -> Success: now Success, but it was refunded as failed once, or an admin moved it from Failed
+                       (@Status = 'FailedToSuccess' AND r.StatusId = 1 AND (
+                            EXISTS (SELECT 1 FROM TxnLedger tl WITH (NOLOCK) WHERE tl.RecId = r.Id AND ISNULL(tl.CR_Amt, 0) > 0 AND tl.Remark LIKE '%Refund%')
+                         OR EXISTS (SELECT 1 FROM RequestResponse m WITH (NOLOCK) WHERE m.RecId = r.Id AND m.Remark = 'Manual' AND m.RequestTxt LIKE 'Fail%-> Success%'))) OR
                        CASE r.StatusId WHEN 1 THEN 'Success' WHEN 2 THEN 'Failed' WHEN 3 THEN 'Pending' ELSE 'Hold' END = @Status)
                   AND (@Search IS NULL OR
                        r.UserTxnId   LIKE '%' + @Search + '%' OR
@@ -189,7 +196,9 @@ namespace VIRENDRA.Data
                     CircleId = circleId > 0 ? circleId : null,
                     VendorId = vendorId > 0 ? vendorId : null,
                     Status   = string.IsNullOrWhiteSpace(status) ? (string)null : status,
-                    Search   = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim()
+                    Search   = string.IsNullOrWhiteSpace(searchText) ? (string)null : searchText.Trim(),
+                    MinAmt   = minAmount > 0 ? minAmount : null,
+                    MaxAmt   = maxAmount > 0 ? maxAmount : null
                 }).ToList();
         }
 
