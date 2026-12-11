@@ -1,0 +1,142 @@
+@model VIRENDRA.Models.TxnWiseLedgerViewModel
+@{
+    bool vendor = Model.Mode == "vendor";
+    ViewBag.Title = vendor ? "Vendor Ledger (transaction-wise)" : "Ledger (transaction-wise)";
+    Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
+    string action = vendor ? Url.Action("TxnLedger", "ApiWallet") : Url.Action("TxnLedger", "Transaction");
+    string partyLabel = vendor ? "Vendor" : "User";
+}
+
+<div class="history-page">
+    <div class="page-head">
+        <div>
+            <h4>@ViewBag.Title</h4>
+            <div class="text-muted small">One row per transaction: balance before it, what was debited, commission and other credits, and the balance after it.</div>
+        </div>
+        @if (vendor)
+        {
+            <a href="@Url.Action("Index", "ApiWallet")" class="btn btn-light"><i class="fas fa-list me-1"></i>Entry-wise view</a>
+        }
+        else
+        {
+            <a href="@Url.Action("TransactionHistory", "Transaction")" class="btn btn-light"><i class="fas fa-list me-1"></i>Entry-wise view</a>
+        }
+    </div>
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+    }
+
+    <form class="history-filter" method="get" action="@action">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-2 col-md-4">
+                <input type="date" name="fromDate" class="form-control" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <input type="date" name="toDate" class="form-control" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+            </div>
+            @if (vendor)
+            {
+                <div class="col-lg-2 col-md-4">
+                    <select name="apiId" class="form-select">
+                        <option value="">All vendors</option>
+                        @foreach (var v in Model.Vendors)
+                        {
+                            <option value="@v.Id" @(Model.PartyId == v.Id ? "selected" : "")>@v.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+            else
+            {
+                @Html.Partial("_UserFilter")
+            }
+            <div class="col-lg-2 col-md-6">
+                <input type="text" name="searchText" class="form-control" value="@Model.SearchText" placeholder="Rec ID, txn ID, number, remark" />
+            </div>
+            <div class="col-lg-1 col-md-3">
+                <button type="submit" class="btn btn-history-search w-100">Search</button>
+            </div>
+            <div class="col-lg-1 col-md-3">
+                <a href="@action" class="btn btn-history-reset w-100">Reset</a>
+            </div>
+            <div class="col-lg-2 col-md-4">
+                <button type="submit" name="export" value="xlsx" class="btn btn-outline-success w-100">
+                    <i class="fas fa-file-excel me-1"></i>Export to Excel
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <hr class="history-divider" />
+
+    <div class="table-responsive history-table-wrap">
+        <table class="table history-table mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    @if (Model.ShowParty)
+                    {
+                        <th>@partyLabel</th>
+                    }
+                    <th>Transaction</th>
+                    <th class="text-end">Opening</th>
+                    <th class="text-end">Debit</th>
+                    <th class="text-end">Commission</th>
+                    <th class="text-end">Credit</th>
+                    <th class="text-end">Closing</th>
+                    <th>Remark</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Items.Any())
+                {
+                    <tr><td colspan="@(Model.ShowParty ? 9 : 8)" class="text-center text-muted py-4">No transactions in this range.</td></tr>
+                }
+                @foreach (var r in Model.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap">@r.Date.ToString("dd MMM yyyy")<div class="small text-muted">@r.Date.ToString("hh:mm tt")</div></td>
+                        @if (Model.ShowParty)
+                        {
+                            <td>@r.PartyName</td>
+                        }
+                        <td>
+                            @if (r.RecId.HasValue)
+                            {
+                                <div class="fw-semibold">Recharge #@r.RecId</div>
+                                <div class="small text-muted">@r.Operator @r.Number @(r.RechargeAmount.HasValue ? "· ₹" + r.RechargeAmount.Value.ToString("0.00") : "") @(r.Status != null ? "· " + r.Status : "")</div>
+                            }
+                            else
+                            {
+                                <div class="fw-semibold">@(string.IsNullOrWhiteSpace(r.RefTxnId) ? "Entry #" + r.Id : r.RefTxnId)</div>
+                            }
+                            @if (r.Entries > 1)
+                            {
+                                <span class="badge bg-light text-dark border">@r.Entries entries</span>
+                            }
+                        </td>
+                        <td class="text-end">@r.Opening.ToString("0.00")</td>
+                        <td class="text-end text-danger">@(r.Debit != 0 ? r.Debit.ToString("0.00") : "-")</td>
+                        <td class="text-end text-success">@(r.Commission != 0 ? r.Commission.ToString("0.00") : "-")</td>
+                        <td class="text-end text-primary">@(r.Credit != 0 ? r.Credit.ToString("0.00") : "-")</td>
+                        <td class="text-end fw-semibold">@r.Closing.ToString("0.00")</td>
+                        <td class="small text-muted" style="max-width:260px;">@r.Remark</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="@(Model.ShowParty ? 4 : 3)" class="fw-semibold">@Model.Items.Count transaction(s)</td>
+                    <td class="text-end text-danger">&#8377; @Model.TotalDebit.ToString("0.00")</td>
+                    <td class="text-end text-success">&#8377; @Model.TotalCommission.ToString("0.00")</td>
+                    <td class="text-end text-primary">&#8377; @Model.TotalCredit.ToString("0.00")</td>
+                    <td colspan="2"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@Html.Partial("_HistoryStyles")

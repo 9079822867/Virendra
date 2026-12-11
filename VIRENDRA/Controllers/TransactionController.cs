@@ -188,6 +188,47 @@ namespace VIRENDRA.Controllers
             return View(model);
         }
 
+        // Client change #12: transaction-wise ledger — one row per transaction with
+        // Opening, Debit, Commission, Credit and Closing. Non-admins see only their own.
+        [HttpGet]
+        public ActionResult TxnLedger(DateTime? fromDate, DateTime? toDate, int? userId, string searchText, string export)
+        {
+            DateTime from = (fromDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate   ?? DateTime.Today).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+
+            bool isAdmin = IsAdmin();
+            int? uId = UserFilter(userId);
+            var model = new TxnWiseLedgerViewModel
+            {
+                Mode = "user", FromDate = from, ToDate = to, SearchText = searchText, ShowParty = isAdmin
+            };
+            try { model.Items = new TxnWiseLedgerRepository().GetUserLedger(uId, from, to, searchText); }
+            catch (Exception ex) { TempData["ErrorMessage"] = "Failed to load: " + ex.GetBaseException().Message; }
+
+            if (export == "xlsx")
+                return TxnLedgerExport("UserLedger_" + from.ToString("yyyy-MM-dd") + "_to_" + to.ToString("yyyy-MM-dd"), "User", model);
+            return View("TxnLedger", model);
+        }
+
+        /// <summary>Excel download of a transaction-wise ledger (user or vendor).</summary>
+        public static ActionResult TxnLedgerExport(string fileName, string partyLabel, TxnWiseLedgerViewModel m)
+        {
+            var headers = new System.Collections.Generic.List<string>
+                { "Date", "Rec Id", "Ref / Txn Id", "Number", "Operator", "Recharge Amount", "Status",
+                  "Opening", "Debit", "Commission", "Credit", "Closing", "Remark" };
+            if (m.ShowParty) headers.Insert(1, partyLabel);
+            var rows = m.Items.Select(r =>
+            {
+                var cells = new System.Collections.Generic.List<object>
+                    { r.Date, r.RecId, r.RefTxnId, r.Number, r.Operator, r.RechargeAmount, r.Status,
+                      r.Opening, r.Debit, r.Commission, r.Credit, r.Closing, r.Remark };
+                if (m.ShowParty) cells.Insert(1, r.PartyName);
+                return cells.ToArray();
+            });
+            return XlsxWriter.File(fileName, partyLabel + " Ledger", headers, rows);
+        }
+
         // Outstanding (credit) ledger — TxnLedgerCredit. Admins see everyone (or pick a user);
         // other roles only their own rows.
         [HttpGet]

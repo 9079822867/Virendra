@@ -104,7 +104,8 @@
                 {
                     item("Payment Requests", "fa-inbox", "Index", "Wallet", on("Wallet", "Index")),
                     item("Add Money", "fa-circle-plus", "AddMoney", "Wallet", on("Wallet", "AddMoney")),
-                    item("Vendor Wallet", "fa-vault", "Index", "ApiWallet", on("ApiWallet", null)),
+                    item("Vendor Wallet", "fa-vault", "Index", "ApiWallet", on("ApiWallet", "Index")),
+                    item("Vendor Ledger", "fa-book-open-reader", "TxnLedger", "ApiWallet", on("ApiWallet", "TxnLedger")),
                     item("Bank Accounts", "fa-building-columns", "Index", "BankAccount", on("BankAccount", null))
                 }
             });
@@ -130,7 +131,8 @@
         {
             reports.Items.Add(item("Processing", "fa-hourglass-half", "ProcessingReport", "Transaction", on("Transaction", "ProcessingReport")));
         }
-        reports.Items.Add(item("Ledger", "fa-receipt", "TransactionHistory", "Transaction", on("Transaction", "TransactionHistory")));
+        reports.Items.Add(item("Ledger", "fa-receipt", "TxnLedger", "Transaction", on("Transaction", "TxnLedger")));
+        reports.Items.Add(item("Ledger Entries", "fa-list-ol", "TransactionHistory", "Transaction", on("Transaction", "TransactionHistory")));
         reports.Items.Add(item("Outstanding", "fa-scale-unbalanced", "OutStandingReport", "Transaction", on("Transaction", "OutStandingReport")));
         reports.Items.Add(item("Complaints", "fa-flag", "ComplaintReport", "Transaction", on("Transaction", "ComplaintReport")));
         if (!isAdminRole)

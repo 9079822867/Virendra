@@ -181,6 +181,7 @@
     <Compile Include="Infrastructure\KycGateAttribute.cs" />
     <Compile Include="Data\ProfileRepository.cs" />
     <Compile Include="Data\UserDisplay.cs" />
+    <Compile Include="Data\TxnWiseLedgerRepository.cs" />
     <Compile Include="Data\VendorExtraRepository.cs" />
     <Compile Include="Data\PackageRangeRepository.cs" />
     <Compile Include="Models\VendorExtraModels.cs" />
@@ -520,6 +521,7 @@
     <Content Include="Views\KycAdmin\Index.cshtml" />
     <Content Include="Views\KycAdmin\Review.cshtml" />
     <Content Include="Views\Transaction\TransactionHistory.cshtml" />
+    <Content Include="Views\Transaction\TxnLedger.cshtml" />
     <Content Include="Views\Transaction\RequestResponseReport.cshtml" />
     <Content Include="Views\Transaction\CallbackReport.cshtml" />
     <Content Include="Views\Transaction\ManualStatusReport.cshtml" />

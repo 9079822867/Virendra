@@ -18,6 +18,28 @@ namespace VIRENDRA.Controllers
 
         private int CurrentUserId => Session["UserId"] as int? ?? 0;
 
+        // Client change #13: vendor transaction-wise ledger (Opening, Debit, Commission, Credit, Closing)
+        [HttpGet]
+        public ActionResult TxnLedger(DateTime? fromDate, DateTime? toDate, int? apiId, string searchText, string export)
+        {
+            DateTime from = (fromDate ?? DateTime.Today).Date;
+            DateTime to   = (toDate   ?? DateTime.Today).Date;
+            if (to < from) { var t = from; from = to; to = t; }
+            int? aId = apiId > 0 ? apiId : null;
+
+            var model = new TxnWiseLedgerViewModel
+            {
+                Mode = "vendor", FromDate = from, ToDate = to, PartyId = aId, SearchText = searchText,
+                ShowParty = true, Vendors = _repo.GetApis()
+            };
+            try { model.Items = new TxnWiseLedgerRepository().GetVendorLedger(aId, from, to, searchText); }
+            catch (Exception ex) { TempData["ErrorMessage"] = "Failed to load: " + ex.GetBaseException().Message; }
+
+            if (export == "xlsx")
+                return TransactionController.TxnLedgerExport("VendorLedger_" + from.ToString("yyyy-MM-dd") + "_to_" + to.ToString("yyyy-MM-dd"), "Vendor", model);
+            return View("~/Views/Transaction/TxnLedger.cshtml", model);
+        }
+
         [HttpGet]
         public ActionResult Index(DateTime? fromDate, DateTime? toDate, long? recId, long? txnId,
             int? txnTypeId, int? amtTypeId, int? apiId, int? userId, string remark)
