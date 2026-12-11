@@ -26,6 +26,18 @@ namespace VIRENDRA.Infrastructure
             return result + " Only";
         }
 
+        /// <summary>Short form for lists and forms: "Twenty Rupees Only", "One Lakh Rupees and Fifty Paise Only".</summary>
+        public static string Short(decimal amount)
+        {
+            amount = Math.Round(Math.Abs(amount), 2);
+            long rupees = (long)Math.Floor(amount);
+            int paise   = (int)Math.Round((amount - rupees) * 100);
+
+            string result = (rupees == 0 ? "Zero" : Words(rupees)) + (rupees == 1 ? " Rupee" : " Rupees");
+            if (paise > 0) result += " and " + TwoDigits(paise) + " Paise";
+            return result + " Only";
+        }
+
         private static string Words(long n)
         {
             var sb = new StringBuilder();

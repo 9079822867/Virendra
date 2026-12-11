@@ -125,6 +125,7 @@
                                 <span class="input-group-text">&#8377;</span>
                                 @Html.TextBoxFor(m => m.Amount, "{0:0.##}", new { @class = "form-control amt-big", type = "number", min = "1", step = "0.01", placeholder = "0", inputmode = "decimal" })
                             </div>
+                            <div id="amtWords" class="small fw-semibold text-success mt-1" style="min-height:1.2em;">@(Model.Amount > 0 ? VIRENDRA.Infrastructure.AmountInWords.Short(Model.Amount.Value) : "")</div>
                             @Html.ValidationMessageFor(m => m.Amount, "", new { @class = "text-danger small" })
                         </div>
                         <div class="col-md-6">
@@ -148,7 +149,9 @@
                         </div>
                         <div class="col-md-6">
                             @Html.LabelFor(m => m.Chequeno, new { @class = "form-label" })
-                            @Html.TextBoxFor(m => m.Chequeno, new { @class = "form-control font-monospace", maxlength = "50", placeholder = "e.g. 430712345678", autocomplete = "off" })
+                            @Html.TextBoxFor(m => m.Chequeno, new { @class = "form-control font-monospace", maxlength = "50", placeholder = "e.g. 430712345678", autocomplete = "off", pattern = "[A-Za-z0-9]{4,50}", title = "Letters and numbers only, no spaces or special characters" })
+                            <div class="form-text">Letters and numbers only &mdash; no spaces or special characters.</div>
+                            <div id="utrErr" class="text-danger small d-none">UTR / reference can have only letters and numbers (no spaces or special characters).</div>
                             @Html.ValidationMessageFor(m => m.Chequeno, "", new { @class = "text-danger small" })
                         </div>
 
@@ -196,8 +199,53 @@
                 });
             });
 
+            // Amount in words, live (Indian system: Crore / Lakh / Thousand)
+            var ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+                        'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            var tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            function two(n) { return n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? ' ' + ones[n % 10] : ''); }
+            function words(n) {
+                var out = [], parts = [[10000000, 'Crore'], [100000, 'Lakh'], [1000, 'Thousand'], [100, 'Hundred']];
+                parts.forEach(function (p) {
+                    var q = Math.floor(n / p[0]);
+                    if (q > 0) { out.push((q >= 100 ? words(q) : two(q)) + ' ' + p[1]); n %= p[0]; }
+                });
+                if (n > 0) out.push(two(n));
+                return out.join(' ');
+            }
+            var amt = document.getElementById('Amount'), amtWords = document.getElementById('amtWords');
+            function showWords() {
+                var v = parseFloat(amt.value);
+                if (!(v > 0)) { amtWords.textContent = ''; return; }
+                v = Math.round(v * 100) / 100;
+                var r = Math.floor(v), p = Math.round((v - r) * 100);
+                amtWords.textContent = (r === 0 ? 'Zero' : words(r)) + (r === 1 ? ' Rupee' : ' Rupees') +
+                                       (p > 0 ? ' and ' + two(p) + ' Paise' : '') + ' Only';
+            }
+            if (amt) { amt.addEventListener('input', showWords); showWords(); }
+
+            // UTR: letters and numbers only
+            var utr = document.getElementById('Chequeno'), utrErr = document.getElementById('utrErr');
+            function checkUtr() {
+                var bad = /[^A-Za-z0-9]/.test(utr.value);
+                utrErr.classList.toggle('d-none', !bad);
+                return !bad;
+            }
+            utr.addEventListener('input', checkUtr);
+
+            // CREDIT mode: the user has no bank UTR, so give the request its own reference
+            var mode = document.getElementById('TrTypeId');
+            function onMode() {
+                var txt = (mode.options[mode.selectedIndex] || {}).text || '';
+                var isCredit = /credit/i.test(txt);
+                if (isCredit && !utr.value) utr.value = 'CR' + new Date().toISOString().replace(/\D/g, '').substring(0, 14);
+                utr.readOnly = isCredit;
+            }
+            mode.addEventListener('change', onMode); onMode();
+
             document.getElementById('prForm').addEventListener('submit', function (e) {
                 if (!hidden.value) { e.preventDefault(); alert('Choose the account you paid into.'); return; }
+                if (!checkUtr()) { e.preventDefault(); utr.focus(); return; }
                 var btn = this.querySelector('button[type=submit]');
                 btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Sending…';
             });

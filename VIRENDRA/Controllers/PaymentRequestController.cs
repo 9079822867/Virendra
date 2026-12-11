@@ -19,19 +19,23 @@ namespace VIRENDRA.Controllers
         private int CurrentUserId => Session["UserId"] is int uid ? uid : 0;
 
         [HttpGet]
-        public ActionResult Index(DateTime? fromDate, DateTime? toDate, string status)
+        public ActionResult Index(DateTime? fromDate, DateTime? toDate, string status, string refNo)
         {
             DateTime to   = toDate   ?? DateTime.Today;
             DateTime from = fromDate ?? to.AddDays(-30);
             if (to < from) { var t = from; from = to; to = t; }
 
             var all = _repo.GetMyRequests(CurrentUserId, from, to);
+            refNo = string.IsNullOrWhiteSpace(refNo) ? null : refNo.Trim();
+            if (refNo != null)
+                all = all.Where(r => (r.Chequeno ?? "").IndexOf(refNo, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
 
             var model = new PaymentRequestListViewModel
             {
                 FromDate       = from,
                 ToDate         = to,
                 Status         = status,
+                RefNo          = refNo,
                 Items          = string.IsNullOrEmpty(status) ? all : all.Where(r => r.Status == status).ToList(),
                 PendingCount   = all.Count(r => r.Status == "Pending"),
                 PendingAmount  = all.Where(r => r.Status == "Pending").Sum(r => r.Amount),

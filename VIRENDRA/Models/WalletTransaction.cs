@@ -33,6 +33,8 @@ namespace VIRENDRA.Models
         public int?      TrTypeId     { get; set; }
         public int?      BankAccountId{ get; set; }
         public string    BankAccountName { get; set; }  // JOIN-populated
+        public string    BankDisplayName { get; set; }  // JOIN-populated: the bank's name (BankAccount.BankName)
+        public string    TransferTypeName { get; set; } // JOIN-populated: TransferType.Name
         public DateTime? PaymentDate  { get; set; }
         public int?      ParentUserID { get; set; }
         public decimal?  UserOutstanding { get; set; }   // JOIN-populated: user's credit (udhaar) still due
@@ -65,7 +67,9 @@ namespace VIRENDRA.Models
             }
         }
 
-        public string TrTypeName
+        public string TrTypeName => !string.IsNullOrWhiteSpace(TransferTypeName) ? TransferTypeName : TrTypeFallback;
+
+        private string TrTypeFallback
         {
             get
             {

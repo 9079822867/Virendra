@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -97,7 +98,10 @@ namespace VIRENDRA.Data
         {
             // Map TransferType string → TrTypeId int for the SP
             int trTypeId;
-            switch (req.TransferType?.ToUpper())
+            var fromTable = GetTransferTypes().FirstOrDefault(t =>
+                string.Equals(t.Name, req.TransferType, StringComparison.OrdinalIgnoreCase));
+            if (fromTable != null) trTypeId = fromTable.Id;
+            else switch (req.TransferType?.ToUpper())
             {
                 case "IMPS":   trTypeId = 1; break;
                 case "NEFT":   trTypeId = 2; break;
@@ -146,17 +150,27 @@ namespace VIRENDRA.Data
                        w.UpdatedDate, w.UpdatedById,
                        CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
                        b.HolderName AS BankAccountName,
+                       COALESCE(NULLIF(LTRIM(RTRIM(b.BankName)), ''), NULLIF(LTRIM(RTRIM(w.Bankname)), '')) AS BankDisplayName,
+                       tt.Name AS TransferTypeName,
                        ISNULL(u.UserOutStandingBal, 0) AS UserOutstanding
                 FROM WalletRequest w
                 LEFT JOIN [User] u ON u.Id = w.UserId
                 OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
                 LEFT JOIN BankAccount b ON b.Id = w.BankAccountId
+                LEFT JOIN TransferType tt ON tt.Id = w.TrTypeId
                 WHERE (@UserId   IS NULL OR w.UserId   = @UserId)
                   AND (@StatusId IS NULL OR w.StatusId = @StatusId)
                 ORDER BY w.AddedDate DESC";
 
             using (var conn = new SqlConnection(_connectionString))
                 return conn.Query<WalletRequest>(sql, new { UserId = userId, StatusId = statusId }).ToList();
+        }
+
+        /// <summary>Payment modes from the TransferType table (IMPS, NEFT, ..., CREDIT, FUND TRANSFER).</summary>
+        public List<LookupItem> GetTransferTypes()
+        {
+            using (var conn = new SqlConnection(_connectionString))
+                return conn.Query<LookupItem>("SELECT Id, Name FROM TransferType ORDER BY Id").ToList();
         }
 
         public WalletRequest GetWalletRequestById(int id)
@@ -167,11 +181,14 @@ namespace VIRENDRA.Data
                        w.BankAccountId, w.PaymentDate, w.AddedDate, w.AddedById,
                        w.UpdatedDate, w.UpdatedById,
                        CONCAT(COALESCE(NULLIF(LTRIM(RTRIM(up.FullName)), ''), u.Username), CASE WHEN NULLIF(LTRIM(RTRIM(up.ORGName)), '') IS NULL THEN '' ELSE ' - ' + LTRIM(RTRIM(up.ORGName)) END, ' - ', u.Id) AS UserName,
-                       b.HolderName AS BankAccountName
+                       b.HolderName AS BankAccountName,
+                       COALESCE(NULLIF(LTRIM(RTRIM(b.BankName)), ''), NULLIF(LTRIM(RTRIM(w.Bankname)), '')) AS BankDisplayName,
+                       tt.Name AS TransferTypeName
                 FROM WalletRequest w
                 LEFT JOIN [User] u ON u.Id = w.UserId
                 OUTER APPLY (SELECT TOP 1 p.FullName, p.ORGName FROM UserProfile p WHERE p.UserId = u.Id) up
                 LEFT JOIN BankAccount b ON b.Id = w.BankAccountId
+                LEFT JOIN TransferType tt ON tt.Id = w.TrTypeId
                 WHERE w.Id = @Id";
 
             using (var conn = new SqlConnection(_connectionString))
@@ -189,14 +206,14 @@ namespace VIRENDRA.Data
                     PaymentRemark = @PaymentRemark,
                     Comment       = @Comment,
                     PaymentDate   = @PaymentDate,
-                    TrTypeId      = CASE @TransferType
+                    TrTypeId      = COALESCE((SELECT TOP 1 Id FROM TransferType WHERE Name = @TransferType), CASE @TransferType
                                         WHEN 'IMPS'   THEN 1
                                         WHEN 'NEFT'   THEN 2
                                         WHEN 'RTGS'   THEN 3
                                         WHEN 'UPI'    THEN 4
                                         WHEN 'Cash'   THEN 5
                                         WHEN 'Cheque' THEN 6
-                                        ELSE TrTypeId END,
+                                        ELSE TrTypeId END),
                     AmtTypeId     = CASE WHEN @WalletType = 'BillPayment' THEN 2 ELSE 1 END,
                     TxnTypeId     = CASE WHEN @IsCredit = 1 THEN 1
                                          WHEN @IsDebit  = 1 THEN 2

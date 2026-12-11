@@ -55,7 +55,7 @@
     <!-- Stats Cards -->
     <div class="row g-3 mb-4">
         <div class="col-sm-6 col-xl-3">
-            <a href="@Url.Action("Index", new { userId = ViewBag.UserId })" class="text-decoration-none">
+            <a href="@Url.Action("Index", new { userId = ViewBag.UserId, fromDate = (ViewBag.FromDate as DateTime?)?.ToString("yyyy-MM-dd"), toDate = (ViewBag.ToDate as DateTime?)?.ToString("yyyy-MM-dd"), bankId = ViewBag.BankId, refNo = ViewBag.RefNo })" class="text-decoration-none">
                 <div class="card border-0 shadow-sm @(currentStatus == null ? "border-primary" : "")"
                      style="border-radius:12px;border-left:4px solid #667eea!important;@(currentStatus == null ? "box-shadow:0 0 0 2px #667eea40!important;" : "")">
                     <div class="card-body d-flex align-items-center gap-3 py-3">
@@ -72,7 +72,7 @@
             </a>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <a href="@Url.Action("Index", new { statusId = 3, userId = ViewBag.UserId })" class="text-decoration-none">
+            <a href="@Url.Action("Index", new { statusId = 3, userId = ViewBag.UserId, fromDate = (ViewBag.FromDate as DateTime?)?.ToString("yyyy-MM-dd"), toDate = (ViewBag.ToDate as DateTime?)?.ToString("yyyy-MM-dd"), bankId = ViewBag.BankId, refNo = ViewBag.RefNo })" class="text-decoration-none">
                 <div class="card border-0 shadow-sm"
                      style="border-radius:12px;border-left:4px solid #FF9800!important;@(currentStatus == 3 ? "box-shadow:0 0 0 2px #FF980040!important;" : "")">
                     <div class="card-body d-flex align-items-center gap-3 py-3">
@@ -89,7 +89,7 @@
             </a>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <a href="@Url.Action("Index", new { statusId = 6, userId = ViewBag.UserId })" class="text-decoration-none">
+            <a href="@Url.Action("Index", new { statusId = 6, userId = ViewBag.UserId, fromDate = (ViewBag.FromDate as DateTime?)?.ToString("yyyy-MM-dd"), toDate = (ViewBag.ToDate as DateTime?)?.ToString("yyyy-MM-dd"), bankId = ViewBag.BankId, refNo = ViewBag.RefNo })" class="text-decoration-none">
                 <div class="card border-0 shadow-sm"
                      style="border-radius:12px;border-left:4px solid #4CAF50!important;@(currentStatus == 6 ? "box-shadow:0 0 0 2px #4CAF5040!important;" : "")">
                     <div class="card-body d-flex align-items-center gap-3 py-3">
@@ -106,7 +106,7 @@
             </a>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <a href="@Url.Action("Index", new { statusId = 7, userId = ViewBag.UserId })" class="text-decoration-none">
+            <a href="@Url.Action("Index", new { statusId = 7, userId = ViewBag.UserId, fromDate = (ViewBag.FromDate as DateTime?)?.ToString("yyyy-MM-dd"), toDate = (ViewBag.ToDate as DateTime?)?.ToString("yyyy-MM-dd"), bankId = ViewBag.BankId, refNo = ViewBag.RefNo })" class="text-decoration-none">
                 <div class="card border-0 shadow-sm"
                      style="border-radius:12px;border-left:4px solid #F44336!important;@(currentStatus == 7 ? "box-shadow:0 0 0 2px #F4433640!important;" : "")">
                     <div class="card-body d-flex align-items-center gap-3 py-3">
@@ -130,10 +130,30 @@
         {
             <input type="hidden" name="statusId" value="@currentStatus" />
         }
-        @Html.Partial("_UserFilter", new ViewDataDictionary(ViewData) { { "UserFilterCol", "col-lg-5 col-md-8" } })
+        @Html.Partial("_UserFilter", new ViewDataDictionary(ViewData) { { "UserFilterCol", "col-lg-4 col-md-6" } })
+        <div class="col-lg-2 col-md-3 col-6">
+            <input type="date" name="fromDate" class="form-control" title="From date"
+                   value="@((ViewBag.FromDate as DateTime?)?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-lg-2 col-md-3 col-6">
+            <input type="date" name="toDate" class="form-control" title="To date"
+                   value="@((ViewBag.ToDate as DateTime?)?.ToString("yyyy-MM-dd"))" />
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <select name="bankId" class="form-select" title="Bank">
+                <option value="">All banks</option>
+                @foreach (var b in (ViewBag.BankList as List<SelectListItem>) ?? new List<SelectListItem>())
+                {
+                    <option value="@b.Value" @(b.Selected ? "selected" : "")>@b.Text</option>
+                }
+            </select>
+        </div>
+        <div class="col-lg-2 col-md-4">
+            <input type="text" name="refNo" class="form-control" placeholder="Cheque / Ref no" value="@ViewBag.RefNo" />
+        </div>
         <div class="col-auto">
             <button type="submit" class="btn btn-primary"><i class="fas fa-filter me-1"></i>Filter</button>
-            @if (ViewBag.UserId != null)
+            @if (ViewBag.UserId != null || ViewBag.FromDate != null || ViewBag.ToDate != null || ViewBag.BankId != null || ViewBag.RefNo != null)
             {
                 <a href="@Url.Action("Index", new { statusId = currentStatus })" class="btn btn-light">Reset</a>
             }
@@ -194,7 +214,7 @@
                             <th>User</th>
                             <th>Amount (<i class="fa fa-rupee-sign"></i>)</th>
                             <th>Transfer Type</th>
-                            <th>Bank Account</th>
+                            <th>Bank Name</th>
                             <th>Cheque / Ref No</th>
                             <th>Payment Date</th>
                             <th>Added Date</th>
@@ -218,6 +238,7 @@
                                 </td>
                                 <td class="fw-semibold text-success">
                                     <i class="fa fa-rupee-sign"></i> @w.Amount.ToString("N2")
+                                    <div class="small text-muted fw-normal">@VIRENDRA.Infrastructure.AmountInWords.Short(w.Amount)</div>
                                     @if (VIRENDRA.Models.PaymentRequestModel.IsCreditClearRemark(w.PaymentRemark))
                                     {
                                         <div><span class="badge bg-primary-subtle text-primary" title="The user asked to clear their outstanding (credit) with this payment">Credit clear</span></div>
@@ -228,7 +249,7 @@
                                         @w.TrTypeName
                                     </span>
                                 </td>
-                                <td>@(w.BankAccountName ?? "\u2014")</td>
+                                <td>@(w.BankDisplayName ?? w.BankAccountName ?? "\u2014")</td>
                                 <td><code class="text-dark">@(w.Chequeno ?? "\u2014")</code></td>
                                 <td>@(w.PaymentDate.HasValue ? w.PaymentDate.Value.ToString("dd MMM yyyy") : "\u2014")</td>
                                 <td>@(w.AddedDate.HasValue ? w.AddedDate.Value.ToString("dd MMM yyyy HH:mm") : "\u2014")</td>

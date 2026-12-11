@@ -34,15 +34,13 @@ namespace VIRENDRA.Controllers
             ViewBag.BankAccountList = new SelectList(
                 _walletRepo.GetAllBankAccounts(), "Id", "HolderName", selectedBankId);
 
-            ViewBag.TransferTypeList = new SelectList(new[]
-            {
-                new { Value = "IMPS",   Text = "IMPS"   },
-                new { Value = "NEFT",   Text = "NEFT"   },
-                new { Value = "RTGS",   Text = "RTGS"   },
-                new { Value = "UPI",    Text = "UPI"    },
-                new { Value = "Cash",   Text = "Cash"   },
-                new { Value = "Cheque", Text = "Cheque" },
-            }, "Value", "Text", selectedTransferType);
+            // Payment modes come from the TransferType table (now includes CREDIT and FUND TRANSFER)
+            var modes = _walletRepo.GetTransferTypes();
+            ViewBag.TransferTypeList = modes.Any()
+                ? new SelectList(modes.Select(t => new { Value = t.Name, Text = t.Name }), "Value", "Text",
+                      modes.FirstOrDefault(t => string.Equals(t.Name, selectedTransferType, StringComparison.OrdinalIgnoreCase))?.Name ?? selectedTransferType)
+                : new SelectList(new[] { "IMPS", "NEFT", "RTGS", "UPI", "Cash", "Cheque" }
+                      .Select(n => new { Value = n, Text = n }), "Value", "Text", selectedTransferType);
 
             ViewBag.WalletTypeList = new SelectList(new[]
             {
@@ -54,13 +52,38 @@ namespace VIRENDRA.Controllers
         // ─── Payment Request Index ──────────────────────────────────────────────
 
         [RoleAuthorize(RoleConstants.SuperAdmin, RoleConstants.Admin)]
-        public ActionResult Index(int? statusId = null, int? userId = null)
+        public ActionResult Index(int? statusId = null, int? userId = null,
+                                  DateTime? fromDate = null, DateTime? toDate = null, int? bankId = null, string refNo = null)
         {
             var all = _walletRepo.GetTransactions();
 
             // User filter ("Name - Company - Id" searchable list); tiles then count that user only
             int? uId = userId > 0 ? userId : null;
             if (uId.HasValue) all = all.Where(w => w.UserId == uId).ToList();
+
+            // Date-to-date (on the request's added date), bank, and cheque / ref number search
+            if (fromDate.HasValue && toDate.HasValue && toDate < fromDate) { var t = fromDate; fromDate = toDate; toDate = t; }
+            if (fromDate.HasValue) all = all.Where(w => w.AddedDate >= fromDate.Value.Date).ToList();
+            if (toDate.HasValue)   all = all.Where(w => w.AddedDate <  toDate.Value.Date.AddDays(1)).ToList();
+            int? bId = bankId > 0 ? bankId : null;
+            if (bId.HasValue) all = all.Where(w => w.BankAccountId == bId).ToList();
+            refNo = string.IsNullOrWhiteSpace(refNo) ? null : refNo.Trim();
+            if (refNo != null)
+                all = all.Where(w => (w.Chequeno ?? "").IndexOf(refNo, StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+
+            ViewBag.FromDate = fromDate;
+            ViewBag.ToDate   = toDate;
+            ViewBag.BankId   = bId;
+            ViewBag.RefNo    = refNo;
+            ViewBag.BankList = _walletRepo.GetAllBankAccounts()
+                .Where(b => b.UserId == null && b.ApiId == null)
+                .Select(b => new SelectListItem
+                {
+                    Value    = b.Id.ToString(),
+                    Text     = (string.IsNullOrWhiteSpace(b.BankName) ? b.HolderName : b.BankName)
+                               + (string.IsNullOrWhiteSpace(b.AccountNo) || b.AccountNo.Length < 4 ? "" : " - " + b.AccountNo.Substring(b.AccountNo.Length - 4)),
+                    Selected = b.Id == bId
+                }).ToList();
             ViewBag.UserId   = uId;
             ViewBag.UserList = UserDisplay.GetUsers()
                 .Select(x => new SelectListItem { Value = x.Id.ToString(), Text = x.Name, Selected = x.Id == uId }).ToList();

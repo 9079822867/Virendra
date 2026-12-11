@@ -2,7 +2,7 @@
 @{
     ViewBag.Title = "My payment requests";
     Layout = "~/Views/Shared/_LayoutDashboard.cshtml";
-    Func<string, string> tab = s => Url.Action("Index", new { fromDate = Model.FromDate.ToString("yyyy-MM-dd"), toDate = Model.ToDate.ToString("yyyy-MM-dd"), status = s });
+    Func<string, string> tab = s => Url.Action("Index", new { fromDate = Model.FromDate.ToString("yyyy-MM-dd"), toDate = Model.ToDate.ToString("yyyy-MM-dd"), status = s, refNo = Model.RefNo });
 }
 
 <style>
@@ -66,6 +66,7 @@
             <input type="date" name="fromDate" class="form-control form-control-sm" value="@Model.FromDate.ToString("yyyy-MM-dd")" style="width:auto;" />
             <span class="text-muted small">to</span>
             <input type="date" name="toDate" class="form-control form-control-sm" value="@Model.ToDate.ToString("yyyy-MM-dd")" style="width:auto;" />
+            <input type="text" name="refNo" class="form-control form-control-sm" value="@Model.RefNo" placeholder="Cheque / UTR no" style="width:160px;" />
             <button type="submit" class="btn btn-sm btn-dark">Show</button>
         </form>
     </div>
@@ -86,7 +87,7 @@
                     <tr>
                         <th>Request</th>
                         <th class="text-end">Amount</th>
-                        <th>Paid into</th>
+                        <th>Bank Name</th>
                         <th>Mode &amp; UTR</th>
                         <th>Paid on</th>
                         <th>Status</th>
@@ -102,7 +103,7 @@
                                 <div class="fw-semibold">#@r.Id</div>
                                 <small class="text-muted">@r.AddedDate.ToString("dd MMM, hh:mm tt")</small>
                             </td>
-                            <td class="text-end fw-bold">&#8377;@r.Amount.ToString("N2")</td>
+                            <td class="text-end"><div class="fw-bold">&#8377;@r.Amount.ToString("N2")</div><div class="small text-muted">@VIRENDRA.Infrastructure.AmountInWords.Short(r.Amount)</div></td>
                             <td>@(r.BankName ?? "—")</td>
                             <td>
                                 <div class="small text-muted">@(r.TransferType ?? "—")</div>

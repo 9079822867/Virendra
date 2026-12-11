@@ -16,6 +16,7 @@ namespace VIRENDRA.Data
         // Wallet / Payment Request CRUD
         (bool Success, string Error, string Log) AddMoney(WalletRequest req);
         List<WalletRequest> GetTransactions(int? userId = null, int? statusId = null);
+        List<LookupItem> GetTransferTypes();
         WalletRequest GetWalletRequestById(int id);
         void UpdateWalletRequest(WalletRequest req);
         void DeleteWalletRequest(int id);

@@ -26,7 +26,7 @@ namespace VIRENDRA.Models
 
         [Required(ErrorMessage = "Enter the UTR / reference number")]
         [StringLength(50, MinimumLength = 4, ErrorMessage = "Reference must be 4–50 characters")]
-        [RegularExpression(@"^[A-Za-z0-9\-/]+$", ErrorMessage = "Use letters, numbers, - or / only")]
+        [RegularExpression(@"^[A-Za-z0-9]+$", ErrorMessage = "UTR / reference can have only letters and numbers (no spaces or special characters)")]
         [Display(Name = "UTR / Reference no")]
         public string Chequeno { get; set; }
 
@@ -87,6 +87,7 @@ namespace VIRENDRA.Models
         public DateTime FromDate { get; set; }
         public DateTime ToDate   { get; set; }
         public string   Status   { get; set; }        // Pending | Approved | Rejected | null = all
+        public string   RefNo    { get; set; }        // cheque / UTR search (contains)
         public List<PaymentRequestRow> Items { get; set; } = new List<PaymentRequestRow>();
 
         public int     PendingCount   { get; set; }

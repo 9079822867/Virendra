@@ -42,12 +42,12 @@ namespace VIRENDRA.Data
                     ORDER BY BankName").ToList();
         }
 
-        // CREDIT is not a way to pay us
+        // All modes, CREDIT and FUND TRANSFER included (client change; Database/AddPaymentModes.sql adds missing ones)
         public List<LookupItem> GetTransferTypes()
         {
             using (var c = new SqlConnection(_conn))
                 return c.Query<LookupItem>(
-                    "SELECT Id, Name FROM TransferType WHERE Name NOT LIKE '%CREDIT%' ORDER BY Id").ToList();
+                    "SELECT Id, Name FROM TransferType ORDER BY Id").ToList();
         }
 
         public bool ReferenceExists(string chequeNo)

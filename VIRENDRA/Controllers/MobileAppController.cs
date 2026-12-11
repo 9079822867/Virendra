@@ -1397,8 +1397,8 @@ namespace VIRENDRA.Controllers
 
                 string utr = (req.UTR ?? string.Empty).Trim();
                 if (utr.Length < 4 || utr.Length > 50 ||
-                    !System.Text.RegularExpressions.Regex.IsMatch(utr, @"^[A-Za-z0-9\-/]+$"))
-                    return fail("11", "Enter a valid UTR / reference number (4-50 letters, numbers, - or /)");
+                    !System.Text.RegularExpressions.Regex.IsMatch(utr, @"^[A-Za-z0-9]+$"))
+                    return fail("11", "Enter a valid UTR / reference number (4-50 letters and numbers only, no spaces or special characters)");
 
                 DateTime payDate = DateTime.Today;
                 if (!string.IsNullOrWhiteSpace(req.PaymentDate))
