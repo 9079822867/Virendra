@@ -39,7 +39,7 @@ namespace VIRENDRA.Services
 
             string ext = Path.GetExtension(originalFileName ?? "").ToLowerInvariant();
             if (!KycConstants.AllowedExtensions.Contains(ext))
-                return title + ": only JPG, JPEG, PNG or PDF files are allowed.";
+                return title + ": only photos (JPG, JPEG or PNG) are allowed.";
             if (!HasValidSignature(data, ext))
                 return title + ": the file content does not match its type.";
 

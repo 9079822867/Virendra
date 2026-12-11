@@ -270,7 +270,9 @@ namespace VIRENDRA.Controllers
             }
 
             string folder = VendorDocument.Folder + "/" + id;
-            string saved = FileStore.Save(file, folder, FileStore.DocumentExtensions, out string error);
+            // Images only; PDF only for the GST certificate (client rule)
+            string[] allowed = docType == VendorDocument.GstDocType ? FileStore.DocumentExtensions : FileStore.PhotoExtensions;
+            string saved = FileStore.Save(file, folder, allowed, out string error);
             if (saved == null)
             {
                 TempData["ErrorMessage"] = error;

@@ -16,6 +16,8 @@ namespace VIRENDRA.Infrastructure
 
         public static readonly string[] ImageExtensions = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
         public static readonly string[] DocumentExtensions = { ".pdf", ".jpg", ".jpeg", ".png", ".webp" };
+        /// <summary>Photos only (no PDF): every document upload except GST.</summary>
+        public static readonly string[] PhotoExtensions = { ".jpg", ".jpeg", ".png", ".webp" };
 
         /// <summary>
         /// Saves to virtualFolder (e.g. "~/Uploads/Notifications") under a random name.

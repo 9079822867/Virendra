@@ -56,9 +56,7 @@ namespace VIRENDRA.Controllers
                 {
                     if (user != null) _userRepository.UpdateRetryCount(user.Id, user.RetryCount + 1);
                     TimeSpan? blocked = LoginRateLimiter.LoginFailed(ip, username);
-                    ModelState.AddModelError("", blocked != null
-                        ? LoginRateLimiter.Message(blocked.Value)
-                        : "Invalid username or password");
+                    ModelState.AddModelError("", LoginRateLimiter.FailedMessage(blocked, username));
                     return View(model);
                 }
 

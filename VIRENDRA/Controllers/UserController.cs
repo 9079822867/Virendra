@@ -231,6 +231,7 @@ namespace VIRENDRA.Controllers
                 _userRepository.UpdateUser(user);
                 _profileRepo.SaveProfile(id, model.Profile ?? new UserProfileViewModel(), CurrentUserId());
                 _profileRepo.SetBalanceLock(id, model.BalanceLock, CurrentUserId() ?? id);
+                LoginRateLimiter.LoginSucceeded(user.Username);   // admin saved the user: lift a wrong-password block
             }
             catch (SqlException ex)
             {

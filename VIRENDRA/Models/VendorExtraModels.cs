@@ -26,7 +26,10 @@ namespace VIRENDRA.Models
         public const string Folder = "~/App_Data/VendorDocs";
 
         public static readonly string[] Types =
-            { "GST Certificate", "PAN Card", "Agreement", "Cancelled Cheque", "Company Registration", "Other" };
+            { GstDocType, "PAN Card", "Agreement", "Cancelled Cheque", "Company Registration", "Other" };
+
+        /// <summary>The only vendor document that may be a PDF; every other type must be a photo.</summary>
+        public const string GstDocType = "GST Certificate";
 
         public int Id { get; set; }
         public int ApiId { get; set; }

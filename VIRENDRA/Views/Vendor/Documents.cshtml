@@ -34,8 +34,8 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="docFile">File</label>
-                            <input type="file" name="file" id="docFile" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp" required />
-                            <div class="form-text">PDF, JPG, PNG or WEBP, max 2 MB. Files are private: only admins can open them.</div>
+                            <input type="file" name="file" id="docFile" class="form-control" accept=".jpg,.jpeg,.png,.webp" required />
+                            <div class="form-text">Photos only (JPG, PNG or WEBP), max 2 MB. PDF is allowed only for the GST Certificate. Files are private: only admins can open them.</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="docRemark">Remark <span class="text-muted small">(optional)</span></label>
@@ -89,3 +89,18 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        // PDF only for the GST certificate; every other type must be a photo
+        (function () {
+            var type = document.getElementById('docType'), file = document.getElementById('docFile');
+            if (!type || !file) return;
+            type.addEventListener('change', function () {
+                file.accept = type.value === '@VIRENDRA.Models.VendorDocument.GstDocType'
+                    ? '.pdf,.jpg,.jpeg,.png,.webp' : '.jpg,.jpeg,.png,.webp';
+                file.value = '';
+            });
+        })();
+    </script>
+}

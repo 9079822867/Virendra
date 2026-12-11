@@ -97,9 +97,8 @@ namespace VIRENDRA.Controllers
                 {
                     if (user != null && !user.IsDeleted) _userRepo.UpdateRetryCount(user.Id, user.RetryCount + 1);
                     TimeSpan? blocked = LoginRateLimiter.LoginFailed(ip, username);
-                    return Reply(blocked != null
-                        ? LoginFail("6", LoginRateLimiter.Message(blocked.Value))
-                        : LoginFail("4", "Invalid username or password"));
+                    return Reply(blocked != null ? LoginFail("6", LoginRateLimiter.FailedMessage(blocked, username))
+                                                 : LoginFail("4", LoginRateLimiter.FailedMessage(null, username)));
                 }
 
                 // Account state is only revealed to someone who knows the password
@@ -174,6 +173,7 @@ namespace VIRENDRA.Controllers
                     return Reply(Signup("3", "3", "New password must be different from old password"));
 
                 _appRepo.UpdatePassword(user.Id, req.Password);
+                LoginRateLimiter.LoginSucceeded(user.Username);   // new password: lift a wrong-password block
                 return Reply(Signup("0", "1", "Password Change has been successfully"));
             }
             catch (Exception ex)
@@ -240,6 +240,7 @@ namespace VIRENDRA.Controllers
 
                 // Also clears OTP / ResetCode / RetryCount (unlocks a retry-locked password)
                 _appRepo.UpdatePassword(user.Id, req.Password);
+                LoginRateLimiter.LoginSucceeded(user.Username);   // new password: lift a wrong-password block
                 return Reply(Signup("0", "1", "Password has been successfully changed"));
             }
             catch (Exception ex)
@@ -880,7 +881,7 @@ namespace VIRENDRA.Controllers
         }
 
         /// <summary>
-        /// Uploads one document (jpg / jpeg / png / pdf, max 2 MB). Either
+        /// Uploads one document photo (jpg / jpeg / png only, max 2 MB). Either
         ///   multipart/form-data: Tokenid, Category, file
         ///   JSON: { Tokenid, Category, FileName, FileBase64 }
         /// Replying with the updated KycStatus on success.

@@ -21,7 +21,8 @@ namespace VIRENDRA.Models
         public static readonly string[] Categories = { AadhaarFront, AadhaarBack, PanCard, Selfie };
 
         public const int    MaxFileBytes      = 2 * 1024 * 1024;   // 2 MB
-        public static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png", ".pdf" };
+        // Images only (client: no PDF / Word / other documents for KYC, web or app)
+        public static readonly string[] AllowedExtensions = { ".jpg", ".jpeg", ".png" };
 
         public static bool IsValidCategory(string category) => Categories.Contains(category);
 
