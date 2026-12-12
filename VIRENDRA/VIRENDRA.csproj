@@ -473,6 +473,7 @@
     <Content Include="Views\Invoice\Vendor.cshtml" />
     <Content Include="Database\AddInvoiceTables.sql" />
     <Content Include="Database\AddPaymentModes.sql" />
+    <Content Include="Database\CleanupForFreshStart.sql" />
     <Content Include="Database\AddEmailSetting.sql" />
     <Content Include="Database\FixUserProfileUniqueKeys.sql" />
     <Content Include="Database\AddCallbackIPs.sql" />
